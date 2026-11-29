@@ -223,3 +223,63 @@ test("personal security settings manage trusted 2fa ip addresses", async ({ page
   await expect(page.locator("#trusted-ips-list")).not.toContainText("203.0.113.88");
   expect(errors).toEqual([]);
 });
+
+test("topbar icons are wider and clearly sized, notifications modal exposes prominent create announcement button", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  for (const id of ["#topbar-notif-btn", "#topbar-theme-btn", "#topbar-settings-btn"]) {
+    const box = await page.locator(id).boundingBox();
+    expect(box).not.toBeNull();
+    expect(box.width).toBeGreaterThanOrEqual(40);
+    expect(box.height).toBeGreaterThanOrEqual(38);
+  }
+
+  await page.locator("#topbar-notif-btn").click();
+  await expect(page.locator(".notif-modal-toolbar")).toBeVisible();
+  const createBtn = page.locator("#btn-create-notif");
+  await expect(createBtn).toBeVisible();
+  await expect(createBtn).toContainText("Создать объявление");
+  expect(errors).toEqual([]);
+});
+
+test("standardized settings, anticheat toolbar, and chatfilter long regex cells avoid overflow", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+
+  await nav(page, "settings");
+  await expect(page.locator(".settings-page-wrap .view-header h2")).toBeVisible();
+  await expect(page.locator(".settings-page-layout .settings-nav-sidebar")).toBeVisible();
+
+  await nav(page, "anticheat");
+  const tools = page.locator(".anticheat-stream-tools");
+  await expect(tools).toBeVisible();
+  for (const vp of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installChatFilterMock(page);
+  await page.evaluate(() => {
+    window.__cfMockWords.bad.unshift({
+      word: "(?i)(?:super_very_long_regex_pattern_without_spaces_that_used_to_stretch_columns_excessively_1234567890)",
+      source: "config",
+    });
+  });
+  await nav(page, "chat-filter");
+  await expect(page.locator("#cf-tabs.workspace-primary-tabs")).toBeVisible();
+  await expect(page.locator(".cf-word-cell").first()).toBeVisible();
+  const cfOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(cfOverflow).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});

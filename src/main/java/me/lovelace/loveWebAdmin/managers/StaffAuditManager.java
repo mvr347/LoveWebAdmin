@@ -40,7 +40,17 @@ public class StaffAuditManager {
         "craft", "ec", "enderchest", "workbench", "wb", "anvil", "hat", "sit", "lay", "crawl",
         "spin", "skin", "afk", "suicide", "help", "rules", "list", "ping", "playtime", "stats",
         "top", "baltop", "login", "register", "reg", "logout", "changepassword", "2fa", "auth",
-        "lovenotify", "notify"
+        "lovenotify", "notify",
+        "loveclaims", "loveclaimsadmin", "lca", "lc",
+        "lovecontracts", "lovecontractsadmin",
+        "lovebehavior", "lovebehavioradmin",
+        "loveduels", "loveduelsadmin",
+        "lovehunt", "lovehuntadmin",
+        "loveclans", "loveclansadmin",
+        "loveadaptation", "loveadaptationadmin",
+        "lovebrew", "lovebrewadmin",
+        "lovechatfilter", "lovewebadmin", "lwa", "loveauth", "lauth",
+        "lovemarks", "loveachievements", "lovecore", "loveessential"
     );
 
     private static final Set<String> IGNORED_LE_SUBCOMMANDS = Set.of(
@@ -73,6 +83,10 @@ public class StaffAuditManager {
             return IGNORED_LE_SUBCOMMANDS.contains(parts[1].toLowerCase(Locale.ROOT));
         }
 
+        if (DEFAULT_IGNORED_COMMANDS.contains(baseCmd)) {
+            return true;
+        }
+
         if (plugin != null && plugin.getConfig().isSet("logs.staff-command-ignore")) {
             List<String> configured = plugin.getConfig().getStringList("logs.staff-command-ignore");
             for (String entry : configured) {
@@ -80,10 +94,9 @@ public class StaffAuditManager {
                     return true;
                 }
             }
-            return false;
         }
 
-        return DEFAULT_IGNORED_COMMANDS.contains(baseCmd);
+        return false;
     }
 
     public void processStaffCommand(String username, String command) {
