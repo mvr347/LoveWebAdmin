@@ -29,11 +29,11 @@ export async function renderChatFilterView() {
         <p>Слова, настройки и статистика LoveChatFilter</p>
       </div>
     </div>
-    <div class="sub-tabs-bar" id="cf-tabs">
-      <button type="button" class="sub-tab-btn active" data-tab="words">СЛОВА</button>
-      <button type="button" class="sub-tab-btn" data-tab="check">ПРОВЕРКА ТЕКСТА</button>
-      <button type="button" class="sub-tab-btn" data-tab="settings">НАСТРОЙКИ</button>
-      <button type="button" class="sub-tab-btn" data-tab="stats">СТАТИСТИКА</button>
+    <div class="workspace-primary-tabs" id="cf-tabs" role="tablist" aria-label="Разделы фильтра чата">
+      <button type="button" class="sub-tab-btn active" role="tab" aria-selected="true" data-tab="words">Слова</button>
+      <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="check">Проверка текста</button>
+      <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="settings">Настройки</button>
+      <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="stats">Статистика</button>
     </div>
     <div id="cf-content"></div>`;
   const content = area.querySelector("#cf-content");
@@ -54,7 +54,11 @@ export async function renderChatFilterView() {
   const tabs = { words: wordsTab, check: checkTab, settings: settingsTab, stats: statsTab };
   const open = async (name) => {
     ++wordLoad;
-    area.querySelectorAll("#cf-tabs .sub-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+    area.querySelectorAll("#cf-tabs .sub-tab-btn").forEach((b) => {
+      const active = b.dataset.tab === name;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
     content.innerHTML = "";
     try {
       await tabs[name](content, canManage);
@@ -75,24 +79,31 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
   let rows = [], page = 0;
   const pageSize = 50;
   content.innerHTML = `
-    <div class="sub-tabs-bar" id="cf-kinds">
-      ${KINDS.map((k) => `<button type="button" class="sub-tab-btn ${k[0] === kind ? "active" : ""}" data-kind="${k[0]}">${esc(k[1])}</button>`).join("")}
-    </div>
-    <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0 0 14px;">${esc(info[2])} Исключения safe относятся к мату; ограничения спама, капса и рекламы действуют отдельно.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;">
-      ${canManage ? `<form id="cf-add" style="display:flex;gap:8px;flex:1 1 300px;align-items:center;"><input type="text" name="word" maxlength="100" placeholder="Новое слово" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required style="flex:1;min-width:0;width:auto;"><button class="primary" type="submit" style="flex-shrink:0;white-space:nowrap;">Добавить</button></form>` : ""}
-      <div style="display:flex;gap:8px;flex:0 1 340px;min-width:220px;align-items:center;margin-left:auto;">
-        <input type="search" id="cf-filter" maxlength="64" placeholder="Поиск по всему списку" aria-label="Поиск по списку" value="${esc(query)}" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:0;width:100%;">
-        <button type="button" class="secondary" id="cf-refresh" style="flex-shrink:0;white-space:nowrap;">Обновить</button>
+    <section class="reference-panel cf-words-panel">
+      <div class="reference-panel-head">
+        <h3>${esc(info[1])}</h3>
+        <div class="filter-tags" id="cf-kinds">
+          ${KINDS.map((k) => `<button type="button" class="filter-tag-btn ${k[0] === kind ? "active" : ""}" data-kind="${k[0]}">${esc(k[1])}</button>`).join("")}
+        </div>
       </div>
-    </div>
-    <p id="cf-list-status" class="muted" role="status" style="color:var(--text-muted);font-size:12.5px;margin:0 0 10px;">Загрузка слов…</p>
-    <div class="table-wrap"><table><thead><tr><th>Слово</th><th>Источник</th><th>Добавил</th><th style="width:1%;white-space:nowrap;"></th></tr></thead><tbody id="cf-rows"></tbody></table></div>
-    <div id="cf-pages" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
-      <button type="button" class="secondary btn-sm" id="cf-prev" disabled>Назад</button>
-      <span id="cf-page" class="muted" style="color:var(--text-muted);font-size:12.5px;"></span>
-      <button type="button" class="secondary btn-sm" id="cf-next" disabled>Далее</button>
-    </div>`;
+      <div class="cf-panel-body">
+        <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0 0 12px;">${esc(info[2])} Исключения safe относятся к мату; ограничения спама, капса и рекламы действуют отдельно.</p>
+        <div class="cf-toolbar">
+          ${canManage ? `<form id="cf-add" class="cf-add-form"><input type="text" name="word" maxlength="100" placeholder="Новое слово или шаблон" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required><button class="primary" type="submit">Добавить</button></form>` : ""}
+          <div class="cf-search-group">
+            <input type="search" id="cf-filter" maxlength="64" placeholder="Поиск по всему списку" aria-label="Поиск по списку" value="${esc(query)}" autocorrect="off" autocapitalize="none" spellcheck="false">
+            <button type="button" class="secondary" id="cf-refresh">Обновить</button>
+          </div>
+        </div>
+        <p id="cf-list-status" class="muted" role="status" style="color:var(--text-muted);font-size:12.5px;margin:0 0 10px;">Загрузка слов…</p>
+        <div class="table-wrap"><table><thead><tr><th>Слово</th><th>Источник</th><th>Добавил</th><th style="width:1%;white-space:nowrap;"></th></tr></thead><tbody id="cf-rows"></tbody></table></div>
+        <div id="cf-pages" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
+          <button type="button" class="secondary btn-sm" id="cf-prev" disabled>Назад</button>
+          <span id="cf-page" class="muted" style="color:var(--text-muted);font-size:12.5px;"></span>
+          <button type="button" class="secondary btn-sm" id="cf-next" disabled>Далее</button>
+        </div>
+      </div>
+    </section>`;
   const body = content.querySelector("#cf-rows");
   const sourceName = {game: "Из игры и панели", config: "config.yml", bundled: "Встроенный словарь"};
   const draw = () => {
@@ -106,7 +117,7 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
       ? shown
           .map(
             (r, i) => `<tr>
-              <td class="font-mono">${esc(r.word)}</td>
+              <td class="font-mono cf-word-cell">${esc(r.word)}</td>
               <td style="white-space:nowrap;"><span class="badge ${r.source === "game" ? "purple" : "gray"}">${esc(sourceName[r.source] || r.source || "Неизвестен")}</span></td>
               <td>${r.source === "game" ? `${esc(r.addedBy || "")} · ${fmtTime(r.addedAt)}` : "—"}</td>
               <td style="text-align:right;white-space:nowrap;">${canManage && r.source === "game" ? `<button type="button" class="danger btn-sm" data-remove="${i}">Убрать</button>` : ""}</td>

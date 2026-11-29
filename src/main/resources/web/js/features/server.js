@@ -41,10 +41,8 @@ export async function renderServerView(initialTab = "players") {
             </div>
 
             <!-- Sub Tabs -->
-            <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:10px 16px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                <div class="panel-tabs" id="server-sub-tabs">
-                    ${tabs.map(([id, label]) => `<button type="button" class="filter-tag-btn ${id === subTab ? "active" : ""}" data-sub="${id}">${label}</button>`).join("")}
-                </div>
+            <div class="workspace-primary-tabs" id="server-sub-tabs" role="tablist" aria-label="Разделы сервера">
+                ${tabs.map(([id, label]) => `<button type="button" class="filter-tag-btn ${id === subTab ? "active" : ""}" role="tab" aria-selected="${id === subTab}" data-sub="${id}">${label}</button>`).join("")}
             </div>
 
             <div id="server-tab-container">
@@ -56,8 +54,12 @@ export async function renderServerView(initialTab = "players") {
     if (!btn) return;
     document
       .querySelectorAll("#server-sub-tabs .filter-tag-btn")
-      .forEach((b) => b.classList.remove("active"));
+      .forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
     btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
     subTab = btn.dataset.sub;
     mountSubTab();
   });
@@ -82,35 +84,38 @@ export async function renderServerView(initialTab = "players") {
 }
 export async function renderServerPlayersTab(container) {
   container.innerHTML = `
-            <div style="margin-bottom:16px; display:flex; gap:12px;">
-                <div style="flex:1;">
-                    <input type="text" id="srv-player-search" placeholder="Поиск игрока по нику...">
+            <section class="reference-panel server-players-panel">
+                <div class="reference-panel-head">
+                    <h3>Игроки сервера</h3>
+                    <span class="muted" style="font-size:12px;">Откройте досье или выполните быструю блокировку</span>
                 </div>
-                <div style="width:160px;">
-                    <select id="srv-player-status-filter">
-                        <option value="all">Все игроки</option>
-                        <option value="online" selected>Только Онлайн</option>
-                    </select>
+                <div class="reference-search server-players-toolbar">
+                    <input type="search" id="srv-player-search" placeholder="Поиск игрока по нику..." aria-label="Поиск игрока по нику">
+                    <div class="server-players-filter">
+                        <select id="srv-player-status-filter" aria-label="Статус игроков">
+                            <option value="all">Все игроки</option>
+                            <option value="online" selected>Только Онлайн</option>
+                        </select>
+                    </div>
                 </div>
-            </div>
-
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>ИГРОК</th>
-                            <th>СТАТУС</th>
-                            <th>ПИНГ</th>
-                            <th>IP АДРЕС</th>
-                            <th>НАИГРАНО</th>
-                            <th style="text-align:right;">ДЕЙСТВИЯ</th>
-                        </tr>
-                    </thead>
-                    <tbody id="srv-players-tbody">
-                        <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-dim);">Загрузка игроков...</td></tr>
-                    </tbody>
-                </table>
-            </div>
+                <div class="table-wrap server-players-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ИГРОК</th>
+                                <th>СТАТУС</th>
+                                <th>ПИНГ</th>
+                                <th>IP АДРЕС</th>
+                                <th>НАИГРАНО</th>
+                                <th style="text-align:right;">ДЕЙСТВИЯ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="srv-players-tbody">
+                            <tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-dim);">Загрузка игроков...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         `;
   let loadVersion=0;
   const loadList = async () => {
@@ -349,36 +354,39 @@ export function exposeViewPlayerProfile() {
                 </div>
                 ${
                   canManageBehavior
-                    ? `<form id="behavior-manage-form" style="background:var(--card-inner-bg); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:16px;">
-                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px;">
-                          <fieldset class="radio-pill-group" style="margin:0;">
+                    ? `<form id="behavior-manage-form" class="behavior-manage-card">
+                        <div class="behavior-form-top">
+                          <fieldset class="radio-pill-group">
                             <legend>Шкала</legend>
                             <label class="radio-pill-option"><input type="radio" name="scale" value="politeness" checked><span>Вежливость</span></label>
                             <label class="radio-pill-option"><input type="radio" name="scale" value="playstyle"><span>Стиль игры</span></label>
                           </fieldset>
-                          <fieldset class="radio-pill-group" style="margin:0;">
+                          <fieldset class="radio-pill-group">
                             <legend>Действие</legend>
                             <label class="radio-pill-option"><input type="radio" name="action" value="add" checked><span>Добавить</span></label>
                             <label class="radio-pill-option"><input type="radio" name="action" value="remove"><span>Снять</span></label>
                             <label class="radio-pill-option"><input type="radio" name="action" value="set"><span>Установить</span></label>
                           </fieldset>
                         </div>
-                        <div class="behavior-presets-row" style="margin-top:10px;">
+                        <div class="behavior-presets-row">
+                          <span class="behavior-presets-label">Быстро:</span>
                           <button type="button" class="secondary btn-sm" data-beh-preset="add:100">+100</button>
                           <button type="button" class="secondary btn-sm" data-beh-preset="add:500">+500</button>
                           <button type="button" class="secondary btn-sm" data-beh-preset="remove:100">−100</button>
                           <button type="button" class="secondary btn-sm" data-beh-preset="remove:500">−500</button>
                           <button type="button" class="secondary btn-sm" data-beh-preset="set:3500">Сбросить (3500)</button>
                         </div>
-                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
-                          <label style="flex:0 1 130px; min-width:110px; font-size:12px; display:flex; flex-direction:column; gap:5px;">
+                        <div class="behavior-inputs-row">
+                          <label class="behavior-field">
                             <span>Очки</span>
                             <input type="number" id="behavior-amount" name="amount" min="0" max="${maxPts}" value="100" required>
                           </label>
-                          <label style="flex:1 1 200px; min-width:160px; font-size:12px; display:flex; flex-direction:column; gap:5px;">
+                          <label class="behavior-field">
                             <span>Причина (для аудита)</span>
                             <input type="text" id="behavior-reason" name="reason" maxlength="200" placeholder="Например: ручная коррекция после проверки">
                           </label>
+                        </div>
+                        <div class="behavior-actions-bar">
                           <button type="submit" class="primary btn-sm" id="behavior-apply-btn">Применить</button>
                           <button type="button" class="secondary btn-sm" id="behavior-unmute-btn">Снять авто-мут</button>
                         </div>
