@@ -284,11 +284,12 @@ test("standardized settings, anticheat toolbar, and chatfilter long regex cells 
   expect(errors).toEqual([]);
 });
 
-test("primary workspace tabs use unified card strip distinct from inner subfilter pills and CTA buttons", async ({
+test("primary workspace tabs match segmented-nav tray grammar and content status omits Версия сервера", async ({
   page,
 }) => {
   const errors = await gotoPreview(page);
   await installChatFilterMock(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   for (const id of ["punishments", "anticheat", "server", "chat-filter", "database", "staff"]) {
     await page.evaluate((section) => window.navigateTo(section), id);
@@ -301,15 +302,20 @@ test("primary workspace tabs use unified card strip distinct from inner subfilte
       return {
         borderTopWidth: barCs.borderTopWidth,
         barBg: barCs.backgroundColor,
+        barWidth: el.getBoundingClientRect().width,
+        parentWidth: el.parentElement.getBoundingClientRect().width,
         activeBg: activeCs?.backgroundColor || "",
       };
     });
     expect(styles.borderTopWidth).not.toBe("0px");
     expect(styles.barBg).not.toBe("rgba(0, 0, 0, 0)");
-    expect(styles.activeBg).not.toBe("rgb(196, 49, 72)");
+    expect(styles.barWidth).toBeLessThan(styles.parentWidth);
+    expect(["rgb(196, 49, 72)", "rgb(255, 255, 255)"]).toContain(styles.activeBg);
   }
 
   await page.evaluate(() => window.navigateTo("content"));
+  await expect(page.locator("#content-status")).toBeHidden();
+  await expect(page.locator("#app")).not.toContainText("Версия сервера");
   const contentBar = page.locator("#content-kinds.content-kinds-bar");
   await expect(contentBar).toBeVisible();
   const contentStyles = await contentBar.evaluate((el) => {
@@ -317,13 +323,16 @@ test("primary workspace tabs use unified card strip distinct from inner subfilte
     const activeCs = getComputedStyle(el.querySelector('[aria-selected="true"]'));
     return {
       borderTopWidth: barCs.borderTopWidth,
+      barWidth: el.getBoundingClientRect().width,
+      parentWidth: el.parentElement.getBoundingClientRect().width,
       activeBg: activeCs.backgroundColor,
     };
   });
   expect(contentStyles.borderTopWidth).not.toBe("0px");
-  expect(contentStyles.activeBg).not.toBe("rgb(196, 49, 72)");
+  expect(contentStyles.barWidth).toBeLessThan(contentStyles.parentWidth);
+  expect(["rgb(196, 49, 72)", "rgb(255, 255, 255)"]).toContain(contentStyles.activeBg);
 
-  await nav(page, "anticheat");
+  await page.evaluate(() => window.navigateTo("anticheat"));
   await expect(page.locator("#anticheat-tabs")).toBeVisible();
   await expect(page.locator(".anticheat-stream-tools.reference-panel")).toBeVisible();
   expect(errors).toEqual([]);
