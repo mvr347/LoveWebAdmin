@@ -32,9 +32,9 @@ export async function renderStaffView() {
                     <button type="button" class="primary" id="btn-add-staff">+ ДОБАВИТЬ СОТРУДНИКА</button>
                 </div>
             </div>
-            <div class="workspace-primary-tabs" id="staff-sub-tabs" style="margin-bottom:18px;">
-                <button type="button" class="filter-tag-btn active" data-sub="personnel">Персонал</button>
-                <button type="button" class="filter-tag-btn" data-sub="roles">Роли</button>
+            <div class="workspace-primary-tabs" id="staff-sub-tabs" role="tablist" aria-label="Разделы персонала">
+                <button type="button" class="filter-tag-btn active" role="tab" aria-selected="true" data-sub="personnel">Персонал</button>
+                <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-sub="roles">Роли</button>
             </div>
             <div id="staff-tab-body"></div>
         `;
@@ -69,7 +69,11 @@ export async function renderStaffView() {
     sub = btn.dataset.sub;
     document
       .querySelectorAll("#staff-sub-tabs .filter-tag-btn")
-      .forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
+      .forEach((b) => {
+        const active = b.dataset.sub === sub;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
     mount();
   });
 

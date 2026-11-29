@@ -81,7 +81,7 @@ export async function renderPunishments(area, historyOnly = false) {
     host.querySelector("[data-stages]").innerHTML = options()
       .map(
         (stage) =>
-          `<button type="button" class="secondary ${stage === memory.stage ? "active" : ""}" data-stage="${stage}">${stages[stage]}</button>`,
+          `<button type="button" class="filter-tag-btn ${stage === memory.stage ? "active" : ""}" data-stage="${stage}">${stages[stage]}</button>`,
       )
       .join("");
     host.querySelector("[data-list-title]").textContent = memory.stage === "archive" ? "Архив материалов" : names[memory.kind] + " · " + stages[memory.stage];

@@ -283,3 +283,48 @@ test("standardized settings, anticheat toolbar, and chatfilter long regex cells 
   expect(cfOverflow).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
+
+test("primary workspace tabs use unified card strip distinct from inner subfilter pills and CTA buttons", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  await installChatFilterMock(page);
+
+  for (const id of ["punishments", "anticheat", "server", "chat-filter", "database", "staff"]) {
+    await page.evaluate((section) => window.navigateTo(section), id);
+    const bar = page.locator(".workspace-primary-tabs").first();
+    await expect(bar).toBeVisible();
+    const styles = await bar.evaluate((el) => {
+      const barCs = getComputedStyle(el);
+      const activeBtn = el.querySelector("button.active");
+      const activeCs = activeBtn ? getComputedStyle(activeBtn) : null;
+      return {
+        borderTopWidth: barCs.borderTopWidth,
+        barBg: barCs.backgroundColor,
+        activeBg: activeCs?.backgroundColor || "",
+      };
+    });
+    expect(styles.borderTopWidth).not.toBe("0px");
+    expect(styles.barBg).not.toBe("rgba(0, 0, 0, 0)");
+    expect(styles.activeBg).not.toBe("rgb(196, 49, 72)");
+  }
+
+  await page.evaluate(() => window.navigateTo("content"));
+  const contentBar = page.locator("#content-kinds.content-kinds-bar");
+  await expect(contentBar).toBeVisible();
+  const contentStyles = await contentBar.evaluate((el) => {
+    const barCs = getComputedStyle(el);
+    const activeCs = getComputedStyle(el.querySelector('[aria-selected="true"]'));
+    return {
+      borderTopWidth: barCs.borderTopWidth,
+      activeBg: activeCs.backgroundColor,
+    };
+  });
+  expect(contentStyles.borderTopWidth).not.toBe("0px");
+  expect(contentStyles.activeBg).not.toBe("rgb(196, 49, 72)");
+
+  await nav(page, "anticheat");
+  await expect(page.locator("#anticheat-tabs")).toBeVisible();
+  await expect(page.locator(".anticheat-stream-tools.reference-panel")).toBeVisible();
+  expect(errors).toEqual([]);
+});

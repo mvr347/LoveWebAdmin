@@ -4117,6 +4117,19 @@ button.report-picker-card > span {min-width:0;}
 /* The primary red stays dark enough for small white button labels. */
 button.primary,.ui-button.primary,.filter-tag-btn.active,.segmented-nav-tab.active{background:#c43148;border-color:#c43148;color:#ffffff}
 button.primary:hover:not(:disabled),.ui-button.primary:hover:not(:disabled){background:#b82b41;border-color:#b82b41}
+.workspace-primary-tabs > button.active,
+.workspace-primary-tabs > button.filter-tag-btn.active {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  color: var(--accent-light);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.filter-tags > .filter-tag-btn {
+  padding: 6px 12px;
+  min-height: 32px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+}
 
 /* ---------- Standardized Workspace Layouts, Notifications & Behavior Card ---------- */
 .notif-modal-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 20px; border-bottom:1px solid var(--border); background:var(--card-inner-bg); }

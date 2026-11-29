@@ -33,24 +33,23 @@ export async function renderAnticheatView() {
             </div>
 
             <!-- Разделы античита -->
-            <div class="anticheat-nav">
-                <div class="workspace-primary-tabs" id="anticheat-tabs" role="tablist" aria-label="Разделы античита"><button type="button" class="filter-tag-btn active" role="tab" aria-selected="true" data-tab="stream">Поток нарушений</button>
-                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="wave">Волна наказаний</button>
-                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="suspects">Наблюдение за игроками</button>
-                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="punishments">Журнал наказаний</button>
-                </div>
+            <div class="workspace-primary-tabs" id="anticheat-tabs" role="tablist" aria-label="Разделы античита">
+                <button type="button" class="filter-tag-btn active" role="tab" aria-selected="true" data-tab="stream">Поток нарушений</button>
+                <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="wave">Волна наказаний</button>
+                <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="suspects">Наблюдение за игроками</button>
+                <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="punishments">Журнал наказаний</button>
+            </div>
 
-                <div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">
-                    <select id="anticheat-filter-category">
-                        <option value="">Все категории</option>
-                        <option value="Movement">Передвижение</option>
-                        <option value="Combat">Бой</option>
-                        <option value="World">Взаимодействие с миром</option>
-                        <option value="Timer">Скорость действий</option>
-                    </select>
-                    ${hasPerm("MANAGE_VESUVIO") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-training-windows">Обучающие данные</button><button type="button" class="secondary" id="open-learning-reviews">Пограничные образцы</button>' : ""}
-                    ${hasPerm("VIEW_BANS") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-ban-reviews">Баны для разбора</button>' : ""}
-                </div>
+            <div class="anticheat-stream-tools reference-panel" role="toolbar" aria-label="Инструменты античита">
+                <select id="anticheat-filter-category">
+                    <option value="">Все категории</option>
+                    <option value="Movement">Передвижение</option>
+                    <option value="Combat">Бой</option>
+                    <option value="World">Взаимодействие с миром</option>
+                    <option value="Timer">Скорость действий</option>
+                </select>
+                ${hasPerm("MANAGE_VESUVIO") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-training-windows">Обучающие данные</button><button type="button" class="secondary" id="open-learning-reviews">Пограничные образцы</button>' : ""}
+                ${hasPerm("VIEW_BANS") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-ban-reviews">Баны для разбора</button>' : ""}
             </div>
 
             <div id="anticheat-content-body">
