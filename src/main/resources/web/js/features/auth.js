@@ -330,7 +330,8 @@ export function renderBackupCodesScreen(username, backupCodes, onComplete) {
     onComplete();
   });
 }
-export function renderLogin() {
+export function renderLogin(prefillUsername = "") {
+  const safePrefill = typeof prefillUsername === "string" ? prefillUsername.trim() : "";
   state.app.innerHTML = `
             <div class="auth-screen">
                 <div class="auth-card">
@@ -339,12 +340,12 @@ export function renderLogin() {
                     ${state.serverStatus?.previewEnabled ? '<a class="secondary" href="/preview/">Открыть превью · тестовые данные</a>' : ""}
                     <form id="login-form">
                         <div class="form-group">
-                            <label>Никнейм сотрудника</label>
-                            <input type="text" id="login-user" placeholder="Например: Lovelace" required autofocus autocomplete="username">
+                            <label for="login-user">Никнейм сотрудника</label>
+                            <input type="text" id="login-user" placeholder="Например: Lovelace" value="${esc(safePrefill)}" required ${safePrefill ? "" : "autofocus"} autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false">
                         </div>
                         <div class="form-group">
-                            <label>Пароль</label>
-                            <input type="password" id="login-pass" placeholder="••••••••" required autocomplete="current-password">
+                            <label for="login-pass">Пароль</label>
+                            <input type="password" id="login-pass" placeholder="••••••••" required ${safePrefill ? "autofocus" : ""} autocomplete="current-password">
                         </div>
                         <div id="login-err" class="error" style="display:none;"></div>
                         <button type="submit" class="primary" id="login-submit" style="width:100%; margin-top:10px;">ВОЙТИ В СИСТЕМУ</button>
@@ -360,15 +361,18 @@ export function renderLogin() {
       e.preventDefault();
       renderInviteRegister();
     });
+  let loggingIn = false;
   document
     .getElementById("login-form")
     ?.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (loggingIn) return;
       const u = document.getElementById("login-user").value.trim();
       const p = document.getElementById("login-pass").value;
       const err = document.getElementById("login-err");
       const btn = document.getElementById("login-submit");
       err.style.display = "none";
+      loggingIn = true;
       btn.disabled = true;
       btn.textContent = "ВХОД...";
       try {
@@ -388,6 +392,8 @@ export function renderLogin() {
         err.style.display = "block";
         btn.disabled = false;
         btn.textContent = "ВОЙТИ В СИСТЕМУ";
+      } finally {
+        loggingIn = false;
       }
     });
 }
@@ -623,38 +629,100 @@ export function render2faVerification(username, challenge) {
                     <div class="sub">Вход для аккаунта <b>${esc(username)}</b>. Код из Google Authenticator (000-000) или резервный код (XXXX-XXXX) — в это же поле.</div>
                     <form id="form-2fa">
                         <div class="form-group">
-                            <label>Код подтверждения</label>
-                            <input type="text" id="code-2fa" class="totp-input-masked" inputmode="numeric" autocomplete="one-time-code" placeholder="000-000" maxlength="9" autofocus
+                            <label for="code-2fa">Код подтверждения</label>
+                            <input type="text" id="code-2fa" class="totp-input-masked" inputmode="numeric" autocomplete="one-time-code" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="000-000" maxlength="9" autofocus
                                    style="text-align:center; font-size:20px; font-weight:700; letter-spacing:4px;">
+                            <div id="totp-cycle-hint" class="muted" style="font-size:11.5px; margin-top:6px; text-align:center;"></div>
                         </div>
-                        <div id="err-2fa" class="error" style="display:none;"></div>
-                        <button type="submit" class="primary" style="width:100%; margin-top:10px;">ПОДТВЕРДИТЬ</button>
-                        <button type="button" class="secondary" onclick="location.reload()" style="width:100%; margin-top:8px;">ОТМЕНА</button>
+                        <label style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; color:var(--text-secondary); cursor:pointer; margin:10px 0 12px; line-height:1.4;">
+                            <input type="checkbox" id="trust-2fa-ip" checked style="width:16px; height:16px; margin-top:2px; accent-color:var(--accent); flex-shrink:0;">
+                            <span>Запомнить этот IP как доверенный (не запрашивать 2FA при входе с этого адреса)</span>
+                        </label>
+                        <div id="err-2fa" class="error" role="alert" style="display:none;"></div>
+                        <button type="button" class="secondary" id="btn-reenter-pass" style="width:100%; margin-top:8px; display:none;">ВВЕСТИ ПАРОЛЬ ЗАНОВО</button>
+                        <button type="submit" class="primary" id="btn-submit-2fa" style="width:100%; margin-top:10px;">ПОДТВЕРДИТЬ</button>
+                        <button type="button" class="secondary" id="btn-cancel-2fa" style="width:100%; margin-top:8px;">ОТМЕНА</button>
                     </form>
                 </div>
             </div>`;
-  bindLogin2faInput(document.getElementById("code-2fa"));
-  document.getElementById("form-2fa")?.addEventListener("submit", async (e) => {
+  const form = document.getElementById("form-2fa");
+  const codeInput = document.getElementById("code-2fa");
+  const submitBtn = document.getElementById("btn-submit-2fa");
+  const reenterBtn = document.getElementById("btn-reenter-pass");
+  const hintEl = document.getElementById("totp-cycle-hint");
+  const updateCycle = () => {
+    if (!hintEl?.isConnected) {
+      clearInterval(cycleTimer);
+      return;
+    }
+    const left = 30 - (Math.floor(Date.now() / 1000) % 30);
+    hintEl.textContent = left <= 4
+      ? `Текущий код обновляется через ${left} сек. — при ошибке введите следующий`
+      : `Обновление 6-значного кода через ${left} сек.`;
+  };
+  const cycleTimer = setInterval(updateCycle, 1000);
+  updateCycle();
+  bindLogin2faInput(codeInput);
+  document.getElementById("btn-cancel-2fa")?.addEventListener("click", () => {
+    clearInterval(cycleTimer);
+    renderLogin(username);
+  });
+  reenterBtn?.addEventListener("click", () => {
+    clearInterval(cycleTimer);
+    renderLogin(username);
+  });
+  let submitting = false;
+  form?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const raw2fa = document.getElementById("code-2fa")?.value || "";
+    if (submitting) return;
+    const raw2fa = codeInput?.value || "";
     const code =
       typeof normalizeAuthCode === "function"
         ? normalizeAuthCode(raw2fa)
         : raw2fa.replace(/\D/g, "");
     const err = document.getElementById("err-2fa");
     err.style.display = "none";
+    if (!/^\d{6}$|^[0-9A-Za-z]{8}$/.test(code)) {
+      err.textContent = "Введите 6 цифр из приложения или 8-значный резервный код";
+      err.style.display = "block";
+      codeInput?.focus();
+      return;
+    }
+    submitting = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "ПРОВЕРКА...";
+    }
     try {
+      const trustIp = !!document.getElementById("trust-2fa-ip")?.checked;
       const res = await api("POST", "/api/auth/verify-2fa", {
         username,
         code,
         challenge,
+        trustIp,
       });
+      clearInterval(cycleTimer);
       setToken(res.token);
       state.me = await api("GET", "/api/me");
       renderAppLayout();
     } catch (ex) {
-      err.textContent = ex.message;
+      err.textContent = ex.message || "Неверный код 2FA";
       err.style.display = "block";
+      if (ex.code === "CHALLENGE_EXPIRED") {
+        if (reenterBtn) reenterBtn.style.display = "block";
+        if (submitBtn) submitBtn.style.display = "none";
+      } else {
+        if (codeInput) {
+          codeInput.value = "";
+          codeInput.focus();
+        }
+      }
+    } finally {
+      submitting = false;
+      if (submitBtn && submitBtn.isConnected) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "ПОДТВЕРДИТЬ";
+      }
     }
   });
 }

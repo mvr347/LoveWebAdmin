@@ -21,7 +21,7 @@ import {
 import {
   exposeOpenQuickActionsConfigModal,
   exposeOpenQuickPlayerSearchModal,
-  exposeQuickClearChatAction,
+  exposeOpenQuickChatFilterWordModal,
 } from "./features/dashboard.js";
 import {
   exposeRenderPunishmentsView,
@@ -288,6 +288,7 @@ export function startApplication() {
     "VIEW_ANALYTICS",
     "VIEW_PLAYERS",
     "MANAGE_PLAYERS",
+    "MANAGE_BEHAVIOR",
     "VIEW_BANS",
     "MANAGE_BANS",
     "MANAGE_MUTES",
@@ -340,6 +341,7 @@ export function startApplication() {
     VIEW_PLAYERS: "Просмотр списков и профилей игроков",
     MANAGE_PLAYERS:
       "Заметки и операции с досье. Бан, кик, телепорт и другие действия требуют отдельных прав.",
+    MANAGE_BEHAVIOR: "Изменение очков вежливости, стиля игры и снятие авто-мута LoveBehavior",
     VIEW_BANS: "Просмотр списка банов",
     MANAGE_MUTES: "Управление мутами",
     MANAGE_BANS: "Выдача и управление банами",
@@ -377,6 +379,7 @@ export function startApplication() {
     VIEW_ANALYTICS: "Аналитика активности",
     VIEW_PLAYERS: "Просмотр игроков",
     MANAGE_PLAYERS: "Администрирование досье",
+    MANAGE_BEHAVIOR: "Управление порядочностью",
     VIEW_BANS: "Просмотр банов",
     MANAGE_MUTES: "Управление мутами",
     MANAGE_BANS: "Выдача и снятие банов",
@@ -496,23 +499,14 @@ export function startApplication() {
       color: "#F87171",
       action: "window.openQuickKickModal()",
     },
-    vanish: {
-      id: "vanish",
-      permission: "MANAGE_PLAYERS",
-      label: "VANISH",
-      sub: "Режим скрытности",
-      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
+    chatfilter_word: {
+      id: "chatfilter_word",
+      permission: "MANAGE_CHATFILTER",
+      label: "СЛОВО В ФИЛЬТР",
+      sub: "Фильтр чата",
+      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/></svg>`,
       color: "var(--accent)",
-      action: "window.openQuickVanishModal()",
-    },
-    clear_chat: {
-      id: "clear_chat",
-      permission: "EXECUTE_COMMANDS",
-      label: "ОЧИСТИТЬ ЧАТ",
-      sub: "Сброс спама",
-      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
-      color: "var(--green)",
-      action: "window.quickClearChatAction()",
+      action: "window.openQuickChatFilterWordModal()",
     },
     dossier: {
       id: "dossier",
@@ -526,7 +520,7 @@ export function startApplication() {
   };
   exposeOpenQuickActionsConfigModal();
   exposeOpenQuickPlayerSearchModal();
-  exposeQuickClearChatAction();
+  exposeOpenQuickChatFilterWordModal();
   state.currentPunishmentsSubtab = "reports";
   state.lastLoadedReports = [];
   state.lastLoadedBans = [];

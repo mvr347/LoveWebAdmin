@@ -1,4 +1,4 @@
-import { api, esc, fmtTime, openChildModal } from "../features/ui.js";
+import { api, esc, fmtTime, openChildModal, renderSvgIcon } from "../features/ui.js";
 import { state } from "../state.js";
 
 export function mountWorkSummary(host) {
@@ -9,7 +9,7 @@ export function mountWorkSummary(host) {
   const marker = {};
   host.workSummary = marker;
   host.innerHTML =
-    '<div class="work-summary-header"><div><h3>Рабочая сводка</h3><p class="muted">Задачи, требующие внимания. Доступ определяется вашими правами.</p></div><label>Показать<select id="work-summary-scope"><option value="mine">Мои и свободные</option><option value="all">Вся очередь</option></select></label></div><div id="work-summary-cards" aria-live="polite"></div>';
+    `<div class="tile-header work-summary-header"><div class="work-summary-heading"><span class="tile-title">${renderSvgIcon("bell", "violet", 16)} РАБОЧАЯ СВОДКА</span><p class="work-summary-sub">Задачи, требующие внимания. Доступ определяется вашими правами.</p></div><div class="work-summary-scope"><label for="work-summary-scope">Показать</label><select id="work-summary-scope"><option value="mine">Мои и свободные</option><option value="all">Вся очередь</option></select></div></div><div class="tile-body"><div id="work-summary-cards" aria-live="polite"></div></div>`;
   const list = host.querySelector("#work-summary-cards"),
     select = host.querySelector("select");
   const alive = () =>
@@ -29,7 +29,7 @@ export function mountWorkSummary(host) {
                 `<article class="work-summary-card"><h4>${esc(card.title)} <span class="badge purple">${Number(card.count)}</span></h4><p>${esc(card.description)}</p>${card.deadline ? `<p title="${esc(fmtTime(card.deadline))}">Осталось: <span data-work-deadline="${Number(card.deadline)}"></span></p>` : ""}<button type="button" class="secondary" data-work-bucket="${esc(card.id)}">Открыть задачи</button></article>`,
             )
             .join("")
-        : '<p class="muted">Нет задач, требующих вашего внимания.</p>';
+        : `<div class="work-summary-empty">${renderSvgIcon("check", "green", 16)}<span>Нет задач, требующих вашего внимания.</span></div>`;
       drawCountdowns();
     } catch (error) {
       if (alive())

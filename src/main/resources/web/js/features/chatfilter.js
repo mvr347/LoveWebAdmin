@@ -78,36 +78,53 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
     <div class="sub-tabs-bar" id="cf-kinds">
       ${KINDS.map((k) => `<button type="button" class="sub-tab-btn ${k[0] === kind ? "active" : ""}" data-kind="${k[0]}">${esc(k[1])}</button>`).join("")}
     </div>
-    <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0 0 14px;">${esc(info[2])}</p>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;">
-      ${canManage ? `<form id="cf-add" style="display:flex;gap:8px;flex:1 1 300px;align-items:center;"><input type="text" name="word" maxlength="100" placeholder="Новое слово" required style="flex:1;min-width:0;width:auto;"><button class="primary" type="submit" style="flex-shrink:0;white-space:nowrap;">Добавить</button></form>` : ""}
-      <input type="search" id="cf-filter" maxlength="64" placeholder="Поиск по списку" style="flex:0 1 260px;min-width:200px;width:100%;">
+    <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0 0 14px;">${esc(info[2])} Исключения safe относятся к мату; ограничения спама, капса и рекламы действуют отдельно.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px;">
+      ${canManage ? `<form id="cf-add" style="display:flex;gap:8px;flex:1 1 300px;align-items:center;"><input type="text" name="word" maxlength="100" placeholder="Новое слово" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required style="flex:1;min-width:0;width:auto;"><button class="primary" type="submit" style="flex-shrink:0;white-space:nowrap;">Добавить</button></form>` : ""}
+      <div style="display:flex;gap:8px;flex:0 1 340px;min-width:220px;align-items:center;margin-left:auto;">
+        <input type="search" id="cf-filter" maxlength="64" placeholder="Поиск по всему списку" aria-label="Поиск по списку" value="${esc(query)}" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:1;min-width:0;width:100%;">
+        <button type="button" class="secondary" id="cf-refresh" style="flex-shrink:0;white-space:nowrap;">Обновить</button>
+      </div>
     </div>
-    <div class="table-wrap"><table><thead><tr><th>Слово</th><th>Источник</th><th>Добавил</th><th style="width:1%;white-space:nowrap;"></th></tr></thead><tbody id="cf-rows"></tbody></table></div>`;
+    <p id="cf-list-status" class="muted" role="status" style="color:var(--text-muted);font-size:12.5px;margin:0 0 10px;">Загрузка слов…</p>
+    <div class="table-wrap"><table><thead><tr><th>Слово</th><th>Источник</th><th>Добавил</th><th style="width:1%;white-space:nowrap;"></th></tr></thead><tbody id="cf-rows"></tbody></table></div>
+    <div id="cf-pages" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
+      <button type="button" class="secondary btn-sm" id="cf-prev" disabled>Назад</button>
+      <span id="cf-page" class="muted" style="color:var(--text-muted);font-size:12.5px;"></span>
+      <button type="button" class="secondary btn-sm" id="cf-next" disabled>Далее</button>
+    </div>`;
   const body = content.querySelector("#cf-rows");
   const sourceName = {game: "Из игры и панели", config: "config.yml", bundled: "Встроенный словарь"};
   const draw = () => {
-    const needle = content.querySelector("#cf-filter").value.trim().toLowerCase();
-    const shown = rows.filter((r) => !needle || r.word.toLowerCase().includes(needle));
+    if (!current()) return;
+    const needle = content.querySelector("#cf-filter").value.trim().toLowerCase().replaceAll("ё", "е");
+    const matches = rows.filter((r) => !needle || r.word.toLowerCase().replaceAll("ё", "е").includes(needle));
+    const pages = Math.max(1, Math.ceil(matches.length / pageSize));
+    page = Math.max(0, Math.min(page, pages - 1));
+    const shown = matches.slice(page * pageSize, (page + 1) * pageSize);
     body.innerHTML = shown.length
       ? shown
           .map(
             (r, i) => `<tr>
               <td class="font-mono">${esc(r.word)}</td>
-              <td style="white-space:nowrap;"><span class="badge ${r.source === "game" ? "purple" : "gray"}">${r.source === "game" ? "из игры и панели" : "config.yml"}</span></td>
+              <td style="white-space:nowrap;"><span class="badge ${r.source === "game" ? "purple" : "gray"}">${esc(sourceName[r.source] || r.source || "Неизвестен")}</span></td>
               <td>${r.source === "game" ? `${esc(r.addedBy || "")} · ${fmtTime(r.addedAt)}` : "—"}</td>
               <td style="text-align:right;white-space:nowrap;">${canManage && r.source === "game" ? `<button type="button" class="danger btn-sm" data-remove="${i}">Убрать</button>` : ""}</td>
             </tr>`,
           )
           .join("")
-      : `<tr><td colspan="4" class="muted" style="color:var(--text-muted);">Слов нет</td></tr>`;
+      : `<tr><td colspan="4" class="muted" style="color:var(--text-muted);">${needle ? "По запросу ничего не найдено" : "В этом списке пока нет слов"}</td></tr>`;
+    content.querySelector("#cf-list-status").textContent = `Всего: ${rows.length}. Найдено: ${matches.length}. Показано: ${shown.length}.`;
+    content.querySelector("#cf-page").textContent = `Страница ${page + 1} из ${pages}`;
+    content.querySelector("#cf-prev").disabled = page === 0;
+    content.querySelector("#cf-next").disabled = page + 1 >= pages;
     body.querySelectorAll("[data-remove]").forEach((button) =>
       button.addEventListener("click", async () => {
         const word = shown[Number(button.dataset.remove)].word;
         try {
           await api("POST", "/api/chatfilter/words/remove", { kind, word });
           showToast("Слово убрано", word, "success");
-          await wordsTab(content, canManage, kind);
+          if (current()) await wordsTab(content, canManage, kind, content.querySelector("#cf-filter").value);
         } catch (error) {
           showToast("Не удалось убрать", error.message, "error");
         }

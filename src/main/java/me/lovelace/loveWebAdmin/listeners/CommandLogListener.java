@@ -49,6 +49,10 @@ public class CommandLogListener implements Listener {
         if (!adminUsernamesCache.contains(playerName.toLowerCase())) return;
 
         String command = me.lovelace.loveWebAdmin.utils.CommandRedactor.redact(event.getMessage().substring(1));
+        if (plugin.getStaffAuditManager() != null
+                && plugin.getStaffAuditManager().isIgnoredStaffCommand(command)) {
+            return;
+        }
         plugin.getLogManager().logWebAction(playerName, "Выполнил команду в игре: /" + command);
         if (plugin.getStaffAuditManager() != null) {
             plugin.io().run(() -> {

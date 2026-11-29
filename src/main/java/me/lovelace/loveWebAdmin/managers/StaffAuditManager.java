@@ -5,6 +5,8 @@ import me.lovelace.loveWebAdmin.models.StaffCommandLog;
 import me.lovelace.loveWebAdmin.models.StaffKpiRecord;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -27,8 +29,61 @@ public class StaffAuditManager {
         Pattern.CASE_INSENSITIVE
     );
 
+    private static final Set<String> DEFAULT_IGNORED_COMMANDS = Set.of(
+        "home", "homes", "sethome", "delhome", "spawn", "warp", "warps", "rtp", "wild", "back",
+        "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "tpoff", "tpon",
+        "msg", "tell", "w", "whisper", "m", "pm", "r", "reply", "me", "ignore", "unignore", "mail",
+        "bal", "balance", "money", "pay", "shop", "ah", "auction", "trade", "sell", "buy",
+        "clan", "clans", "c", "cc", "claim", "claims", "trust", "untrust",
+        "rep", "behavior", "behaviour", "contracts", "contract", "quests", "quest",
+        "achievements", "achievement", "marks", "mark", "duel", "duels", "hunt", "bounty", "brew",
+        "craft", "ec", "enderchest", "workbench", "wb", "anvil", "hat", "sit", "lay", "crawl",
+        "spin", "skin", "afk", "suicide", "help", "rules", "list", "ping", "playtime", "stats",
+        "top", "baltop", "login", "register", "reg", "logout", "changepassword", "2fa", "auth",
+        "lovenotify", "notify"
+    );
+
+    private static final Set<String> IGNORED_LE_SUBCOMMANDS = Set.of(
+        "spawn", "home", "homes", "sethome", "delhome", "warp", "warps",
+        "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "back", "rtp",
+        "afk", "msg", "reply", "hat", "workbench", "enderchest"
+    );
+
     public StaffAuditManager(LoveWebAdmin plugin) {
         this.plugin = plugin;
+    }
+
+    public boolean isIgnoredStaffCommand(String command) {
+        if (command == null) return true;
+        String clean = command.trim();
+        if (clean.startsWith("/")) clean = clean.substring(1).trim();
+        if (clean.isEmpty()) return true;
+
+        if (CRITICAL_PATTERN.matcher(clean).find() || SUSPICIOUS_PATTERN.matcher(clean).find()) {
+            return false;
+        }
+
+        String[] parts = clean.split("\\s+");
+        String first = parts[0].toLowerCase(Locale.ROOT);
+        int colon = first.indexOf(':');
+        String baseCmd = colon >= 0 ? first.substring(colon + 1) : first;
+        if (baseCmd.isEmpty()) return true;
+
+        if ("le".equals(baseCmd) && parts.length >= 2) {
+            return IGNORED_LE_SUBCOMMANDS.contains(parts[1].toLowerCase(Locale.ROOT));
+        }
+
+        if (plugin != null && plugin.getConfig().isSet("logs.staff-command-ignore")) {
+            List<String> configured = plugin.getConfig().getStringList("logs.staff-command-ignore");
+            for (String entry : configured) {
+                if (entry != null && entry.trim().toLowerCase(Locale.ROOT).equals(baseCmd)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        return DEFAULT_IGNORED_COMMANDS.contains(baseCmd);
     }
 
     public void processStaffCommand(String username, String command) {

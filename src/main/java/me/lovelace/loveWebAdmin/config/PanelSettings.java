@@ -45,6 +45,9 @@ public final class PanelSettings {
     add("sessionLifetimeMinutes", "web.session-lifetime-minutes", p, Type.INT, 60, 5, 43200, false);
     add("keepLogCount", "logs.keep-count", p, Type.INT, 5000, 500, 50000, false);
     add("strictIp", "security.strict-ip", s, Type.BOOL, false, 0, 0, false);
+    add("cloudflareProxy", "security.cloudflare-proxy", s, Type.BOOL, true, 0, 0, false);
+    add("trustedProxies", "security.trusted-proxies", s, Type.LINES, List.of("127.0.0.1", "::1"), 0, 50, false);
+    add("staffCommandIgnore", "logs.staff-command-ignore", s, Type.LINES, List.of("home", "homes", "sethome", "delhome", "spawn", "warp", "warps", "rtp", "wild", "back", "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "msg", "tell", "r", "reply", "bal", "balance", "pay", "shop", "ah", "trade", "clan", "claim", "rep", "behavior", "contracts", "quests", "achievements", "marks", "duel", "hunt", "brew", "ec", "workbench", "hat", "sit", "afk", "help", "list", "login", "register"), 0, 300, false);
     add("minPasswordLength", "security.password.min-length", s, Type.INT, 12, 12, 32, false);
     add("loginMaxAttempts", "security.login.max-attempts", s, Type.INT, 5, 1, 20, true);
     add("loginLockoutMinutes", "security.login.lockout-minutes", s, Type.INT, 15, 1, 1440, true);

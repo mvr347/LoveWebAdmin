@@ -277,21 +277,38 @@ public class AdminManager {
     if (!admin.totpEnabled() || admin.totpSecret() == null || admin.totpSecret().isBlank())
       return new LoginResult(LoginStatus.INVALID_CREDENTIALS, null, null, null);
 
-    // A password login is enough only for the IP explicitly confirmed by 2FA.
-    // Ordinary logins never refresh this trust marker.
-    if (admin.last2faAt() <= 0 || admin.last2faIp() == null || !admin.last2faIp().equals(ip)) {
+    // A password login is enough for the IP explicitly confirmed by 2FA or saved in trusted IPs.
+    // Ordinary logins never insert new trusted IPs.
+    String normalizedIp =
+        me.lovelace.loveWebAdmin.web.ClientIpResolver.normalizeIp(ip);
+    String checkIp = normalizedIp != null ? normalizedIp : ip;
+    boolean legacyTrusted =
+        admin.last2faAt() > 0 && admin.last2faIp() != null && admin.last2faIp().equals(checkIp);
+    boolean listTrusted =
+        checkIp != null
+            && !checkIp.isBlank()
+            && plugin.getDatabaseManager().isTrusted2faIp(admin.id(), checkIp);
+    if (!legacyTrusted && !listTrusted) {
       return new LoginResult(LoginStatus.NEED_2FA, null, null, admin);
     }
+    if (listTrusted) {
+      plugin.getDatabaseManager().touchTrusted2faIp(admin.id(), checkIp, System.currentTimeMillis() / 1000L);
+    }
 
-    return completeLogin(admin, ip, userAgent);
+    return completeLogin(admin, checkIp, userAgent);
   }
 
   /** Подтверждение входа 6-значным кодом TOTP или 8-значным резервным кодом. */
   public LoginResult verify2fa(String username, String code, String ip) {
-    return verify2fa(username, code, ip, null);
+    return verify2fa(username, code, ip, null, true);
   }
 
   public LoginResult verify2fa(String username, String code, String ip, String userAgent) {
+    return verify2fa(username, code, ip, userAgent, true);
+  }
+
+  public LoginResult verify2fa(
+      String username, String code, String ip, String userAgent, boolean trustIp) {
     Optional<WebAdmin> adminOpt = plugin.getDatabaseManager().getAdminByUsername(username);
     if (adminOpt.isEmpty()) return new LoginResult(LoginStatus.NOT_FOUND, null, null, null);
 
@@ -326,8 +343,15 @@ public class AdminManager {
     }
 
     long now = System.currentTimeMillis() / 1000L;
-    plugin.getDatabaseManager().updateAdmin2faSuccess(admin.id(), now, ip);
-    return completeLogin(admin, ip, userAgent);
+    String normalizedIp = me.lovelace.loveWebAdmin.web.ClientIpResolver.normalizeIp(ip);
+    String effectiveIp = normalizedIp != null ? normalizedIp : ip;
+    if (trustIp && effectiveIp != null && !effectiveIp.isBlank()) {
+      plugin.getDatabaseManager().updateAdmin2faSuccess(admin.id(), now, effectiveIp);
+      plugin.getDatabaseManager().upsertTrusted2faIp(admin.id(), effectiveIp, "", now);
+    } else {
+      plugin.getDatabaseManager().updateAdmin2faSuccess(admin.id(), now, null);
+    }
+    return completeLogin(admin, effectiveIp, userAgent);
   }
 
   public LoginResult completeLogin(WebAdmin admin, String ip) {
@@ -343,7 +367,9 @@ public class AdminManager {
     plugin.getLogManager().logWebAction(admin.username(), "Вошёл в систему");
 
     if (plugin.getSecurityWebhookService() != null) {
-      boolean isNewIp = admin.last2faIp() == null || !admin.last2faIp().equals(ip);
+      boolean isNewIp =
+          (admin.last2faIp() == null || !admin.last2faIp().equals(ip))
+              && (ip == null || !plugin.getDatabaseManager().isTrusted2faIp(admin.id(), ip));
       plugin.getSecurityWebhookService().sendLoginAlert(admin.username(), ip, userAgent, isNewIp);
     }
 
@@ -470,6 +496,8 @@ public class AdminManager {
     if (targetOpt.isEmpty()) return false;
 
     plugin.getDatabaseManager().setAdminPassword(targetId, null);
+    plugin.getDatabaseManager().updateAdmin2faSuccess(targetId, 0, null);
+    plugin.getDatabaseManager().clearTrusted2faIps(targetId);
     plugin.getDatabaseManager().deleteSessionsForAdmin(targetId);
     plugin.getSessionManager().invalidateSessionsForAdmin(targetId);
     plugin

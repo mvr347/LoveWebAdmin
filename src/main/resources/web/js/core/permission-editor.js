@@ -22,6 +22,7 @@ const dependencies = {
   FREEZE_PLAYERS: "VIEW_PLAYERS",
   MANAGE_ECONOMY: "VIEW_ECONOMY",
   MANAGE_CHATFILTER: "VIEW_CHATFILTER",
+  MANAGE_BEHAVIOR: "VIEW_PLAYERS",
 };
 function group(p) {
   if (
@@ -35,7 +36,7 @@ function group(p) {
   if (/VESUVIO/.test(p)) return "Античит";
   if (/REPORTS|APPEALS/.test(p)) return "Обращения";
   if (/BANS|MUTES|FREEZE|KICK|KILL/.test(p)) return "Наказания";
-  if (/PLAYER|LOVEAUTH|TELEPORT|GAMEMODE/.test(p)) return "Игроки";
+  if (/PLAYER|LOVEAUTH|TELEPORT|GAMEMODE|BEHAVIOR/.test(p)) return "Игроки";
   if (/SERVER|WHITELIST|LOCKDOWN|ECONOMY|ANALYTICS|STATS/.test(p))
     return "Сервер и статистика";
   return "Вебадмин";

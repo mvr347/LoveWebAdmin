@@ -48,6 +48,10 @@ public class ApiAuthHandler extends ApiHandlerSupport {
         handleSessions(req, resp);
         return;
       }
+      if ("/trusted-ips".equals(pathInfo)) {
+        handleGetTrustedIps(req, resp);
+        return;
+      }
       if ("/shift".equals(pathInfo)) {
         sendError(resp, 410, "Механика смен удалена");
         return;
@@ -110,6 +114,10 @@ public class ApiAuthHandler extends ApiHandlerSupport {
         handleTerminateOtherSessions(req, resp);
         return;
       }
+      if ("/trusted-ips".equals(pathInfo)) {
+        handleAddTrustedIp(req, resp);
+        return;
+      }
       sendError(resp, 404, "Не найдено");
       return;
     }
@@ -143,6 +151,10 @@ public class ApiAuthHandler extends ApiHandlerSupport {
 
     if ("/api/me".equals(servletPath) && "/sessions/other".equals(pathInfo)) {
       handleTerminateOtherSessions(req, resp);
+      return;
+    }
+    if ("/api/me".equals(servletPath) && pathInfo != null && pathInfo.startsWith("/trusted-ips")) {
+      handleDeleteTrustedIp(req, resp, pathInfo);
       return;
     }
     sendError(resp, 404, "Не найдено");
@@ -295,7 +307,7 @@ public class ApiAuthHandler extends ApiHandlerSupport {
       return;
     }
 
-    String ip = req.getRemoteAddr();
+    String ip = clientIp(req);
     AdminManager.OnboardingResult result =
         plugin
             .getAdminManager()
@@ -444,7 +456,7 @@ public class ApiAuthHandler extends ApiHandlerSupport {
             totpSecret,
             true,
             now,
-            req.getRemoteAddr(),
+            clientIp(req),
             "ACTIVE",
             "{}",
             backupCodesJson);
@@ -489,7 +501,7 @@ public class ApiAuthHandler extends ApiHandlerSupport {
       return;
     }
 
-    String ip = req.getRemoteAddr();
+    String ip = clientIp(req);
     String userAgent = req.getHeader("User-Agent");
     String ipKey = "ip:" + ip;
     String userKey = "user:" + username.toLowerCase();
@@ -568,7 +580,23 @@ public class ApiAuthHandler extends ApiHandlerSupport {
       return;
     }
 
-    String ip = req.getRemoteAddr();
+    String cleanedCode = code.trim().replaceAll("[\\s-]", "");
+    if (!cleanedCode.matches("\\d{6}|[0-9A-Za-z]{8}")) {
+      sendJson(
+          resp,
+          400,
+          JsonUtils.toJson(
+              Map.of(
+                  "success",
+                  false,
+                  "code",
+                  "INVALID_2FA_CODE",
+                  "error",
+                  "Введите 6 цифр из приложения или 8-значный резервный код")));
+      return;
+    }
+
+    String ip = clientIp(req);
     String userAgent = req.getHeader("User-Agent");
 
     // Отдельные ключи от пароля (handleLogin) - неверный TOTP/резервный код не должен
@@ -591,11 +619,22 @@ public class ApiAuthHandler extends ApiHandlerSupport {
 
     String challenge = stringOrNull(body.get("challenge"));
     if (!challenges.attempt(challenge, username, ip)) {
-      sendError(resp, 401, "Сначала подтвердите пароль заново");
+      sendJson(
+          resp,
+          401,
+          JsonUtils.toJson(
+              Map.of(
+                  "success",
+                  false,
+                  "code",
+                  "CHALLENGE_EXPIRED",
+                  "error",
+                  "Время подтверждения входа истекло. Введите пароль заново.")));
       return;
     }
+    boolean trustIp = !Boolean.FALSE.equals(body.get("trustIp"));
     AdminManager.LoginResult result =
-        plugin.getAdminManager().verify2fa(username, code, ip, userAgent);
+        plugin.getAdminManager().verify2fa(username, cleanedCode, ip, userAgent, trustIp);
     if (result.status() == AdminManager.LoginStatus.SUCCESS) {
       challenges.complete(challenge);
       attemptTracker.recordSuccess(ipKey, userKey);
@@ -603,7 +642,17 @@ public class ApiAuthHandler extends ApiHandlerSupport {
     } else {
       attemptTracker.recordFailure(ipKey, userKey);
       plugin.getLogManager().logWebAction(username, "Неверный код 2FA или резервный код");
-      sendError(resp, 401, "Неверный код Google Authenticator или резервный ключ восстановления.");
+      sendJson(
+          resp,
+          401,
+          JsonUtils.toJson(
+              Map.of(
+                  "success",
+                  false,
+                  "code",
+                  "INVALID_2FA_CODE",
+                  "error",
+                  "Неверный или истёкший код 2FA. Дождитесь обновления кода и введите новый.")));
     }
   }
 
@@ -686,6 +735,10 @@ public class ApiAuthHandler extends ApiHandlerSupport {
     data.put("discordVerified", !linkedDiscord.isBlank());
     data.put("totpEnabled", adminOpt.map(WebAdmin::totpEnabled).orElse(false));
     data.put("last2faIp", adminOpt.map(WebAdmin::last2faIp).orElse("—"));
+    data.put("currentIp", clientIp(req));
+    data.put(
+        "trustedIpsCount",
+        plugin.getDatabaseManager().getTrusted2faIps(session.adminId()).size());
 
     int remainingCodes = 0;
     if (adminOpt.isPresent() && adminOpt.get().backupCodes() != null) {
@@ -733,6 +786,128 @@ public class ApiAuthHandler extends ApiHandlerSupport {
         .getLogManager()
         .logWebAction(current.adminUsername(), "Завершил все другие активные сессии");
     sendSuccess(resp, Map.of("message", "Все остальные сессии успешно завершены"));
+  }
+
+  private void handleGetTrustedIps(HttpServletRequest req, HttpServletResponse resp)
+      throws IOException {
+    Optional<WebSession> sessionOpt = requireSession(req, resp);
+    if (sessionOpt.isEmpty()) return;
+    WebSession current = sessionOpt.get();
+    if (current.adminId() <= 0) {
+      sendError(resp, 403, "Доступно только сотрудникам панели");
+      return;
+    }
+    List<Map<String, Object>> items =
+        plugin.getDatabaseManager().getTrusted2faIps(current.adminId());
+    sendSuccess(
+        resp,
+        Map.of(
+            "currentIp", clientIp(req),
+            "items", items,
+            "maxCount", 20));
+  }
+
+  private void handleAddTrustedIp(HttpServletRequest req, HttpServletResponse resp)
+      throws IOException {
+    Optional<WebSession> sessionOpt = requireSession(req, resp);
+    if (sessionOpt.isEmpty()) return;
+    WebSession current = sessionOpt.get();
+    if (current.adminId() <= 0) {
+      sendError(resp, 403, "Доступно только сотрудникам панели");
+      return;
+    }
+    Map<String, Object> body = readJsonBody(req);
+    String rawIp = stringOrNull(body.get("ip"));
+    if (rawIp == null || rawIp.isBlank()) {
+      rawIp = clientIp(req);
+    }
+    String normalized = me.lovelace.loveWebAdmin.web.ClientIpResolver.normalizeIp(rawIp);
+    if (normalized == null || normalized.isBlank()) {
+      sendError(resp, 400, "Укажите корректный IPv4 или IPv6 адрес");
+      return;
+    }
+    String label = stringOrNull(body.get("label"));
+    String cleanLabel = label == null ? "" : label.trim();
+    if (cleanLabel.length() > 60) {
+      sendError(resp, 400, "Метка не должна превышать 60 символов");
+      return;
+    }
+    boolean already = plugin.getDatabaseManager().isTrusted2faIp(current.adminId(), normalized);
+    List<Map<String, Object>> existing =
+        plugin.getDatabaseManager().getTrusted2faIps(current.adminId());
+    if (!already && existing.size() >= 20) {
+      sendError(resp, 400, "Достигнут лимит доверенных IP (максимум 20). Удалите лишние адреса.");
+      return;
+    }
+    long now = System.currentTimeMillis() / 1000L;
+    plugin.getDatabaseManager().upsertTrusted2faIp(current.adminId(), normalized, cleanLabel, now);
+    plugin
+        .getLogManager()
+        .logWebAction(
+            current.adminUsername(),
+            "Добавил доверенный IP для входа без 2FA: "
+                + normalized
+                + (cleanLabel.isEmpty() ? "" : " (" + cleanLabel + ")"));
+    sendSuccess(
+        resp,
+        Map.of(
+            "currentIp",
+            clientIp(req),
+            "items",
+            plugin.getDatabaseManager().getTrusted2faIps(current.adminId()),
+            "message",
+            "IP добавлен в список доверенных"));
+  }
+
+  private void handleDeleteTrustedIp(HttpServletRequest req, HttpServletResponse resp, String pathInfo)
+      throws IOException {
+    Optional<WebSession> sessionOpt = requireSession(req, resp);
+    if (sessionOpt.isEmpty()) return;
+    WebSession current = sessionOpt.get();
+    if (current.adminId() <= 0) {
+      sendError(resp, 403, "Доступно только сотрудникам панели");
+      return;
+    }
+    if ("/trusted-ips".equals(pathInfo) || "/trusted-ips/".equals(pathInfo)) {
+      plugin.getDatabaseManager().clearTrusted2faIps(current.adminId());
+      plugin
+          .getLogManager()
+          .logWebAction(current.adminUsername(), "Очистил список доверенных IP 2FA");
+      sendSuccess(
+          resp,
+          Map.of(
+              "currentIp",
+              clientIp(req),
+              "items",
+              List.of(),
+              "message",
+              "Все доверенные IP удалены"));
+      return;
+    }
+    String idPart = pathInfo.substring("/trusted-ips/".length());
+    int id;
+    try {
+      id = Integer.parseInt(idPart);
+    } catch (NumberFormatException e) {
+      sendError(resp, 400, "Некорректный ID записи");
+      return;
+    }
+    if (!plugin.getDatabaseManager().removeTrusted2faIp(current.adminId(), id)) {
+      sendError(resp, 404, "Запись доверенного IP не найдена");
+      return;
+    }
+    plugin
+        .getLogManager()
+        .logWebAction(current.adminUsername(), "Удалил доверенный IP #" + id);
+    sendSuccess(
+        resp,
+        Map.of(
+            "currentIp",
+            clientIp(req),
+            "items",
+            plugin.getDatabaseManager().getTrusted2faIps(current.adminId()),
+            "message",
+            "Доверенный IP удалён"));
   }
 
   private void handleRegenerateBackupCodes(HttpServletRequest req, HttpServletResponse resp)

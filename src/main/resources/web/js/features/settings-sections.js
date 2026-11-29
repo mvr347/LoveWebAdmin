@@ -37,6 +37,20 @@ const scopes = {
             false,
           ],
           [
+            "cloudflareProxy",
+            "Учитывать заголовки Cloudflare (CF-Connecting-IP)",
+            "checkbox",
+            "Определять реальный IP клиента из заголовков Cloudflare, если запрос пришёл с узла Cloudflare или доверенного прокси.",
+            true,
+          ],
+          [
+            "trustedProxies",
+            "Доверенные прокси (IP или CIDR)",
+            "list",
+            "По одному адресу на строку (например 127.0.0.1 и ::1 для cloudflared/Nginx). От этих адресов принимаются CF-Connecting-IP и X-Forwarded-For.",
+            ["127.0.0.1", "::1"],
+          ],
+          [
             "minPasswordLength",
             "Минимальная длина пароля",
             "number",

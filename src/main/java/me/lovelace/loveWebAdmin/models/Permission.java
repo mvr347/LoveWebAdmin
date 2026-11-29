@@ -28,6 +28,7 @@ public enum Permission {
     // Профили игроков и аналитика
     VIEW_PLAYERS,
     MANAGE_PLAYERS,
+    MANAGE_BEHAVIOR,
     VIEW_PLAYER_IP,
     VIEW_PLAYER_INVENTORY,
     CONFISCATE_ITEMS,

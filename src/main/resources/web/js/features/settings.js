@@ -9,6 +9,7 @@ import {
   closeModal,
   confirmAction,
   esc,
+  fmtTime,
   hasPerm,
   isModeratorRole,
   openModal as openDialog,
@@ -405,6 +406,24 @@ export async function openAdminSettingsModal(
                             }
                         </div>
 
+                        <!-- Trusted 2FA IPs Card -->
+                        <div id="sec-trusted-ips-card" style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:16px;">
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                                <div>
+                                    <b style="color:var(--text-heading); font-size:13.5px;">Доверенные IP-адреса (вход без 2FA)</b>
+                                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">С этих IP достаточно пароля; добавление нового IP подтверждается кодом 2FA.</div>
+                                </div>
+                                <span id="trusted-ips-current-badge" class="badge gray">IP: ${esc(state.me.currentIp || state.me.last2faIp || "—")}</span>
+                            </div>
+                            <div id="trusted-ips-current-action" style="margin-bottom:10px;"></div>
+                            <form id="trusted-ip-add-form" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+                                <input type="text" id="trusted-ip-input" placeholder="IPv4 или IPv6 (например 203.0.113.5)" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:2 1 180px; min-width:0;">
+                                <input type="text" id="trusted-ip-label" placeholder="Метка (Дом, Телефон…)" maxlength="60" style="flex:1 1 130px; min-width:0;">
+                                <button type="submit" class="primary btn-sm" style="flex-shrink:0;">ДОБАВИТЬ IP</button>
+                            </form>
+                            <div id="trusted-ips-list" style="font-size:12px; color:var(--text-muted);">Загрузка списка…</div>
+                        </div>
+
                         <!-- Password Change -->
                         <div style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border);">
                             <div style="font-weight:700; color:var(--text-heading); margin-bottom:4px; font-size:13.5px;">СМЕНА ПАРОЛЯ УЧЁТНОЙ ЗАПИСИ</div>
@@ -441,6 +460,86 @@ export async function openAdminSettingsModal(
                             </button>
                         </div>
                     `;
+            const loadTrustedIps = async () => {
+              const listEl = document.getElementById("trusted-ips-list");
+              const curActionEl = document.getElementById("trusted-ips-current-action");
+              const badgeEl = document.getElementById("trusted-ips-current-badge");
+              if (!listEl?.isConnected) return;
+              try {
+                const data = await api("GET", "/api/me/trusted-ips");
+                if (!listEl.isConnected) return;
+                const currentIp = data.currentIp || "";
+                const items = Array.isArray(data.items) ? data.items : [];
+                if (badgeEl && currentIp) badgeEl.textContent = "Ваш IP: " + currentIp;
+                const alreadyTrusted = currentIp && items.some((x) => x.ip === currentIp);
+                if (curActionEl) {
+                  curActionEl.innerHTML = currentIp && !alreadyTrusted
+                    ? `<button type="button" class="secondary btn-sm" id="btn-trust-current-ip">Добавить текущий IP (${esc(currentIp)})</button>`
+                    : "";
+                  curActionEl.querySelector("#btn-trust-current-ip")?.addEventListener("click", async () => {
+                    try {
+                      await api("POST", "/api/me/trusted-ips", { ip: currentIp, label: "Текущее устройство" });
+                      showToast("IP добавлен", currentIp, "success");
+                      await loadTrustedIps();
+                    } catch (e) {
+                      showToast("Ошибка", e.message, "error");
+                    }
+                  });
+                }
+                listEl.innerHTML = items.length
+                  ? items
+                      .map(
+                        (item) => `
+                          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--border); flex-wrap:wrap;">
+                            <div style="min-width:0;">
+                              <span class="font-mono" style="color:var(--text-heading); font-weight:700;">${esc(item.ip)}</span>
+                              ${item.label ? `<span class="badge purple" style="margin-left:6px;">${esc(item.label)}</span>` : ""}
+                              ${item.ip === currentIp ? `<span class="badge green" style="margin-left:6px;">Текущий</span>` : ""}
+                              <div style="font-size:11px; color:var(--text-dim); margin-top:2px;">Последний вход: ${fmtTime(item.lastUsedAt)}</div>
+                            </div>
+                            <button type="button" class="danger btn-sm" data-remove-trusted-ip="${Number(item.id)}">Убрать</button>
+                          </div>`,
+                      )
+                      .join("")
+                  : '<div style="padding:6px 0; color:var(--text-dim);">Доверенных IP пока нет. Они добавляются автоматически при входе с 2FA или вручную выше.</div>';
+                listEl.querySelectorAll("[data-remove-trusted-ip]").forEach((btn) => {
+                  btn.addEventListener("click", async () => {
+                    try {
+                      await api("DELETE", `/api/me/trusted-ips/${Number(btn.dataset.removeTrustedIp)}`);
+                      showToast("Удалено", "IP удалён из доверенных", "info");
+                      await loadTrustedIps();
+                    } catch (e) {
+                      showToast("Ошибка", e.message, "error");
+                    }
+                  });
+                });
+              } catch (e) {
+                if (listEl?.isConnected) {
+                  listEl.innerHTML = `<span class="error" style="display:block;">${esc(e.message)}</span>`;
+                }
+              }
+            };
+            loadTrustedIps();
+            document.getElementById("trusted-ip-add-form")?.addEventListener("submit", async (e) => {
+              e.preventDefault();
+              const ipEl = document.getElementById("trusted-ip-input");
+              const labelEl = document.getElementById("trusted-ip-label");
+              const ip = (ipEl?.value || "").trim();
+              const label = (labelEl?.value || "").trim();
+              if (!ip) {
+                showToast("Ошибка", "Укажите IP-адрес", "error");
+                return;
+              }
+              try {
+                await api("POST", "/api/me/trusted-ips", { ip, label });
+                if (ipEl) ipEl.value = "";
+                if (labelEl) labelEl.value = "";
+                showToast("IP добавлен", ip, "success");
+                await loadTrustedIps();
+              } catch (ex) {
+                showToast("Ошибка", ex.message, "error");
+              }
+            });
             document
               .getElementById("btn-sec-terminate-other")
               ?.addEventListener("click", () => {
