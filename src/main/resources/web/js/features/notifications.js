@@ -23,7 +23,7 @@ export function applyUserTheme(theme) {
     icon.innerHTML = renderSvgIcon(
       isLight ? "sun" : "moon",
       isLight ? "yellow" : "violet",
-      15,
+      19,
     );
   try {
     state.browserStorage.setItem("wa_theme", theme);
@@ -53,13 +53,19 @@ export async function openNotificationsModal() {
     `
             <div class="modal-header">
                 <h3 style="display:flex; align-items:center; gap:8px;">${renderSvgIcon("bell", "violet", 18)} УВЕДОМЛЕНИЯ ПЕРСОНАЛА</h3>
-                <div style="display:flex; gap:8px; align-items:center;">
-                    <button type="button" class="secondary btn-sm" id="btn-create-notif">+ ОБЪЯВЛЕНИЕ</button>
-                    <button type="button" class="secondary btn-sm" id="btn-read-all-notifs">ПРОЧИТАТЬ ВСЕ</button>
-                    <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
+                <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
+            </div>
+            <div class="notif-modal-toolbar">
+                <nav class="panel-tabs" aria-label="Фильтр уведомлений">
+                    <button type="button" class="filter-tag-btn active" data-notification-filter="new">Новые</button>
+                    <button type="button" class="filter-tag-btn" data-notification-filter="all">Все</button>
+                </nav>
+                <div class="notif-modal-actions">
+                    <button type="button" class="primary btn-sm" id="btn-create-notif">+ Создать объявление</button>
+                    <button type="button" class="secondary btn-sm" id="btn-read-all-notifs">Прочитать все</button>
                 </div>
             </div>
-            <nav class="panel-tabs" aria-label="Фильтр уведомлений"><button type="button" class="secondary active" data-notification-filter="new">Новые</button><button type="button" class="secondary" data-notification-filter="all">Все</button></nav><div class="modal-body" id="notifs-modal-body" style="max-height:65vh; overflow-y:auto;">
+            <div class="modal-body" id="notifs-modal-body" style="max-height:60vh; overflow-y:auto;">
                 <div style="text-align:center; padding:24px; color:var(--text-muted);">Загрузка уведомлений...</div>
             </div>
             <div class="modal-footer">

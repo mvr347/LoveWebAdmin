@@ -111,6 +111,16 @@ export async function renderJournalView(mode = "server") {
     "spin", "skin", "afk", "suicide", "help", "rules", "list", "ping", "playtime", "stats",
     "top", "baltop", "login", "register", "reg", "logout", "changepassword", "2fa", "auth",
     "lovenotify", "notify",
+    "loveclaims", "loveclaimsadmin", "lca", "lc",
+    "lovecontracts", "lovecontractsadmin",
+    "lovebehavior", "lovebehavioradmin",
+    "loveduels", "loveduelsadmin",
+    "lovehunt", "lovehuntadmin",
+    "loveclans", "loveclansadmin",
+    "loveadaptation", "loveadaptationadmin",
+    "lovebrew", "lovebrewadmin",
+    "lovechatfilter", "lovewebadmin", "lwa", "loveauth", "lauth",
+    "lovemarks", "loveachievements", "lovecore", "loveessential",
   ]);
   const ROUTINE_LE_SUBS = new Set([
     "spawn", "home", "homes", "sethome", "delhome", "warp", "warps",

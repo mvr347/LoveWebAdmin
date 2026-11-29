@@ -28,14 +28,6 @@ export async function openAdminSettingsModal(
   const personal = ["general", "security", "notifications"].includes(
     initialTab,
   );
-  const openModal = (html, onMount, customClass) => {
-    if (!embeddedHost) return openDialog(html, onMount, customClass);
-    if (!embeddedHost.isConnected) return;
-    embeddedHost.innerHTML = `<section class="modal settings-workspace ${customClass}">${html}</section>`;
-    embeddedHost.querySelector(".close-btn")?.remove();
-    embeddedHost.querySelector(".modal-footer")?.remove();
-    onMount?.(embeddedHost);
-  };
   const requestGeneration = state.requestGeneration;
   const token = state.token;
   const isMod = isModeratorRole();
@@ -171,14 +163,8 @@ export async function openAdminSettingsModal(
     ],
     ["Discord и тестирование", ["discord", "preview"]],
   ];
-  openModal(
-    `
-            <div class="modal-header">
-                <h3>${personal ? "Мои настройки" : "Настройки веб-панели"}</h3>
-                <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
-            </div>
-            <div class="modal-body" style="padding:0; max-height:82vh; overflow:hidden; display:flex; flex-direction:column;">
-                <div class="settings-modal-layout ${personal ? "personal-settings-layout" : ""}" style="flex:1; min-height:480px; display:flex; width:100%;">
+  const layoutHtml = `
+                <div class="settings-modal-layout ${embeddedHost ? "settings-page-layout" : ""} ${personal ? "personal-settings-layout" : ""}" style="${embeddedHost ? "" : "flex:1; min-height:480px; "}display:flex; width:100%;">
                     <!-- Left Navigation Sidebar -->
                     <aside class="settings-nav-sidebar">
                         ${groups
@@ -196,12 +182,40 @@ export async function openAdminSettingsModal(
                     <section class="settings-content-area settings-tab-pane active" id="settings-tab-content">
                         <div style="color:var(--text-muted);font-size:13px;">Загрузка настроек…</div>
                     </section>
-                </div>
+                </div>`;
+  const mountSettings = (mountedRoot) => {
+    if (embeddedHost) {
+      if (!embeddedHost.isConnected) return;
+      embeddedHost.innerHTML = `<section class="modal settings-workspace settings-page-wrap">
+        <div class="view-header">
+          <div class="view-title-block">
+            <h2>${personal ? "МОИ НАСТРОЙКИ" : "НАСТРОЙКИ ВЕБ-ПАНЕЛИ"}</h2>
+            <p>${personal ? "Профиль, безопасность аккаунта и личные уведомления" : "Конфигурация веб-сервера, политики входа, интеграции Discord и обслуживания"}</p>
+          </div>
+        </div>
+        ${layoutHtml}
+      </section>`;
+      mountedRoot(embeddedHost);
+      return;
+    }
+    openDialog(
+      `
+            <div class="modal-header">
+                <h3>${personal ? "Мои настройки" : "Настройки веб-панели"}</h3>
+                <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
+            </div>
+            <div class="modal-body" style="padding:0; max-height:82vh; overflow:hidden; display:flex; flex-direction:column;">
+                ${layoutHtml}
             </div>
             <div class="modal-footer">
                 <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
             </div>
         `,
+      mountedRoot,
+      "modal-settings",
+    );
+  };
+  mountSettings(
     (mountedRoot) => {
       const contentPane = mountedRoot.querySelector("#settings-tab-content");
       const owner = contentPane.closest(".modal-overlay");
@@ -213,8 +227,7 @@ export async function openAdminSettingsModal(
         });
         if (!contentPane) return;
         contentPane.classList.add("active");
-        contentPane
-          .closest(".modal")
+        (contentPane.closest(".modal, .settings-workspace") || mountedRoot)
           .querySelector(`.settings-tab-btn[data-tab="${tabId}"]`)
           ?.scrollIntoView({ block: "nearest", inline: "nearest" });
         contentPane.style.cssText =

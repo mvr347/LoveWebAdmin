@@ -261,6 +261,33 @@ logs:
     - auth
     - lovenotify
     - notify
+    - loveclaims
+    - loveclaimsadmin
+    - lca
+    - lc
+    - lovecontracts
+    - lovecontractsadmin
+    - lovebehavior
+    - lovebehavioradmin
+    - loveduels
+    - loveduelsadmin
+    - lovehunt
+    - lovehuntadmin
+    - loveclans
+    - loveclansadmin
+    - loveadaptation
+    - loveadaptationadmin
+    - lovebrew
+    - lovebrewadmin
+    - lovechatfilter
+    - lovewebadmin
+    - lwa
+    - loveauth
+    - lauth
+    - lovemarks
+    - loveachievements
+    - lovecore
+    - loveessential
 
 # ── Связь ролей панели с LuckPerms ──────────────────────────────────────────────
 luckperms:

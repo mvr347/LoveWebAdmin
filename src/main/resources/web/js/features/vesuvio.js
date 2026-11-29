@@ -23,29 +23,24 @@ export async function renderAnticheatView() {
                     <h2>АНТИЧИТ</h2>
                     <p>Срабатывание — повод для проверки, а не доказательство чита. Разбирайте записи перед решением.</p>
                 </div>
-            </div>
-
-            <!-- Live Beacon Status Bar with embedded Pause Button inside the stream -->
-            <div class="radar-stream-header">
-                <div class="live-beacon">
-                    <span class="live-beacon-dot" id="radar-beacon-dot"></span>
-                    <span id="radar-beacon-text">ЖИВОЙ ПОТОК СРАБАТЫВАНИЙ (LIVE 3S)</span>
-                </div>
-                <div style="display:flex; align-items:center; gap:10px;">
+                <div class="view-actions radar-stream-header radar-stream-inline">
+                    <div class="live-beacon">
+                        <span class="live-beacon-dot" id="radar-beacon-dot"></span>
+                        <span id="radar-beacon-text">LIVE 3S</span>
+                    </div>
                     <button type="button" class="secondary btn-sm" id="vesuvio-pause-btn">⏸ ПАУЗА ПОТОКА</button>
-
                 </div>
             </div>
 
             <!-- Разделы античита -->
             <div class="anticheat-nav">
-                <div class="workspace-primary-tabs" id="anticheat-tabs" aria-label="Разделы античита"><button type="button" class="filter-tag-btn active" data-tab="stream">Поток нарушений</button>
-                    <button type="button" class="filter-tag-btn" data-tab="wave">Волна наказаний</button>
-                    <button type="button" class="filter-tag-btn" data-tab="suspects">Наблюдение за игроками</button>
-                    <button type="button" class="filter-tag-btn" data-tab="punishments">Журнал наказаний</button>
+                <div class="workspace-primary-tabs" id="anticheat-tabs" role="tablist" aria-label="Разделы античита"><button type="button" class="filter-tag-btn active" role="tab" aria-selected="true" data-tab="stream">Поток нарушений</button>
+                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="wave">Волна наказаний</button>
+                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="suspects">Наблюдение за игроками</button>
+                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="punishments">Журнал наказаний</button>
                 </div>
 
-                <div class="anticheat-stream-tools" style="width:220px;">
+                <div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">
                     <select id="anticheat-filter-category">
                         <option value="">Все категории</option>
                         <option value="Movement">Передвижение</option>
@@ -76,9 +71,7 @@ export async function renderAnticheatView() {
     if (dot)
       dot.style.animationPlayState = isStreamPaused ? "paused" : "running";
     if (txt)
-      txt.textContent = isStreamPaused
-        ? "ПОТОК ПРИОСТАНОВЛЕН (ПАУЗА)"
-        : "ЖИВОЙ ПОТОК СРАБАТЫВАНИЙ (LIVE 3S)";
+      txt.textContent = isStreamPaused ? "ПАУЗА" : "LIVE 3S";
   });
 
   // Tab switches
@@ -87,8 +80,12 @@ export async function renderAnticheatView() {
     if (!btn) return;
     document
       .querySelectorAll("#anticheat-tabs .filter-tag-btn")
-      .forEach((b) => b.classList.remove("active"));
+      .forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
     btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
     activeTab = btn.dataset.tab;
     renderAnticheatTab();
   });

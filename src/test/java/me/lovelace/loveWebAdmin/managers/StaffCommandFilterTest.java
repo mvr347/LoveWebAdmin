@@ -41,6 +41,10 @@ class StaffCommandFilterTest {
     assertTrue(audit.isIgnoredStaffCommand("/le:tpa Alex"));
     assertTrue(audit.isIgnoredStaffCommand("/rep check Alex"));
     assertTrue(audit.isIgnoredStaffCommand("/contracts"));
+    assertTrue(audit.isIgnoredStaffCommand("/loveclaimsadmin gem give Lovelace69 archon_ceres_vita"));
+    assertTrue(audit.isIgnoredStaffCommand("/loveclaims info"));
+    assertTrue(audit.isIgnoredStaffCommand("/lovecontractsadmin reload"));
+    assertTrue(audit.isIgnoredStaffCommand("/lovebehavioradmin check"));
   }
 
   @Test
