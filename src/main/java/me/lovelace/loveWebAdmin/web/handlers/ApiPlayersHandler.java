@@ -3,9 +3,11 @@ package me.lovelace.loveWebAdmin.web.handlers;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import me.lovelace.loveWebAdmin.LoveWebAdmin;
 import me.lovelace.loveWebAdmin.models.Permission;
 import me.lovelace.loveWebAdmin.models.WebSession;
@@ -128,6 +130,22 @@ public class ApiPlayersHandler extends ApiHandlerSupport {
       }
       return;
     }
+    if (cleanPath.endsWith("/behavior")) {
+      String playerName = cleanPath.substring(0, cleanPath.indexOf("/behavior"));
+      TargetPlayer target = resolveTargetPlayer(playerName);
+      if (target == null) {
+        sendError(resp, 404, "Игрок не найден в данных сервера");
+        return;
+      }
+      var bridge = plugin.getPlayerProfileManager().getBehaviorBridge();
+      Map<String, Object> result = new LinkedHashMap<>();
+      result.put("name", target.name());
+      result.put("uuid", target.uuid().toString());
+      result.put("behavior", bridge.getPlayerBehavior(target.uuid()));
+      result.put("history", bridge.getRepHistory(target.uuid(), 30));
+      sendSuccess(resp, result);
+      return;
+    }
     // Запрос полного профиля
     String playerName = cleanPath;
     if (playerName.isBlank()) {
@@ -174,6 +192,71 @@ public class ApiPlayersHandler extends ApiHandlerSupport {
           .getLogManager()
           .logWebAction(session.adminUsername(), "Добавил заметку для игрока " + playerName);
       sendSuccess(resp, Map.of("message", "Заметка успешно сохранена"));
+      return;
+    }
+
+    if (cleanPath.endsWith("/behavior")) {
+      if (!hasPermission(session, Permission.MANAGE_BEHAVIOR)) {
+        sendError(resp, 403, "Нет права управления порядочностью игрока");
+        return;
+      }
+      req.setAttribute("lwa.permission", Permission.MANAGE_BEHAVIOR.name());
+      String playerName = cleanPath.substring(0, cleanPath.indexOf("/behavior"));
+      TargetPlayer target = resolveTargetPlayer(playerName);
+      if (target == null) {
+        sendError(resp, 404, "Игрок не найден в данных сервера");
+        return;
+      }
+      Map<String, Object> body = readJsonBody(req);
+      String action = stringOrNull(body.get("action"));
+      String scale = stringOrNull(body.get("scale"));
+      String reason = stringOrNull(body.get("reason"));
+      if (reason != null && reason.trim().length() > 200) {
+        sendError(resp, 400, "Причина не должна превышать 200 символов");
+        return;
+      }
+      int amount = 0;
+      if (body.get("amount") instanceof Number num) {
+        amount = num.intValue();
+      } else if (body.get("amount") != null) {
+        amount = parseIntOrDefault(String.valueOf(body.get("amount")), -1);
+      }
+      try {
+        var bridge = plugin.getPlayerProfileManager().getBehaviorBridge();
+        Map<String, Object> updated =
+            bridge.adjustBehavior(
+                plugin,
+                target.uuid(),
+                target.name(),
+                scale,
+                action,
+                amount,
+                session.adminUsername(),
+                reason);
+        String logMsg =
+            switch (action == null ? "" : action.toLowerCase(java.util.Locale.ROOT)) {
+              case "unmute" -> "Снял авто-мут порядочности игроку " + target.name();
+              case "set" ->
+                  "Установил " + scale + " игроку " + target.name() + " на " + amount;
+              case "remove" ->
+                  "Снял " + amount + " очков (" + scale + ") игроку " + target.name();
+              default ->
+                  "Добавил " + amount + " очков (" + scale + ") игроку " + target.name();
+            };
+        if (reason != null && !reason.isBlank()) {
+          logMsg += " (" + reason.trim() + ")";
+        }
+        plugin.getLogManager().logWebAction(session.adminUsername(), logMsg);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("message", "Порядочность игрока обновлена");
+        out.put("behavior", updated);
+        out.put("history", bridge.getRepHistory(target.uuid(), 30));
+        sendSuccess(resp, out);
+      } catch (IllegalArgumentException e) {
+        sendError(resp, 400, e.getMessage());
+      } catch (IllegalStateException e) {
+        sendError(resp, 503, e.getMessage());
+      }
       return;
     }
 
@@ -573,5 +656,51 @@ public class ApiPlayersHandler extends ApiHandlerSupport {
       }
     }
     sendError(resp, 404, "Не найдено");
+  }
+
+  private record TargetPlayer(UUID uuid, String name) {}
+
+  private TargetPlayer resolveTargetPlayer(String playerNameOrUuid) {
+    if (playerNameOrUuid == null || playerNameOrUuid.isBlank()) return null;
+    String requested = playerNameOrUuid.trim();
+    var stored = plugin.getDatabaseManager().getPlayerStats(requested);
+    UUID known = null;
+    try {
+      known = UUID.fromString(requested);
+    } catch (IllegalArgumentException ignored) {
+    }
+    if (known == null && stored.isPresent() && stored.get().get("uuid") != null) {
+      try {
+        known = UUID.fromString(stored.get().get("uuid").toString());
+      } catch (IllegalArgumentException ignored) {
+      }
+    }
+    final UUID lookupId = known;
+    if (Bukkit.getServer() != null && plugin.main() != null) {
+      TargetPlayer live =
+          plugin
+              .main()
+              .call(
+                  () -> {
+                    Player p =
+                        lookupId == null
+                            ? Bukkit.getPlayerExact(requested)
+                            : Bukkit.getPlayer(lookupId);
+                    if (p != null && p.isOnline()) {
+                      return new TargetPlayer(p.getUniqueId(), p.getName());
+                    }
+                    return null;
+                  })
+              .join();
+      if (live != null) return live;
+    }
+    if (known != null) {
+      String name =
+          stored.isPresent() && stored.get().get("name") != null
+              ? stored.get().get("name").toString()
+              : requested;
+      return new TargetPlayer(known, name);
+    }
+    return null;
   }
 }

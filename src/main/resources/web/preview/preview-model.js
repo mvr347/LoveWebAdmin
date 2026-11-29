@@ -25,6 +25,7 @@
     "MANAGE_APPEALS",
     "VIEW_PLAYERS",
     "MANAGE_PLAYERS",
+    "MANAGE_BEHAVIOR",
     "VIEW_PLAYER_IP",
     "VIEW_PLAYER_INVENTORY",
     "CONFISCATE_ITEMS",
@@ -113,6 +114,7 @@
         roleId: i + 1,
         status: "ACTIVE",
         totpEnabled: true,
+        trustedIps: [{ id: 1, ip: "192.0.2.1", label: "Основной", createdAt: now - 86400, lastUsedAt: now }],
         createdAt: now - 86400,
         lastLoginAt: now,
         uiPreferences: {
@@ -128,6 +130,19 @@
       online: i < 2,
       ping: 24 + i * 13,
       ip: "192.0.2." + (10 + i),
+      behavior: {
+        available: true,
+        politenessPoints: 3500 + (1 - i) * 450,
+        politenessLevel: i === 2 ? 2 : 4,
+        politenessLevelName: i === 2 ? "Сдержанный" : "Дружелюбный",
+        playstylePoints: 4000 + (1 - i) * 300,
+        playstyleLevel: 4,
+        playstyleLevelName: "Миролюбивый",
+        maxPoints: 7000,
+        history: [
+          { id: 1, action: "PRAISE", timestamp: now - 3600, giverName: "Lovelace69", details: "" },
+        ],
+      },
       playtimeSeconds: 18000 * (i + 1),
       firstJoinedAt: now - 864000,
       lastSeenAt: now - 60 * i,
@@ -1031,12 +1046,24 @@
         const a = state.admins.find(
           (a) => a.id === state.pendingLogin && a.username === body.username,
         );
-        if (
-          !a ||
-          body.code !== "123456" ||
-          body.challenge !== "preview-challenge"
-        )
-          fail(401, "Сначала пароль, затем тестовый код 123456");
+        if (!a || body.challenge !== "preview-challenge") {
+          throw Object.assign(new Error("Время подтверждения входа истекло. Введите пароль заново."), {
+            status: 401,
+            code: "CHALLENGE_EXPIRED",
+          });
+        }
+        if (body.code !== "123456") {
+          throw Object.assign(new Error("Неверный или истёкший код 2FA. Дождитесь обновления кода."), {
+            status: 401,
+            code: "INVALID_2FA_CODE",
+          });
+        }
+        if (body.trustIp !== false) {
+          a.trustedIps ||= [];
+          if (!a.trustedIps.some((x) => x.ip === "192.0.2.1")) {
+            a.trustedIps.push({ id: id(), ip: "192.0.2.1", label: "", createdAt: clock(), lastUsedAt: clock() });
+          }
+        }
         state.viewer = a.id;
         state.pendingLogin = null;
         return {
@@ -1195,7 +1222,31 @@
         return { status: a.status, message: text };
       }
       requirePermission();
-      if (p === "/api/me") return me();
+      if (p === "/api/me") return { ...me(), currentIp: "192.0.2.1", trustedIpsCount: (viewer().trustedIps || []).length };
+      if (p === "/api/me/trusted-ips" || p.startsWith("/api/me/trusted-ips/")) {
+        viewer().trustedIps ||= [];
+        if (method === "GET") {
+          return { currentIp: "192.0.2.1", items: clone(viewer().trustedIps), maxCount: 20 };
+        }
+        if (method === "POST") {
+          const ip = String(body.ip || "192.0.2.1").trim();
+          const label = String(body.label || "").trim();
+          const existing = viewer().trustedIps.find((x) => x.ip === ip);
+          if (existing) {
+            if (label) existing.label = label;
+            existing.lastUsedAt = clock();
+          } else {
+            viewer().trustedIps.unshift({ id: id(), ip, label, createdAt: clock(), lastUsedAt: clock() });
+          }
+          return { currentIp: "192.0.2.1", items: clone(viewer().trustedIps), message: "IP добавлен в список доверенных" };
+        }
+        if (method === "DELETE") {
+          const targetId = Number(parts[4]);
+          if (parts[4]) viewer().trustedIps = viewer().trustedIps.filter((x) => x.id !== targetId);
+          else viewer().trustedIps = [];
+          return { currentIp: "192.0.2.1", items: clone(viewer().trustedIps), message: "Доверенный IP удалён" };
+        }
+      }
       if (p === "/api/me/preferences") {
         viewer().uiPreferences =
           typeof body.uiPreferences === "string"
@@ -1327,6 +1378,53 @@
               createdAt: clock(),
             },
           ];
+        if (action === "behavior") {
+          pl.behavior ||= {
+            available: true,
+            politenessPoints: 3500,
+            politenessLevel: 3,
+            politenessLevelName: "Нейтральный",
+            playstylePoints: 4000,
+            playstyleLevel: 4,
+            playstyleLevelName: "Миролюбивый",
+            maxPoints: 7000,
+            history: [],
+          };
+          if (method === "GET") {
+            return {
+              name: pl.name,
+              uuid: pl.uuid,
+              behavior: clone({ ...pl.behavior, history: undefined }),
+              history: clone(pl.behavior.history || []),
+            };
+          }
+          requirePermission("MANAGE_BEHAVIOR");
+          const act = String(body.action || "").toLowerCase();
+          const scale = String(body.scale || "politeness").toLowerCase();
+          const amt = Number(body.amount || 0);
+          const key = scale === "playstyle" ? "playstylePoints" : "politenessPoints";
+          const lvlKey = scale === "playstyle" ? "playstyleLevel" : "politenessLevel";
+          if (act === "unmute") {
+            pl.behavior.politenessPoints = 3500;
+            pl.behavior.politenessLevel = 3;
+            pl.behavior.history.unshift({ id: id(), action: "ADMIN_ADJUSTMENT", timestamp: clock(), giverName: viewer().username, details: "Снятие авто-мута" });
+          } else if (act === "set") {
+            pl.behavior[key] = Math.max(0, Math.min(7000, amt));
+            pl.behavior[lvlKey] = Math.min(6, Math.floor(pl.behavior[key] / 1000));
+            pl.behavior.history.unshift({ id: id(), action: "ADMIN_ADJUSTMENT", timestamp: clock(), giverName: viewer().username, details: `${scale} = ${pl.behavior[key]}` });
+          } else {
+            const delta = act === "remove" ? -Math.abs(amt) : Math.abs(amt);
+            pl.behavior[key] = Math.max(0, Math.min(7000, pl.behavior[key] + delta));
+            pl.behavior[lvlKey] = Math.min(6, Math.floor(pl.behavior[key] / 1000));
+            pl.behavior.history.unshift({ id: id(), action: "ADMIN_ADJUSTMENT", timestamp: clock(), giverName: viewer().username, details: `${delta >= 0 ? "+" : ""}${delta} ${scale}` });
+          }
+          audit("Порядочность " + pl.name + ": " + act);
+          return {
+            message: "Порядочность игрока обновлена",
+            behavior: clone({ ...pl.behavior, history: undefined }),
+            history: clone(pl.behavior.history || []),
+          };
+        }
         if (action === "alts") {
           requirePermission("VIEW_PLAYER_IP");
           return {
@@ -1421,6 +1519,7 @@
           trustGrade: "B",
           trustDescription: "Тестовый показатель доверия",
           trustColor: "#60a5fa",
+          behavior: clone({ ...(pl.behavior || { available: true, politenessPoints: 3500, politenessLevel: 3, playstylePoints: 4000, playstyleLevel: 4, maxPoints: 7000 }), history: undefined }),
           staffNotes: clone(pl.notes),
           stats: { deaths: 4, kills: 2, blocksBroken: 320 },
           loveAuth: {

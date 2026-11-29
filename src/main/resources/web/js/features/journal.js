@@ -16,6 +16,7 @@ export async function renderJournalView(mode = "server") {
   let filterDateFrom = "";
   let filterDateTo = "";
   let searchQuery = "";
+  let showRoutineCommands = false;
   let cachedWebLogs = [];
   let cachedServerLogs = [];
   let sortKey = "time";
@@ -70,6 +71,11 @@ export async function renderJournalView(mode = "server") {
                         <option value="MAINTENANCE">Технические работы</option>
                     </select>
 
+                    <label id="journal-routine-wrap" style="display:none; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer; white-space:nowrap;">
+                        <input type="checkbox" id="journal-show-routine" style="width:15px; height:15px; accent-color:var(--accent);">
+                        <span>Показать бытовые команды</span>
+                    </label>
+
                     <div style="display:flex; align-items:center; gap:6px;">
                         <span style="font-size:12px; color:var(--text-dim);">С:</span>
                         <input type="date" id="journal-filter-from" style="width:130px; font-size:12px; padding:6px;">
@@ -93,6 +99,47 @@ export async function renderJournalView(mode = "server") {
                 </table>
             </div>
         `;
+  const ROUTINE_COMMANDS = new Set([
+    "home", "homes", "sethome", "delhome", "spawn", "warp", "warps", "rtp", "wild", "back",
+    "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "tpoff", "tpon",
+    "msg", "tell", "w", "whisper", "m", "pm", "r", "reply", "me", "ignore", "unignore", "mail",
+    "bal", "balance", "money", "pay", "shop", "ah", "auction", "trade", "sell", "buy",
+    "clan", "clans", "c", "cc", "claim", "claims", "trust", "untrust",
+    "rep", "behavior", "behaviour", "contracts", "contract", "quests", "quest",
+    "achievements", "achievement", "marks", "mark", "duel", "duels", "hunt", "bounty", "brew",
+    "craft", "ec", "enderchest", "workbench", "wb", "anvil", "hat", "sit", "lay", "crawl",
+    "spin", "skin", "afk", "suicide", "help", "rules", "list", "ping", "playtime", "stats",
+    "top", "baltop", "login", "register", "reg", "logout", "changepassword", "2fa", "auth",
+    "lovenotify", "notify",
+  ]);
+  const ROUTINE_LE_SUBS = new Set([
+    "spawn", "home", "homes", "sethome", "delhome", "warp", "warps",
+    "tpa", "tpahere", "tpaccept", "tpdeny", "tpcancel", "back", "rtp",
+    "afk", "msg", "reply", "hat", "workbench", "enderchest",
+  ]);
+  const isRoutineCommandRow = (row) => {
+    if (!row || row.type !== "КОМАНДА" || row.raw?.isSuspicious) return false;
+    const rawCmd = String(row.action || "").trim().replace(/^\/+/, "");
+    if (!rawCmd) return false;
+    const parts = rawCmd.split(/\s+/);
+    const first = parts[0].toLowerCase();
+    const colon = first.indexOf(":");
+    const base = colon >= 0 ? first.slice(colon + 1) : first;
+    if (base === "le" && parts.length >= 2) {
+      return ROUTINE_LE_SUBS.has(parts[1].toLowerCase());
+    }
+    return ROUTINE_COMMANDS.has(base);
+  };
+  const syncFilterControlsVisibility = () => {
+    const actionSelect = document.getElementById("journal-filter-action");
+    const actionHost = actionSelect?.closest(".ui-select") || actionSelect;
+    if (actionHost) actionHost.style.display = primaryMode === "web" ? "" : "none";
+    const routineWrap = document.getElementById("journal-routine-wrap");
+    if (routineWrap) {
+      routineWrap.style.display =
+        primaryMode === "server" && serverSubfilter === "COMMANDS" ? "inline-flex" : "none";
+    }
+  };
   const renderSubfilters = () => {
     const container = document.getElementById("journal-subfilters");
     if (!container) return;
@@ -112,6 +159,7 @@ export async function renderJournalView(mode = "server") {
                     <button type="button" class="filter-tag-btn ${serverSubfilter === "WARNINGS" ? "active" : ""}" data-sub="WARNINGS">Ошибки и предупреждения</button>
                 `;
     }
+    syncFilterControlsVisibility();
   };
   const sortIndicator = (key) => {
     if (sortKey !== key) return ' <span style="opacity:.35">↕</span>';
@@ -355,7 +403,7 @@ export async function renderJournalView(mode = "server") {
               "srv_" +
               (s.id != null
                 ? s.id
-                : String(c.timestamp) + ":" + String(c.command)),
+                : String(s.timestamp || "") + ":" + String(msg)),
             time: normalizeLogTime(s.timestamp),
             actor: s.logger || s.actor || "Сервер",
             action: msg,
@@ -436,7 +484,9 @@ export async function renderJournalView(mode = "server") {
       }
     } else {
       if (serverSubfilter === "COMMANDS") {
-        source = source.filter((x) => x.type === "КОМАНДА");
+        source = source.filter(
+          (x) => x.type === "КОМАНДА" && (showRoutineCommands || !isRoutineCommandRow(x)),
+        );
       } else if (serverSubfilter === "GAME") {
         source = source.filter((x) => x.type === "СЕРВЕР" || x.type === "ИНФО");
       } else if (serverSubfilter === "WARNINGS") {
@@ -550,6 +600,14 @@ export async function renderJournalView(mode = "server") {
       } else {
         serverSubfilter = btn.dataset.sub;
       }
+      syncFilterControlsVisibility();
+      renderTableRows();
+    });
+
+  document
+    .getElementById("journal-show-routine")
+    ?.addEventListener("change", (e) => {
+      showRoutineCommands = !!e.target.checked;
       renderTableRows();
     });
 

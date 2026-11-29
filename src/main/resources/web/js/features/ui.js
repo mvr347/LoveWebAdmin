@@ -194,22 +194,28 @@ export async function api(method, path, body) {
     assertCurrentAccount();
   }
   if (!res.ok || !json.success) {
-    if (res.status === 401 && state.token && !path.includes("/login")) {
+    if (res.status === 401 && state.token && !path.includes("/api/auth/")) {
       setToken(null);
       clearPollers();
       const errMsg = json.error || "Сессия аннулирована";
       showToast("Сессия аннулирована", errMsg, "error");
       setTimeout(() => boot(), 400);
-      throw new Error(errMsg);
+      throw Object.assign(new Error(errMsg), { code: json.code, status: res.status });
     }
     if (
       res.status === 503 &&
       (json.maintenance || String(json.error).startsWith("MAINTENANCE:"))
     ) {
       renderMaintenanceScreen(json.error);
-      throw new Error(json.error || "Ведутся технические работы");
+      throw Object.assign(new Error(json.error || "Ведутся технические работы"), {
+        code: json.code,
+        status: res.status,
+      });
     }
-    throw new Error(json.error || "Ошибка запроса");
+    throw Object.assign(new Error(json.error || "Ошибка запроса"), {
+      code: json.code,
+      status: res.status,
+    });
   }
   return json.data;
 }

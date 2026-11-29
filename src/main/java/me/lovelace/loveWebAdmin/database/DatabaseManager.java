@@ -157,6 +157,19 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
                     )
                     """);
                 statement.execute("""
+                    CREATE TABLE IF NOT EXISTS admin_trusted_ips (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        admin_id INTEGER NOT NULL,
+                        ip TEXT NOT NULL,
+                        label TEXT DEFAULT '',
+                        created_at INTEGER NOT NULL,
+                        last_used_at INTEGER NOT NULL,
+                        FOREIGN KEY (admin_id) REFERENCES web_admins(id) ON DELETE CASCADE,
+                        UNIQUE(admin_id, ip)
+                    )
+                    """);
+                statement.execute("CREATE INDEX IF NOT EXISTS idx_admin_trusted_ips_admin ON admin_trusted_ips(admin_id)");
+                statement.execute("""
                     CREATE TABLE IF NOT EXISTS web_logs (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         actor TEXT NOT NULL,
@@ -629,6 +642,7 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
             Permission.MANAGE_BANS,
             Permission.VIEW_PLAYERS,
             Permission.MANAGE_PLAYERS,
+            Permission.MANAGE_BEHAVIOR,
             Permission.VIEW_PLAYER_IP,
             Permission.VIEW_PLAYER_INVENTORY,
             Permission.CONFISCATE_ITEMS,
@@ -1034,12 +1048,141 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
     }
 
     public synchronized void deleteAdmin(int id) {
+        clearTrusted2faIps(id);
         String sql = "DELETE FROM web_admins WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setInt(1, id);
             ps.executeUpdate();
         } catch (SQLException e) {
       logger.warning("Ошибка удаления администратора: " + e.getMessage());
+        }
+    }
+
+    // ---------- Доверенные IP для входа без повторного 2FA ----------
+
+    public synchronized boolean isTrusted2faIp(int adminId, String ip) {
+        if (ip == null || ip.isBlank()) return false;
+        String sql = "SELECT 1 FROM admin_trusted_ips WHERE admin_id = ? AND ip = ? LIMIT 1";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, adminId);
+            ps.setString(2, ip);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            logger.warning("Ошибка проверки доверенного IP: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public synchronized List<Map<String, Object>> getTrusted2faIps(int adminId) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        String sql = "SELECT id, ip, label, created_at, last_used_at FROM admin_trusted_ips WHERE admin_id = ? ORDER BY last_used_at DESC, id DESC";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, adminId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("id", rs.getInt("id"));
+                    row.put("ip", rs.getString("ip"));
+                    row.put("label", rs.getString("label") != null ? rs.getString("label") : "");
+                    row.put("createdAt", rs.getLong("created_at"));
+                    row.put("lastUsedAt", rs.getLong("last_used_at"));
+                    list.add(row);
+                }
+            }
+        } catch (SQLException e) {
+            logger.warning("Ошибка получения доверенных IP: " + e.getMessage());
+        }
+        return list;
+    }
+
+    public synchronized void upsertTrusted2faIp(int adminId, String ip, String label, long now) {
+        if (ip == null || ip.isBlank()) return;
+        String cleanLabel = label == null ? "" : label.trim();
+        if (cleanLabel.length() > 60) cleanLabel = cleanLabel.substring(0, 60);
+        boolean exists = isTrusted2faIp(adminId, ip);
+        if (!exists) {
+            List<Map<String, Object>> existing = getTrusted2faIps(adminId);
+            while (existing.size() >= 20) {
+                int oldestId = ((Number) existing.getLast().get("id")).intValue();
+                removeTrusted2faIp(adminId, oldestId);
+                existing.removeLast();
+            }
+        }
+        String sql = """
+            INSERT INTO admin_trusted_ips (admin_id, ip, label, created_at, last_used_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(admin_id, ip) DO UPDATE SET
+                last_used_at = excluded.last_used_at,
+                label = CASE WHEN excluded.label != '' THEN excluded.label ELSE admin_trusted_ips.label END
+            """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, adminId);
+            ps.setString(2, ip);
+            ps.setString(3, cleanLabel);
+            ps.setLong(4, now);
+            ps.setLong(5, now);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            logger.warning("Ошибка сохранения доверенного IP: " + e.getMessage());
+        }
+    }
+
+    public synchronized void touchTrusted2faIp(int adminId, String ip, long now) {
+        if (ip == null || ip.isBlank()) return;
+        String sql = "UPDATE admin_trusted_ips SET last_used_at = ? WHERE admin_id = ? AND ip = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, now);
+            ps.setInt(2, adminId);
+            ps.setString(3, ip);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            logger.warning("Ошибка обновления доверенного IP: " + e.getMessage());
+        }
+    }
+
+    public synchronized boolean removeTrusted2faIp(int adminId, int entryId) {
+        String removedIp = null;
+        try (PreparedStatement sel = connection.prepareStatement("SELECT ip FROM admin_trusted_ips WHERE id = ? AND admin_id = ?")) {
+            sel.setInt(1, entryId);
+            sel.setInt(2, adminId);
+            try (ResultSet rs = sel.executeQuery()) {
+                if (rs.next()) removedIp = rs.getString("ip");
+            }
+        } catch (SQLException e) {
+            logger.warning("Ошибка чтения удаляемого доверенного IP: " + e.getMessage());
+        }
+        String sql = "DELETE FROM admin_trusted_ips WHERE id = ? AND admin_id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, entryId);
+            ps.setInt(2, adminId);
+            boolean deleted = ps.executeUpdate() > 0;
+            if (deleted && removedIp != null && !removedIp.isBlank()) {
+                try (PreparedStatement clr = connection.prepareStatement("UPDATE web_admins SET last_2fa_ip = '' WHERE id = ? AND last_2fa_ip = ?")) {
+                    clr.setInt(1, adminId);
+                    clr.setString(2, removedIp);
+                    clr.executeUpdate();
+                }
+            }
+            return deleted;
+        } catch (SQLException e) {
+            logger.warning("Ошибка удаления доверенного IP: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public synchronized void clearTrusted2faIps(int adminId) {
+        String sql = "DELETE FROM admin_trusted_ips WHERE admin_id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, adminId);
+            ps.executeUpdate();
+            try (PreparedStatement clr = connection.prepareStatement("UPDATE web_admins SET last_2fa_ip = '' WHERE id = ?")) {
+                clr.setInt(1, adminId);
+                clr.executeUpdate();
+            }
+        } catch (SQLException e) {
+            logger.warning("Ошибка очистки доверенных IP: " + e.getMessage());
         }
     }
 
@@ -1066,6 +1209,18 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
     }
 
     public synchronized void updateAdmin2faSuccess(int id, long timestamp, String ip) {
+        if (ip == null) {
+            String sql = "UPDATE web_admins SET last_2fa_at = ?, last_login_at = ? WHERE id = ?";
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                ps.setLong(1, timestamp);
+                ps.setLong(2, timestamp);
+                ps.setInt(3, id);
+                ps.executeUpdate();
+            } catch (SQLException e) {
+                logger.warning("Ошибка обновления 2FA данных: " + e.getMessage());
+            }
+            return;
+        }
         String sql = "UPDATE web_admins SET last_2fa_at = ?, last_2fa_ip = ?, last_login_at = ? WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, timestamp);

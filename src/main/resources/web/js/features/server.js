@@ -240,6 +240,7 @@ export function exposeViewPlayerProfile() {
                     <!-- Dossier Sub-tabs -->
                     <div class="filter-tags" id="dossier-tabs" style="margin-bottom:14px;">
                         <button type="button" class="filter-tag-btn active" data-tab="overview">Обзор</button>
+                        <button type="button" class="filter-tag-btn" data-tab="behavior">Порядочность</button>
                         <button type="button" class="filter-tag-btn" data-tab="actions">Быстрые действия</button>
                         <button type="button" class="filter-tag-btn" data-tab="notes">Заметки стаффа (${notes.length})</button>
                         <button type="button" class="filter-tag-btn" data-tab="bans">Наказания (${bans.length})</button>
@@ -273,11 +274,195 @@ export function exposeViewPlayerProfile() {
                             </div>
                         </div>
 
-                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner-bg); padding:12px; border-radius:6px; border:1px solid var(--border);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner-bg); padding:12px; border-radius:6px; border:1px solid var(--border); margin-bottom:12px;">
                             <span style="font-size:12px; color:var(--text-muted);">Проверка на связанные аккаунты по IP графу:</span>
                             <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(p.name)}')">ПРОВЕРИТЬ АЛЬТЫ</button>
                         </div>
+
+                        ${
+                          p.behavior?.available
+                            ? `<div class="behavior-cards-grid" style="margin-bottom:0;">
+                                <div class="behavior-scale-card">
+                                  <div class="behavior-scale-head"><span class="stat-label" style="margin:0;">Вежливость</span><span class="badge purple">Ур. ${Number(p.behavior.politenessLevel ?? 0)}</span></div>
+                                  <div class="behavior-scale-points">${Number(p.behavior.politenessPoints ?? 0)} <small>/ ${Number(p.behavior.maxPoints ?? 7000)}</small></div>
+                                  <div class="stat-bar-track"><div class="stat-bar-fill purple" style="width:${Math.min(100, Math.round(((Number(p.behavior.politenessPoints ?? 0)) / Math.max(1, Number(p.behavior.maxPoints ?? 7000))) * 100))}%;"></div></div>
+                                </div>
+                                <div class="behavior-scale-card">
+                                  <div class="behavior-scale-head"><span class="stat-label" style="margin:0;">Стиль игры</span><span class="badge green">Ур. ${Number(p.behavior.playstyleLevel ?? 0)}</span></div>
+                                  <div class="behavior-scale-points">${Number(p.behavior.playstylePoints ?? 0)} <small>/ ${Number(p.behavior.maxPoints ?? 7000)}</small></div>
+                                  <div class="stat-bar-track"><div class="stat-bar-fill" style="background:var(--green); width:${Math.min(100, Math.round(((Number(p.behavior.playstylePoints ?? 0)) / Math.max(1, Number(p.behavior.maxPoints ?? 7000))) * 100))}%;"></div></div>
+                                </div>
+                              </div>`
+                            : ""
+                        }
                     `;
+          };
+          const renderBehavior = async () => {
+            dossierContainer.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">Загрузка данных LoveBehavior…</div>`;
+            let data;
+            try {
+              data = await api("GET", `/api/players/${encodeURIComponent(p.name)}/behavior`);
+            } catch (e) {
+              if (dossierContainer.isConnected) {
+                dossierContainer.innerHTML = `<div class="error" style="display:block;">${esc(e.message)}</div>`;
+              }
+              return;
+            }
+            if (!dossierContainer.isConnected) return;
+            const drawBehavior = (payload) => {
+              const b = payload.behavior || {};
+              p.behavior = b;
+              if (!b.available) {
+                dossierContainer.innerHTML = `<div class="stat-card"><div class="stat-label">LoveBehavior недоступен</div><p style="margin:6px 0 0; color:var(--text-muted); font-size:13px;">Плагин LoveBehavior не установлен или ещё не загрузился на сервере.</p></div>`;
+                return;
+              }
+              const maxPts = Math.max(1, Number(b.maxPoints || 7000));
+              const pPts = Number(b.politenessPoints || 0);
+              const sPts = Number(b.playstylePoints || 0);
+              const pPct = Math.min(100, Math.round((pPts / maxPts) * 100));
+              const sPct = Math.min(100, Math.round((sPts / maxPts) * 100));
+              const canManageBehavior = hasPerm("MANAGE_BEHAVIOR");
+              const history = Array.isArray(payload.history) ? payload.history : [];
+              const actionNames = {
+                PRAISE: "Похвала",
+                COMPLAIN: "Жалоба",
+                ADMIN_ADJUSTMENT: "Коррекция",
+              };
+              dossierContainer.innerHTML = `
+                <div class="behavior-cards-grid">
+                  <div class="behavior-scale-card">
+                    <div class="behavior-scale-head">
+                      <span class="stat-label" style="margin:0;">Вежливость</span>
+                      <span class="badge purple">Ур. ${Number(b.politenessLevel ?? 0)}${b.politenessLevelName ? " · " + esc(b.politenessLevelName) : ""}</span>
+                    </div>
+                    <div class="behavior-scale-points">${pPts} <small>/ ${maxPts}</small></div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill ${pPts < 2000 ? "red" : "purple"}" style="width:${pPct}%;"></div></div>
+                  </div>
+                  <div class="behavior-scale-card">
+                    <div class="behavior-scale-head">
+                      <span class="stat-label" style="margin:0;">Стиль игры</span>
+                      <span class="badge green">Ур. ${Number(b.playstyleLevel ?? 0)}${b.playstyleLevelName ? " · " + esc(b.playstyleLevelName) : ""}</span>
+                    </div>
+                    <div class="behavior-scale-points">${sPts} <small>/ ${maxPts}</small></div>
+                    <div class="stat-bar-track"><div class="stat-bar-fill" style="background:var(--green); width:${sPct}%;"></div></div>
+                  </div>
+                </div>
+                ${
+                  canManageBehavior
+                    ? `<form id="behavior-manage-form" style="background:var(--card-inner-bg); border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:16px;">
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px;">
+                          <fieldset class="radio-pill-group" style="margin:0;">
+                            <legend>Шкала</legend>
+                            <label class="radio-pill-option"><input type="radio" name="scale" value="politeness" checked><span>Вежливость</span></label>
+                            <label class="radio-pill-option"><input type="radio" name="scale" value="playstyle"><span>Стиль игры</span></label>
+                          </fieldset>
+                          <fieldset class="radio-pill-group" style="margin:0;">
+                            <legend>Действие</legend>
+                            <label class="radio-pill-option"><input type="radio" name="action" value="add" checked><span>Добавить</span></label>
+                            <label class="radio-pill-option"><input type="radio" name="action" value="remove"><span>Снять</span></label>
+                            <label class="radio-pill-option"><input type="radio" name="action" value="set"><span>Установить</span></label>
+                          </fieldset>
+                        </div>
+                        <div class="behavior-presets-row" style="margin-top:10px;">
+                          <button type="button" class="secondary btn-sm" data-beh-preset="add:100">+100</button>
+                          <button type="button" class="secondary btn-sm" data-beh-preset="add:500">+500</button>
+                          <button type="button" class="secondary btn-sm" data-beh-preset="remove:100">−100</button>
+                          <button type="button" class="secondary btn-sm" data-beh-preset="remove:500">−500</button>
+                          <button type="button" class="secondary btn-sm" data-beh-preset="set:3500">Сбросить (3500)</button>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+                          <label style="flex:0 1 130px; min-width:110px; font-size:12px; display:flex; flex-direction:column; gap:5px;">
+                            <span>Очки</span>
+                            <input type="number" id="behavior-amount" name="amount" min="0" max="${maxPts}" value="100" required>
+                          </label>
+                          <label style="flex:1 1 200px; min-width:160px; font-size:12px; display:flex; flex-direction:column; gap:5px;">
+                            <span>Причина (для аудита)</span>
+                            <input type="text" id="behavior-reason" name="reason" maxlength="200" placeholder="Например: ручная коррекция после проверки">
+                          </label>
+                          <button type="submit" class="primary btn-sm" id="behavior-apply-btn">Применить</button>
+                          <button type="button" class="secondary btn-sm" id="behavior-unmute-btn">Снять авто-мут</button>
+                        </div>
+                        <p id="behavior-form-err" role="alert" class="form-error" style="margin:8px 0 0;"></p>
+                      </form>`
+                    : ""
+                }
+                <div>
+                  <div style="font-size:12px; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin-bottom:8px;">История репутации (${history.length})</div>
+                  <div class="table-wrap" style="max-height:220px; overflow:auto;">
+                    <table>
+                      <thead><tr><th>Время</th><th>Событие</th><th>От кого</th><th>Детали</th></tr></thead>
+                      <tbody>
+                        ${
+                          history.length
+                            ? history
+                                .map(
+                                  (h) => `<tr>
+                                    <td class="font-mono" style="font-size:11.5px; white-space:nowrap;">${fmtTime(h.timestamp)}</td>
+                                    <td><span class="badge ${h.action === "PRAISE" ? "green" : h.action === "COMPLAIN" ? "red" : "purple"}">${esc(actionNames[h.action] || h.action)}</span></td>
+                                    <td>${esc(h.giverName || "Система")}</td>
+                                    <td style="font-size:12px; color:var(--text-muted);">${esc(h.details || "—")}</td>
+                                  </tr>`,
+                                )
+                                .join("")
+                            : '<tr><td colspan="4" class="muted" style="text-align:center;">Записей истории пока нет</td></tr>'
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>`;
+              const form = document.getElementById("behavior-manage-form");
+              const errEl = document.getElementById("behavior-form-err");
+              form?.querySelectorAll("[data-beh-preset]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                  const [act, val] = btn.dataset.behPreset.split(":");
+                  const radio = form.querySelector(`input[name="action"][value="${act}"]`);
+                  if (radio) radio.checked = true;
+                  const amtEl = form.querySelector("#behavior-amount");
+                  if (amtEl) amtEl.value = val;
+                });
+              });
+              form?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (errEl) errEl.textContent = "";
+                const scale = form.elements.scale?.value || "politeness";
+                const action = form.elements.action?.value || "add";
+                const amount = Number(form.elements.amount?.value);
+                const reason = (form.elements.reason?.value || "").trim();
+                try {
+                  const updated = await api(
+                    "POST",
+                    `/api/players/${encodeURIComponent(p.name)}/behavior`,
+                    { scale, action, amount, reason },
+                  );
+                  showToast("Порядочность обновлена", `${p.name}: изменения применены`, "success");
+                  drawBehavior(updated);
+                } catch (ex) {
+                  if (errEl) errEl.textContent = ex.message || "Не удалось обновить порядочность";
+                }
+              });
+              document.getElementById("behavior-unmute-btn")?.addEventListener("click", () => {
+                confirmAction(
+                  "Снятие авто-мута порядочности",
+                  `Восстановить очки вежливости игрока ${p.name} и выполнить размут LoveBehavior?`,
+                  async () => {
+                    try {
+                      const updated = await api(
+                        "POST",
+                        `/api/players/${encodeURIComponent(p.name)}/behavior`,
+                        { action: "unmute" },
+                      );
+                      showToast("Авто-мут снят", `${p.name}: вежливость восстановлена`, "success");
+                      drawBehavior(updated);
+                    } catch (ex) {
+                      if (errEl) errEl.textContent = ex.message || "Не удалось снять авто-мут";
+                    }
+                  },
+                  "Снять авто-мут",
+                  false,
+                );
+              });
+            };
+            drawBehavior(data);
           };
           const renderActions = () => {
             if (!p.isOnline) {
@@ -432,6 +617,7 @@ export function exposeViewPlayerProfile() {
               btn.classList.add("active");
               const tab = btn.dataset.tab;
               if (tab === "overview") renderOverview();
+              else if (tab === "behavior") renderBehavior();
               else if (tab === "actions") renderActions();
               else if (tab === "notes") renderNotes();
               else if (tab === "bans") renderBans();

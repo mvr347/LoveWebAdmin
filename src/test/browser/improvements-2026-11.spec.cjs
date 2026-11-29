@@ -1,0 +1,225 @@
+const { test, expect } = require("@playwright/test");
+
+async function gotoPreview(page) {
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await page.goto("/preview/");
+  await expect(page.locator("#app")).toContainText("PreviewOwner");
+  return errors;
+}
+
+async function installChatFilterMock(page) {
+  await page.evaluate(() => {
+    const original = window.fetch;
+    window.__cfMockWords = {
+      bad: [{ word: "запрещённое", source: "config" }],
+      safe: [{ word: "привет", source: "bundled" }],
+      ad: [{ word: "ads.example", source: "game", addedBy: "Admin", addedAt: 1700000000 }],
+    };
+    window.fetch = async (input, options = {}) => {
+      const url = new URL(String(input), location.href);
+      if (!url.pathname.includes("/api/chatfilter/")) return original(input, options);
+      let data = {};
+      if (url.pathname.endsWith("/status")) {
+        data = { available: true };
+      } else if (url.pathname.endsWith("/words") && (!options.method || options.method === "GET")) {
+        const kind = url.searchParams.get("kind") || "bad";
+        data = window.__cfMockWords[kind] || [];
+      } else if (url.pathname.endsWith("/words")) {
+        const { kind = "bad", word } = JSON.parse(options.body || "{}");
+        window.__cfMockWords[kind] ||= [];
+        window.__cfMockWords[kind].push({
+          word,
+          source: "game",
+          addedBy: "PreviewOwner",
+          addedAt: 1700000000,
+        });
+        data = { word };
+      } else if (url.pathname.endsWith("/words/remove")) {
+        const { kind = "bad", word } = JSON.parse(options.body || "{}");
+        window.__cfMockWords[kind] = (window.__cfMockWords[kind] || []).filter((r) => r.word !== word);
+        data = { removed: true };
+      }
+      return new Response(JSON.stringify({ success: true, data }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+  });
+}
+
+async function nav(page, id) {
+  const desktop = page.locator(`[data-nav="${id}"]`);
+  await ((await desktop.isVisible())
+    ? desktop
+    : page.locator(`[data-compact-nav="${id}"]`)
+  ).click();
+}
+
+test("chatfilter words tab renders controls cleanly without null addEventListener errors", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  await installChatFilterMock(page);
+  await nav(page, "chat-filter");
+  await expect(page.locator("#cf-refresh")).toBeVisible();
+  await expect(page.locator("#cf-list-status")).toBeVisible();
+  await expect(page.locator("#cf-filter")).toBeVisible();
+  await expect(page.locator("#cf-prev")).toBeVisible();
+  await expect(page.locator("#cf-next")).toBeVisible();
+
+  await page.locator('#cf-add input[name="word"]').fill("тестслово99");
+  await page.locator('#cf-add button[type="submit"]').click();
+  await expect(page.locator("#cf-rows")).toContainText("тестслово99");
+  expect(errors).toEqual([]);
+});
+
+test("content editor omits green connected banner and workflow stepper, keeps toolbar and single-row tablist", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  await nav(page, "content");
+  await expect(page.locator("#content-kinds")).toBeVisible();
+  await expect(page.locator(".content-workflow")).toHaveCount(0);
+  await expect(page.locator(".content-availability")).toHaveCount(0);
+  await expect(page.locator('[role="toolbar"]')).toBeVisible();
+
+  const tabTops = await page.locator('#content-kinds [role="tab"]').evaluateAll((els) =>
+    els.filter((el) => el.offsetParent !== null).map((el) => Math.round(el.getBoundingClientRect().top)),
+  );
+  expect(tabTops.length).toBeGreaterThan(1);
+  expect(Math.max(...tabTops) - Math.min(...tabTops)).toBeLessThanOrEqual(4);
+
+  await page.locator('#content-kinds [role="tab"]').nth(1).click();
+  await expect(page.locator("#content-list")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("server access whitelist and operators cards render and update players cleanly", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  await nav(page, "server");
+  await page.locator('#server-sub-tabs [data-sub="whitelist"]').click();
+
+  const whitelistCard = page.locator('.server-access-card[data-access="whitelist"]');
+  const opsCard = page.locator('.server-access-card[data-access="ops"]');
+  await expect(whitelistCard).toBeVisible();
+  await expect(opsCard).toBeVisible();
+  await expect(whitelistCard.locator(".server-access-empty")).toBeVisible();
+
+  await whitelistCard.locator(".server-access-add input").fill("Alex77");
+  await whitelistCard.locator('.server-access-add button[type="submit"]').click();
+  await page.getByRole("button", { name: "Применить" }).click();
+  await expect(whitelistCard.locator(".server-access-list")).toContainText("Alex77");
+
+  await whitelistCard.locator(".server-access-list [data-remove]").first().click();
+  await page.getByRole("button", { name: "Применить" }).click();
+  await expect(whitelistCard.locator(".server-access-empty")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("work summary has no horizontal overflow and ui-select hides native select visually", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  for (const vp of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(vp);
+    const ws = page.locator("#dashboard-work-summary");
+    await expect(ws).toBeVisible();
+    const metrics = await ws.evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const clip = await page
+    .locator(".ui-select-native")
+    .first()
+    .evaluate((el) => getComputedStyle(el).clipPath);
+  expect(clip).toContain("inset(50%)");
+  expect(errors).toEqual([]);
+});
+
+test("dashboard quick actions exclude vanish and clear_chat and allow adding chat filter word", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  await installChatFilterMock(page);
+  const quick = page.locator(".quick-actions-grid");
+  await expect(quick).toBeVisible();
+  await expect(quick).not.toContainText("Режим невидимки");
+  await expect(quick).not.toContainText("Очистить чат");
+
+  await page.getByRole("button", { name: /Слово в фильтр/i }).click();
+  await expect(page.locator("#quick-cf-word-form")).toBeVisible();
+  await page.locator('#quick-cf-word-form input[name="word"]').fill("спамтест");
+  await page.locator('#quick-cf-word-form button[type="submit"]').click();
+  await expect(page.locator("#quick-cf-word-status")).toContainText("спамтест");
+  await page.locator("#quick-cf-open-section").click();
+
+  await expect(page.locator("#cf-rows")).toContainText("спамтест");
+  expect(errors).toEqual([]);
+});
+
+test("journal hides action filter in server mode and provides routine command toggle on COMMANDS tab", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  await nav(page, "journal");
+  await expect(page.locator("#journal-filter-action")).toBeHidden();
+
+  await page.locator('[data-sub="COMMANDS"]').click();
+  const routineToggle = page.locator("#journal-show-routine");
+  await expect(routineToggle).toBeVisible();
+  await routineToggle.check();
+  await expect(routineToggle).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test("player dossier behavior tab displays scales, adjusts points, unmutes, and records history", async ({
+  page,
+}) => {
+  const errors = await gotoPreview(page);
+  await nav(page, "server");
+  await page.locator('button:has-text("ДОСЬЕ")').first().click();
+
+  await expect(page.locator('[data-tab="behavior"]')).toBeVisible();
+  await page.locator('[data-tab="behavior"]').click();
+  await expect(page.locator(".behavior-cards-grid")).toBeVisible();
+  await expect(page.locator("#behavior-manage-form")).toBeVisible();
+
+  const beforeText = await page.locator(".behavior-scale-points").first().innerText();
+  await page.locator("#behavior-amount").fill("250");
+  await page.locator("#behavior-reason").fill("Проверка поведения");
+  await page.locator("#behavior-apply-btn").click();
+  await expect(page.locator(".behavior-scale-points").first()).not.toHaveText(beforeText);
+
+  await page.locator("#behavior-unmute-btn").click();
+  await page.locator("#modal-confirm-btn").last().click();
+  await expect(page.locator(".modal").first()).toContainText("Снятие авто-мута");
+  expect(errors).toEqual([]);
+});
+
+test("personal security settings manage trusted 2fa ip addresses", async ({ page }) => {
+  const errors = await gotoPreview(page);
+  await page.getByText("PreviewOwner").first().click();
+  await page.locator('.settings-tab-btn[data-tab="security"]').click();
+
+  await expect(page.locator("#sec-trusted-ips-card")).toBeVisible();
+  await page.locator("#trusted-ip-input").fill("203.0.113.88");
+  await page.locator("#trusted-ip-label").fill("Дом тест");
+  await page.locator('#trusted-ip-add-form button[type="submit"]').click();
+
+  await expect(page.locator("#trusted-ips-list")).toContainText("203.0.113.88");
+  await expect(page.locator("#trusted-ips-list")).toContainText("Дом тест");
+
+  await page.locator("#trusted-ips-list [data-remove-trusted-ip]").first().click();
+  await expect(page.locator("#trusted-ips-list")).not.toContainText("203.0.113.88");
+  expect(errors).toEqual([]);
+});

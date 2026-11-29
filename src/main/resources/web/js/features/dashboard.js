@@ -24,7 +24,7 @@ export function getActiveQuickActions() {
       if (valid.length > 0) return valid;
     }
   } catch (e) {}
-  return ["ban", "mute", "kick", "vanish", "clear_chat", "dossier"].filter(key => hasPerm(state.ALL_QUICK_ACTIONS[key].permission));
+  return ["ban", "mute", "kick", "chatfilter_word", "dossier"].filter(key => state.ALL_QUICK_ACTIONS[key] && hasPerm(state.ALL_QUICK_ACTIONS[key].permission));
 }
 export function saveActiveQuickActions(keys) {
   state.browserStorage.setItem("wa_quick_actions", JSON.stringify(keys));
@@ -134,24 +134,74 @@ export function exposeOpenQuickPlayerSearchModal() {
     );
   };
 }
-export function exposeQuickClearChatAction() {
-  window.quickClearChatAction = async () => {
-    confirmAction(
-      "ОЧИСТКА ЧАТА",
-      "Очистить глобальный чат сервера для всех игроков от флуда и спама?",
-      async () => {
-        try {
-          await api("POST", "/api/command", {
-            command:
-              "broadcast &r \n \n \n \n \n \n \n \n \n \n \n \n &eГлобальный чат был очищен администратором.",
-          });
-          showToast("Чат очищен", "Команда очистки чата выполнена", "info");
-        } catch (e) {
-          showToast("Ошибка", e.message || "Не удалось очистить чат", "error");
-        }
+export function exposeOpenQuickChatFilterWordModal() {
+  window.openQuickChatFilterWordModal = () => {
+    openModal(
+      `
+            <div class="modal-header">
+                <h3>ДОБАВИТЬ СЛОВО В ФИЛЬТР ЧАТА</h3>
+                <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
+            </div>
+            <form id="quick-cf-word-form">
+                <div class="modal-body">
+                    <fieldset class="radio-pill-group">
+                        <legend>Список фильтра</legend>
+                        <label class="radio-pill-option">
+                            <input type="radio" name="kind" value="bad" checked>
+                            <span>Запрещённые слова</span>
+                        </label>
+                        <label class="radio-pill-option">
+                            <input type="radio" name="kind" value="safe">
+                            <span>Безопасные (исключения)</span>
+                        </label>
+                        <label class="radio-pill-option">
+                            <input type="radio" name="kind" value="ad">
+                            <span>Реклама</span>
+                        </label>
+                    </fieldset>
+                    <div class="form-group">
+                        <label for="quick-cf-word-input">Слово или шаблон</label>
+                        <input type="text" id="quick-cf-word-input" name="word" maxlength="100" placeholder="Введите слово..." required autofocus autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                    </div>
+                    <p id="quick-cf-word-status" role="status" class="muted" style="font-size:12px; margin:6px 0 0;"></p>
+                    <p id="quick-cf-word-err" role="alert" class="form-error" style="margin:6px 0 0;"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="secondary" id="quick-cf-open-section">Открыть фильтр</button>
+                    <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
+                    <button type="submit" class="primary" id="quick-cf-word-submit">Добавить</button>
+                </div>
+            </form>
+        `,
+      () => {
+        const form = document.getElementById("quick-cf-word-form");
+        const input = document.getElementById("quick-cf-word-input");
+        const statusEl = document.getElementById("quick-cf-word-status");
+        const errEl = document.getElementById("quick-cf-word-err");
+        document.getElementById("quick-cf-open-section")?.addEventListener("click", () => {
+          closeModal();
+          window.navigateTo("chat-filter");
+        });
+        form?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (errEl) errEl.textContent = "";
+          if (statusEl) statusEl.textContent = "";
+          const word = (input?.value || "").trim();
+          const kind = form.elements.kind?.value || "bad";
+          if (!word) return;
+          try {
+            const res = await api("POST", "/api/chatfilter/words", { kind, word });
+            showToast("Слово добавлено", `${res.word || word} — работает сразу`, "success");
+            if (statusEl) statusEl.textContent = `Добавлено: ${res.word || word}. Можно ввести следующее слово.`;
+            if (input) {
+              input.value = "";
+              input.focus();
+            }
+          } catch (ex) {
+            if (errEl) errEl.textContent = ex.message || "Не удалось добавить слово";
+          }
+        });
       },
-      "ОЧИСТИТЬ",
-      false,
     );
   };
 }
@@ -621,7 +671,7 @@ export function openDashboardCustomizerModal() {
     },
     {
       key: "quick_actions",
-      title: "Быстрые действия (Бан, Мут, Кик, Спавн)",
+      title: "Быстрые действия (Бан, Мут, Кик, Фильтр чата, Досье)",
     },
     {
       key: "vesuvio_flags",

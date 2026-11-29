@@ -116,6 +116,11 @@ preview:
 security:
   # Завершать веб-сессию при смене IP.
   strict-ip: false
+  # Учитывать заголовки Cloudflare (CF-Connecting-IP) и локальных/доверенных прокси для определения реального IP.
+  cloudflare-proxy: true
+  trusted-proxies:
+    - "127.0.0.1"
+    - "::1"
   maintenance:
     enabled: false
     message: "Ведутся плановые технические работы. Панель временно доступна только руководству."
@@ -159,6 +164,103 @@ economy:
 logs:
   # Число последних записей серверного журнала, сохраняемых в SQLite.
   keep-count: 5000
+  # Бытовые команды игроков/персонала, которые не записываются в аудит команд персонала.
+  # Критические и подозрительные команды (/op, /give, /gamemode, /lp и т.д.) не игнорируются никогда.
+  staff-command-ignore:
+    - home
+    - homes
+    - sethome
+    - delhome
+    - spawn
+    - warp
+    - warps
+    - rtp
+    - wild
+    - back
+    - tpa
+    - tpahere
+    - tpaccept
+    - tpdeny
+    - tpcancel
+    - tpoff
+    - tpon
+    - msg
+    - tell
+    - w
+    - whisper
+    - m
+    - pm
+    - r
+    - reply
+    - me
+    - ignore
+    - unignore
+    - mail
+    - bal
+    - balance
+    - money
+    - pay
+    - shop
+    - ah
+    - auction
+    - trade
+    - sell
+    - buy
+    - clan
+    - clans
+    - c
+    - cc
+    - claim
+    - claims
+    - trust
+    - untrust
+    - rep
+    - behavior
+    - behaviour
+    - contracts
+    - contract
+    - quests
+    - quest
+    - achievements
+    - achievement
+    - marks
+    - mark
+    - duel
+    - duels
+    - hunt
+    - bounty
+    - brew
+    - craft
+    - ec
+    - enderchest
+    - workbench
+    - wb
+    - anvil
+    - hat
+    - sit
+    - lay
+    - crawl
+    - spin
+    - skin
+    - afk
+    - suicide
+    - help
+    - rules
+    - list
+    - ping
+    - playtime
+    - stats
+    - top
+    - baltop
+    - login
+    - register
+    - reg
+    - logout
+    - changepassword
+    - 2fa
+    - auth
+    - lovenotify
+    - notify
 
 # ── Связь ролей панели с LuckPerms ──────────────────────────────────────────────
 luckperms:

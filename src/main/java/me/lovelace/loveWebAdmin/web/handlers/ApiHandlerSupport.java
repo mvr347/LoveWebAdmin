@@ -130,10 +130,14 @@ public abstract class ApiHandlerSupport extends HttpServlet {
     invokeSafely(req, resp);
   }
 
-  protected boolean verifySensitiveCode(HttpServletRequest req, HttpServletResponse resp,
+    protected String clientIp(HttpServletRequest req) {
+        return me.lovelace.loveWebAdmin.web.ClientIpResolver.resolve(plugin, req);
+    }
+
+    protected boolean verifySensitiveCode(HttpServletRequest req, HttpServletResponse resp,
       me.lovelace.loveWebAdmin.models.WebAdmin admin, String code) throws IOException {
     var attempts = plugin.getLoginAttemptTracker();
-    String ipKey = "stepup-ip:" + req.getRemoteAddr(), userKey = "stepup-user:" + admin.id();
+    String ipKey = "stepup-ip:" + clientIp(req), userKey = "stepup-user:" + admin.id();
     if (attempts.getLockedRemainingSeconds(ipKey, userKey) > 0) {
       sendError(resp, 429, "Слишком много неверных кодов. Повторите позже");
       return false;
@@ -199,7 +203,7 @@ public abstract class ApiHandlerSupport extends HttpServlet {
                     return Optional.of(createApiKeySession(opt.get(), req));
                 }
             }
-            return plugin.getSessionManager().validate(token, req.getRemoteAddr()).flatMap(session ->
+            return plugin.getSessionManager().validate(token, clientIp(req)).flatMap(session ->
                 plugin.getDatabaseManager().getAdminById(session.adminId()).filter(admin->"ACTIVE".equals(admin.status()))
                     .map(admin->new WebSession(session.token(),admin.id(),admin.username(),admin.roleId(),session.expiresAt(),session.ip(),session.userAgent(),session.createdAt(),session.lastUsedAt())));
         }
@@ -208,7 +212,7 @@ public abstract class ApiHandlerSupport extends HttpServlet {
 
     private WebSession createApiKeySession(me.lovelace.loveWebAdmin.models.ApiKeyRecord apiKey, HttpServletRequest req) {
         long now = System.currentTimeMillis() / 1000L;
-        String ip = req.getRemoteAddr();
+        String ip = clientIp(req);
         String ua = req.getHeader("User-Agent");
         return new WebSession(
             apiKey.keyHash(),

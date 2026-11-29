@@ -9,6 +9,7 @@ public final class SensitiveActions {
     return path.matches("/api/(roles|admins|developer)(/.*)?")
         || path.matches("/api/server/(config|maintenance|ops)/?")
         || path.matches("/api/me/backup-codes/regenerate/?")
+        || path.matches("/api/me/trusted-ips(/.*)?")
         || path.matches("/api/me/sessions/other(/terminate)?/?")
         || path.matches("/api/auth/sessions/[^/]+/terminate/?");
     // /api/me/password validates both the current password and TOTP in its own form.

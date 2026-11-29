@@ -103,8 +103,8 @@ public class PlayerProfileManager {
         profile.put("lastSeenAt", lastSeen);
         profile.put("playtimeSeconds", playtimeSeconds);
 
-        // 1. Поведение LoveBehavior
-        Map<String, Object> behaviorData = plugin.main().call(()->behaviorBridge.getPlayerBehavior(uuid)).join();
+        // 1. Поведение LoveBehavior (безопасно с IO-потока; поддерживает и оффлайн-игроков)
+        Map<String, Object> behaviorData = behaviorBridge.getPlayerBehavior(uuid);
         profile.put("behavior", behaviorData);
 
         // 2. Античит
@@ -184,6 +184,10 @@ public class PlayerProfileManager {
         }).toList());
 
         return profile;
+    }
+
+    public LoveBehaviorBridge getBehaviorBridge() {
+        return behaviorBridge;
     }
 
     private record Live(UUID uuid,String name,int ping,String ip,Long balance) {}
