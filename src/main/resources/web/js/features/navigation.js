@@ -210,10 +210,6 @@ export function renderAppLayout() {
         const firstTab = getVisibleSettingsSubitems()[0]?.id || "settings:server";
         renderSidebarNav();
         navigateTo(firstTab);
-      } else if (cat === "logs") {
-        const firstLog = getVisibleLogsSubitems()[0]?.id || "journal";
-        renderSidebarNav();
-        navigateTo(firstLog);
       } else {
         renderSidebarNav();
       }
@@ -331,14 +327,6 @@ export function startTopbarStatusPoller() {
     if (!document.hidden) updateStatus();
   }, 5000);
 }
-const LOGS_SUBITEM_IDS = new Set(["journal", "admin-logs", "web-journal", "penalty-history"]);
-
-function getVisibleLogsSubitems() {
-  return (state.SECTIONS || []).filter(
-    (s) => LOGS_SUBITEM_IDS.has(s.id) && isSectionVisible(s),
-  );
-}
-
 function getVisibleSettingsSubitems() {
   const items = [
     { id: "settings:server", tab: "server", label: "Сайт и сессии", perm: "MANAGE_PANEL_SETTINGS", icon: renderSvgIcon("server", "violet", 16) },
@@ -365,8 +353,10 @@ export function renderSidebarNav() {
     const items = getVisibleSettingsSubitems();
     const activeTab = state.activeSettingsTab || items[0]?.tab || "server";
     nav.innerHTML = `
-      <button type="button" class="sidebar-back-btn" data-nav-back>${SIDEBAR_BACK_ARROW}<span>Назад</span></button>
-      <div class="sidebar-category-title">Настройки панели</div>
+      <div class="sidebar-category-head">
+        <button type="button" class="sidebar-back-btn" data-nav-back aria-label="Назад" data-tooltip="Назад">${SIDEBAR_BACK_ARROW}</button>
+        <div class="sidebar-category-title">Настройки панели</div>
+      </div>
       ${items
         .map((s) => {
           const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
@@ -379,41 +369,10 @@ export function renderSidebarNav() {
     `;
     return;
   }
-  if (cat === "logs") {
-    const items = getVisibleLogsSubitems();
-    nav.innerHTML = `
-      <button type="button" class="sidebar-back-btn" data-nav-back>${SIDEBAR_BACK_ARROW}<span>Назад</span></button>
-      <div class="sidebar-category-title">Журналы и история</div>
-      ${items
-        .map((s) => {
-          const isActive = s.id === state.activeNavSection;
-          return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
-            <span class="nav-icon">${s.icon}</span>
-            <span class="nav-label">${esc(s.label)}</span>
-          </button>`;
-        })
-        .join("")}
-    `;
-    return;
-  }
 
   const rootSections = [];
-  let logsAdded = false;
   for (const s of state.SECTIONS || []) {
     if (!isSectionVisible(s)) continue;
-    if (LOGS_SUBITEM_IDS.has(s.id)) {
-      if (!logsAdded) {
-        logsAdded = true;
-        rootSections.push({
-          id: "logs-category",
-          category: "logs",
-          label: "Журналы и история",
-          icon: s.icon,
-          group: "Работа",
-        });
-      }
-      continue;
-    }
     if (s.id === "settings") {
       rootSections.push({
         ...s,
@@ -427,9 +386,7 @@ export function renderSidebarNav() {
   nav.innerHTML = rootSections
     .map((s, i) => {
       const previous = rootSections[i - 1];
-      const isActive = s.category === "logs"
-        ? LOGS_SUBITEM_IDS.has(state.activeNavSection)
-        : s.id === state.activeNavSection;
+      const isActive = s.id === state.activeNavSection;
       const keyShortcut = s.num === 10 ? "0" : s.num;
       const attrs = s.category
         ? `data-nav-category="${s.category}"`
@@ -471,8 +428,8 @@ export async function navigateTo(sectionId, recordHistory = true) {
   if (sectionId === "settings") {
     state.sidebarCategory = "settings";
     state.activeSettingsTab = settingsTab || state.activeSettingsTab || getVisibleSettingsSubitems()[0]?.tab || "server";
-  } else if (LOGS_SUBITEM_IDS.has(sectionId)) {
-    state.sidebarCategory = "logs";
+  } else {
+    state.sidebarCategory = null;
   }
   renderSidebarNav();
 
