@@ -196,6 +196,13 @@ export function renderAppLayout() {
 
   // Sidebar navigation clicks (supports drill-down categories and Back button)
   document.getElementById("sidebar-nav")?.addEventListener("click", (e) => {
+    const pinBtn = e.target.closest("[data-pin-section]");
+    if (pinBtn) {
+      e.stopPropagation();
+      togglePinnedSection(pinBtn.dataset.pinSection);
+      renderSidebarNav();
+      return;
+    }
     const backBtn = e.target.closest("[data-nav-back]");
     if (backBtn) {
       state.sidebarCategory = null;
@@ -344,46 +351,83 @@ function getVisibleSettingsSubitems() {
 }
 
 const SIDEBAR_BACK_ARROW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>`;
+const PIN_ICON = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+
+function readStorageList(key) {
+  try {
+    const raw = state.browserStorage?.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordRecentSection(sectionId) {
+  if (!sectionId || sectionId === "settings" || sectionId === "dashboard") return;
+  const pinned = readStorageList("wa_pinned_sections");
+  if (pinned.includes(sectionId)) return;
+  const recent = readStorageList("wa_recent_sections").filter((id) => id !== sectionId);
+  recent.unshift(sectionId);
+  try {
+    state.browserStorage?.setItem("wa_recent_sections", JSON.stringify(recent.slice(0, 3)));
+  } catch {}
+}
+
+function togglePinnedSection(sectionId) {
+  const pinned = readStorageList("wa_pinned_sections");
+  const next = pinned.includes(sectionId)
+    ? pinned.filter((id) => id !== sectionId)
+    : [sectionId, ...pinned].slice(0, 4);
+  try {
+    state.browserStorage?.setItem("wa_pinned_sections", JSON.stringify(next));
+  } catch {}
+}
 
 export function renderSidebarNav() {
   const nav = document.getElementById("sidebar-nav");
   if (!nav) return;
   const cat = state.sidebarCategory;
-  if (cat === "settings") {
-    const items = getVisibleSettingsSubitems();
-    const activeTab = state.activeSettingsTab || items[0]?.tab || "server";
-    nav.innerHTML = `
-      <div class="sidebar-category-head">
-        <button type="button" class="sidebar-back-btn" data-nav-back aria-label="Назад" data-tooltip="Назад">${SIDEBAR_BACK_ARROW}</button>
-        <div class="sidebar-category-title">Настройки панели</div>
-      </div>
-      ${items
-        .map((s) => {
-          const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
-          return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
-            <span class="nav-icon">${s.icon}</span>
-            <span class="nav-label">${esc(s.label)}</span>
-          </button>`;
-        })
-        .join("")}
-    `;
-    return;
-  }
+  const settingsItems = getVisibleSettingsSubitems();
+  const activeTab = state.activeSettingsTab || settingsItems[0]?.tab || "server";
 
   const rootSections = [];
   for (const s of state.SECTIONS || []) {
     if (!isSectionVisible(s)) continue;
     if (s.id === "settings") {
-      rootSections.push({
-        ...s,
-        category: "settings",
-      });
+      rootSections.push({ ...s, category: "settings" });
       continue;
     }
     rootSections.push(s);
   }
 
-  nav.innerHTML = rootSections
+  const pinnedIds = readStorageList("wa_pinned_sections");
+  const recentIds = readStorageList("wa_recent_sections").filter((id) => !pinnedIds.includes(id));
+  const quickIds = [...pinnedIds, ...recentIds].slice(0, 4);
+  const quickSections = quickIds
+    .map((id) => rootSections.find((s) => s.id === id && !s.category))
+    .filter(Boolean);
+
+  const recentsHtml = quickSections.length
+    ? `<div class="sidebar-recents-block">
+        <div class="nav-section-title">Недавние</div>
+        ${quickSections
+          .map((s) => {
+            const isPinned = pinnedIds.includes(s.id);
+            const isActive = s.id === state.activeNavSection;
+            return `<div class="sidebar-recent-row">
+              <button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
+                <span class="nav-icon">${s.icon}</span>
+                <span class="nav-label">${esc(s.label)}</span>
+              </button>
+              <button type="button" class="sidebar-pin-btn ${isPinned ? "pinned" : ""}" data-pin-section="${s.id}" aria-label="${isPinned ? "Открепить" : "Закрепить"}" data-tooltip="${isPinned ? "Открепить" : "Закрепить"}">${PIN_ICON}</button>
+            </div>`;
+          })
+          .join("")}
+      </div>`
+    : "";
+
+  const rootHtml = `${recentsHtml}${rootSections
     .map((s, i) => {
       const previous = rootSections[i - 1];
       const isActive = s.id === state.activeNavSection;
@@ -399,7 +443,33 @@ export function renderSidebarNav() {
           ${s.category ? '<span class="nav-chevron">›</span>' : keyShortcut !== undefined ? `<span class="nav-key-badge">${keyShortcut}</span>` : ""}
         </button>`;
     })
-    .join("");
+    .join("")}`;
+
+  const settingsHtml = `
+    <div class="sidebar-category-head">
+      <button type="button" class="sidebar-back-btn" data-nav-back aria-label="Назад" data-tooltip="Назад">${SIDEBAR_BACK_ARROW}</button>
+      <div class="sidebar-category-title">Настройки панели</div>
+    </div>
+    ${settingsItems
+      .map((s) => {
+        const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
+        return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
+          <span class="nav-icon">${s.icon}</span>
+          <span class="nav-label">${esc(s.label)}</span>
+        </button>`;
+      })
+      .join("")}`;
+
+  let track = nav.querySelector(".sidebar-views-track");
+  if (!track) {
+    nav.innerHTML = `<div class="sidebar-views-track"><div class="sidebar-view" data-sidebar-view="root"></div><div class="sidebar-view" data-sidebar-view="settings"></div></div>`;
+    track = nav.querySelector(".sidebar-views-track");
+  }
+  const rootPane = track.querySelector('[data-sidebar-view="root"]');
+  const settingsPane = track.querySelector('[data-sidebar-view="settings"]');
+  if (rootPane) rootPane.innerHTML = rootHtml;
+  if (settingsPane) settingsPane.innerHTML = settingsHtml;
+  track.classList.toggle("in-settings", cat === "settings");
 }
 
 export async function navigateTo(sectionId, recordHistory = true) {
@@ -425,6 +495,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
     );
   clearPollers();
   state.activeNavSection = sectionId;
+  recordRecentSection(sectionId);
   if (sectionId === "settings") {
     state.sidebarCategory = "settings";
     state.activeSettingsTab = settingsTab || state.activeSettingsTab || getVisibleSettingsSubitems()[0]?.tab || "server";

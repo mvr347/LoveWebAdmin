@@ -230,7 +230,7 @@ code, pre, .font-mono {
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    transition: width var(--transition-normal), min-width var(--transition-normal);
+    transition: width 250ms cubic-bezier(0.77, 0, 0.175, 1), min-width 250ms cubic-bezier(0.77, 0, 0.175, 1);
     z-index: 100;
     position: relative;
     user-select: none;
@@ -337,15 +337,76 @@ code, pre, .font-mono {
     display: none;
 }
 
-/* Sidebar Navigation Menu */
+/* Sidebar Navigation Menu (Kumo two-level sliding track) */
 .sidebar-nav {
     flex: 1;
+    overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
+    position: relative;
+}
+
+.sidebar-views-track {
+    display: flex;
+    width: 200%;
+    min-height: 100%;
+    transform: translateX(0%);
+    transition: transform 250ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.sidebar-views-track.in-settings {
+    transform: translateX(-50%);
+}
+
+.sidebar-view {
+    width: 50%;
+    flex: 0 0 50%;
     padding: 14px 10px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
+    box-sizing: border-box;
+}
+
+.sidebar-recent-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.sidebar-recent-row .nav-item {
+    flex: 1;
+    min-width: 0;
+}
+
+.sidebar-pin-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity var(--transition-fast), color var(--transition-fast);
+    flex-shrink: 0;
+}
+
+.sidebar-recent-row:hover .sidebar-pin-btn,
+.sidebar-pin-btn.pinned {
+    opacity: 1;
+}
+
+.sidebar-pin-btn.pinned {
+    color: var(--accent-light);
+}
+
+.app-sidebar.collapsed .sidebar-recents-block,
+.app-sidebar.collapsed .sidebar-pin-btn {
+    display: none;
 }
 
 .nav-section-title {
@@ -818,27 +879,53 @@ code, pre, .font-mono {
     animation: none;
 }
 
-/* Header within Viewport */
+/* Header within Viewport (Cloudflare hierarchy) */
 .view-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
     gap: 16px;
     flex-wrap: wrap;
 }
 
 .view-title-block h2 {
-    font-size: 22px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: -0.01em;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-heading);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
 }
 
 .view-title-block p {
-    font-size: 12.5px;
+    font-size: 13.5px;
     color: var(--text-muted);
-    margin-top: 2px;
+    margin-top: 6px;
+    line-height: 1.5;
+}
+
+/* Cloudflare-style flat setting rows with dividers */
+.settings-form .form-group {
+    padding: 18px 0;
+    margin: 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.settings-form .form-group:last-of-type {
+    border-bottom: 0;
+}
+
+.settings-form .form-group > label:first-child {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-heading);
+    margin-bottom: 6px;
+}
+
+.settings-form .form-group small {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
 }
 
 .view-actions {

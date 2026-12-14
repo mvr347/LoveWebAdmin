@@ -546,13 +546,37 @@ export function openGlobalSearchModal() {
       }, { once: true });
       let debounceTimer = null,
         version = 0;
+      const renderSectionMatches = (q) => {
+        const needle = q.toLowerCase();
+        const matches = (state.SECTIONS || [])
+          .filter((s) => isSectionVisible(s) && (!needle || s.label.toLowerCase().includes(needle)))
+          .slice(0, needle ? 4 : 6);
+        const nodes = [];
+        for (const s of matches) {
+          const card = document.createElement("article");
+          card.className = "search-result-card";
+          const title = document.createElement("strong");
+          title.textContent = `Раздел · ${s.label}`;
+          const btn = document.createElement("button");
+          btn.className = "secondary";
+          btn.type = "button";
+          btn.textContent = "Перейти";
+          btn.onclick = () => {
+            closeAllModals();
+            window.navigateTo(s.id);
+          };
+          card.append(title, btn);
+          nodes.push(card);
+        }
+        return nodes;
+      };
+      if (results) results.replaceChildren(...renderSectionMatches(""));
       input?.addEventListener("input", () => {
         clearTimeout(debounceTimer);
         const request = ++version,
           q = input.value.trim();
         if (!q) {
-          results.textContent =
-            "Ищите игроков, жалобы, апелляции, поддержку и наказания.";
+          results.replaceChildren(...renderSectionMatches(""));
           return;
         }
         debounceTimer = setTimeout(async () => {
@@ -562,7 +586,7 @@ export function openGlobalSearchModal() {
               `/api/search?q=${encodeURIComponent(q)}`,
             );
             if (request !== version || !results.isConnected) return;
-            results.replaceChildren();
+            results.replaceChildren(...renderSectionMatches(q));
             const labels = {
               player: "Игрок",
               ban: "Блокировка",
