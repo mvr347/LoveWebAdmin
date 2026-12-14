@@ -53,6 +53,7 @@ export function renderAppLayout() {
   }
   state.app.innerHTML = `
             <div class="app-layout">
+                <a class="skip-link" href="#content-area">Перейти к содержимому</a>
                 <!-- Left Sidebar -->
                 <aside class="app-sidebar ${state.sidebarCollapsed ? "collapsed" : ""}" id="app-sidebar">
                     <div class="sidebar-brand">
@@ -70,14 +71,14 @@ export function renderAppLayout() {
 
                     <!-- Sidebar Footer -->
                     <div class="sidebar-footer">
-                        <div class="sidebar-user-block" id="sidebar-user-btn" data-tooltip="Настройки администратора и профиль">
-                            <div class="sidebar-user-avatar">${esc((state.me.username || "A").substring(0, 2).toUpperCase())}</div>
-                            <div class="sidebar-user-meta">
+                        <button type="button" class="sidebar-user-block" id="sidebar-user-btn" data-tooltip="Настройки администратора и профиль">
+                            <span class="sidebar-user-avatar">${esc((state.me.username || "A").substring(0, 2).toUpperCase())}</span>
+                            <span class="sidebar-user-meta">
                                 <span class="sidebar-user-name">${esc(state.me.username)}</span>
                                 <span class="sidebar-user-role">${esc(roleName)}</span>
-                            </div>
-                        </div>
-                        <button type="button" class="sidebar-collapse-btn" id="sidebar-toggle-btn" data-tooltip="Свернуть / развернуть меню">
+                            </span>
+                        </button>
+                        <button type="button" class="sidebar-collapse-btn" id="sidebar-toggle-btn" aria-label="Свернуть или развернуть меню" data-tooltip="Свернуть / развернуть меню">
                             ${state.sidebarCollapsed ? "▶" : "◀"}
                         </button>
                     </div>
@@ -137,7 +138,7 @@ export function renderAppLayout() {
                     </nav>
 
                     <!-- Content Body -->
-                    <div class="content-area" id="content-area">
+                    <div class="content-area" id="content-area" tabindex="-1">
                         <!-- Active view renders here -->
                     </div>
                 </main>
@@ -379,10 +380,10 @@ export function renderSidebarNav() {
       ${items
         .map((s) => {
           const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
-          return `<div class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" data-tooltip="${esc(s.label)}">
+          return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
             <span class="nav-icon">${s.icon}</span>
             <span class="nav-label">${esc(s.label)}</span>
-          </div>`;
+          </button>`;
         })
         .join("")}
     `;
@@ -396,10 +397,10 @@ export function renderSidebarNav() {
       ${items
         .map((s) => {
           const isActive = s.id === state.activeNavSection;
-          return `<div class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" data-tooltip="${esc(s.label)}">
+          return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
             <span class="nav-icon">${s.icon}</span>
             <span class="nav-label">${esc(s.label)}</span>
-          </div>`;
+          </button>`;
         })
         .join("")}
     `;
@@ -444,12 +445,12 @@ export function renderSidebarNav() {
         ? `data-nav-category="${s.category}"`
         : `data-nav="${s.id}"`;
       return `${previous?.group !== s.group ? `<div class="nav-section-title">${esc(s.group)}</div>` : ""}
-        <div class="nav-item ${isActive ? "active" : ""}" ${attrs} data-tooltip="${esc(s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
+        <button type="button" class="nav-item ${isActive ? "active" : ""}" ${attrs} ${isActive && !s.category ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
           <span class="nav-icon">${s.icon}</span>
           <span class="nav-label">${esc(s.label)}</span>
           ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
           ${s.category ? '<span class="nav-chevron">›</span>' : keyShortcut !== undefined ? `<span class="nav-key-badge">${keyShortcut}</span>` : ""}
-        </div>`;
+        </button>`;
     })
     .join("");
 }

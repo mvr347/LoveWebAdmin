@@ -336,7 +336,10 @@ export async function renderAuthView(mode = "web") {
     };
     searchBtn?.addEventListener("click", doSearch);
     searchInput?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") doSearch();
+      if (e.key === "Enter") {
+        if (e.isComposing || e.keyCode === 229) return;
+        doSearch();
+      }
     });
     if (inspectedPlayer) {
       window.inspectLoveAuthPlayer(inspectedPlayer);
