@@ -20,8 +20,32 @@ public class ChatLogListener implements Listener {
         this.plugin = plugin;
     }
 
+    private boolean isInLoveAuthLimbo(org.bukkit.entity.Player player) {
+        if (player == null) return false;
+        try {
+            if ("loveauth_limbo".equalsIgnoreCase(player.getWorld().getName())) return true;
+        } catch (Throwable ignored) {}
+        try {
+            var auth = org.bukkit.Bukkit.getPluginManager().getPlugin("LoveAuth");
+            if (auth != null && auth.isEnabled()) {
+                var limbo = auth.getClass().getMethod("getLimboManager").invoke(auth);
+                if (limbo != null) {
+                    for (String method : new String[]{"isInLimbo", "isTeleportBypassed"}) {
+                        try {
+                            if (Boolean.TRUE.equals(limbo.getClass().getMethod(method, java.util.UUID.class).invoke(limbo, player.getUniqueId()))) {
+                                return true;
+                            }
+                        } catch (NoSuchMethodException ignored) {}
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPaperChat(AsyncChatEvent event) {
+        if (isInLoveAuthLimbo(event.getPlayer())) return;
         String msg = PlainTextComponentSerializer.plainText().serialize(event.message());
         plugin.io().run(() -> {
             plugin.getDatabaseManager().saveChatLog(
@@ -35,6 +59,7 @@ public class ChatLogListener implements Listener {
     @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onLegacyChat(AsyncPlayerChatEvent event) {
+        if (isInLoveAuthLimbo(event.getPlayer())) return;
         String msg = event.getMessage();
         plugin.io().run(() -> {
             plugin.getDatabaseManager().saveChatLog(

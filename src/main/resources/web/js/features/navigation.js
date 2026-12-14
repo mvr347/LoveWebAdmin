@@ -65,27 +65,8 @@ export function renderAppLayout() {
                         </div>
                     </div>
 
-                    <!-- 8 Main Navigation Items -->
-                    <nav class="sidebar-nav" id="sidebar-nav">
-
-                        ${state.SECTIONS.map((s, i, sections) => {
-                          if (!isSectionVisible(s)) return "";
-                          const isActive = s.id === state.activeNavSection;
-                          const keyShortcut = s.num === 10 ? "0" : s.num;
-                          const previous = sections
-                            .slice(0, i)
-                            .filter(isSectionVisible)
-                            .at(-1);
-                          return `${previous?.group !== s.group ? `<div class="nav-section-title">${esc(s.group)}</div>` : ""}
-                                <div class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" data-tooltip="${esc(s.label)}${keyShortcut!==undefined?` (Клавиша: ${keyShortcut})`:""}">
-                                    <span class="nav-icon">${s.icon}</span>
-                                    <span class="nav-label">${esc(s.label)}</span>
-                                    ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
-                                    ${keyShortcut!==undefined?`<span class="nav-key-badge">${keyShortcut}</span>`:""}
-                                </div>
-                            `;
-                        }).join("")}
-                    </nav>
+                    <!-- Drill-down Navigation Menu -->
+                    <nav class="sidebar-nav" id="sidebar-nav"></nav>
 
                     <!-- Sidebar Footer -->
                     <div class="sidebar-footer">
@@ -219,8 +200,33 @@ export function renderAppLayout() {
       const item = event.target.closest("[data-compact-nav]");
       if (item) navigateTo(item.dataset.compactNav);
     });
-  // Sidebar navigation clicks
+  renderSidebarNav();
+
+  // Sidebar navigation clicks (supports drill-down categories and Back button)
   document.getElementById("sidebar-nav")?.addEventListener("click", (e) => {
+    const backBtn = e.target.closest("[data-nav-back]");
+    if (backBtn) {
+      state.sidebarCategory = null;
+      renderSidebarNav();
+      return;
+    }
+    const catItem = e.target.closest("[data-nav-category]");
+    if (catItem) {
+      const cat = catItem.dataset.navCategory;
+      state.sidebarCategory = cat;
+      if (cat === "settings") {
+        const firstTab = getVisibleSettingsSubitems()[0]?.id || "settings:server";
+        renderSidebarNav();
+        navigateTo(firstTab);
+      } else if (cat === "logs") {
+        const firstLog = getVisibleLogsSubitems()[0]?.id || "journal";
+        renderSidebarNav();
+        navigateTo(firstLog);
+      } else {
+        renderSidebarNav();
+      }
+      return;
+    }
     const item = e.target.closest(".nav-item");
     if (!item) return;
     const navId = item.dataset.nav;
@@ -333,7 +339,127 @@ export function startTopbarStatusPoller() {
     if (!document.hidden) updateStatus();
   }, 5000);
 }
+const LOGS_SUBITEM_IDS = new Set(["journal", "admin-logs", "web-journal", "penalty-history"]);
+
+function getVisibleLogsSubitems() {
+  return (state.SECTIONS || []).filter(
+    (s) => LOGS_SUBITEM_IDS.has(s.id) && isSectionVisible(s),
+  );
+}
+
+function getVisibleSettingsSubitems() {
+  const icon = (state.SECTIONS || []).find((s) => s.id === "settings")?.icon || "";
+  const items = [
+    { id: "settings:server", tab: "server", label: "Сайт и сессии", perm: "MANAGE_PANEL_SETTINGS" },
+    { id: "settings:panel-security", tab: "panel-security", label: "Правила входа", perm: "MANAGE_SECURITY_SETTINGS" },
+    { id: "settings:blacklist", tab: "blacklist", label: "Команды веб-консоли", perm: "MANAGE_SECURITY_SETTINGS" },
+    { id: "settings:discord", tab: "discord", label: "Бот и обращения", perm: "MANAGE_INTEGRATIONS" },
+    { id: "settings:preview", tab: "preview", label: "Preview и тесты", perm: "MANAGE_PREVIEW" },
+    { id: "settings:maintenance", tab: "maintenance", label: "Обслуживание панели", perm: "MANAGE_MAINTENANCE" },
+    { id: "settings:danger", tab: "danger", label: "Служебные действия", ownerOnly: true },
+  ];
+  return items
+    .filter((item) => {
+      if (item.ownerOnly) return Boolean(state.me?.isOwner);
+      return state.me?.isOwner || hasPerm(item.perm);
+    })
+    .map((item) => ({ ...item, icon }));
+}
+
+export function renderSidebarNav() {
+  const nav = document.getElementById("sidebar-nav");
+  if (!nav) return;
+  const cat = state.sidebarCategory;
+  if (cat === "settings") {
+    const items = getVisibleSettingsSubitems();
+    const activeTab = state.activeSettingsTab || items[0]?.tab || "server";
+    nav.innerHTML = `
+      <button type="button" class="sidebar-back-btn" data-nav-back>← Назад</button>
+      <div class="sidebar-category-title">Настройки панели</div>
+      ${items
+        .map((s) => {
+          const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
+          return `<div class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" data-tooltip="${esc(s.label)}">
+            <span class="nav-icon">${s.icon}</span>
+            <span class="nav-label">${esc(s.label)}</span>
+          </div>`;
+        })
+        .join("")}
+    `;
+    return;
+  }
+  if (cat === "logs") {
+    const items = getVisibleLogsSubitems();
+    nav.innerHTML = `
+      <button type="button" class="sidebar-back-btn" data-nav-back>← Назад</button>
+      <div class="sidebar-category-title">Журналы и история</div>
+      ${items
+        .map((s) => {
+          const isActive = s.id === state.activeNavSection;
+          return `<div class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" data-tooltip="${esc(s.label)}">
+            <span class="nav-icon">${s.icon}</span>
+            <span class="nav-label">${esc(s.label)}</span>
+          </div>`;
+        })
+        .join("")}
+    `;
+    return;
+  }
+
+  const rootSections = [];
+  let logsAdded = false;
+  for (const s of state.SECTIONS || []) {
+    if (!isSectionVisible(s)) continue;
+    if (LOGS_SUBITEM_IDS.has(s.id)) {
+      if (!logsAdded) {
+        logsAdded = true;
+        rootSections.push({
+          id: "logs-category",
+          category: "logs",
+          label: "Журналы и история",
+          icon: s.icon,
+          group: "Работа",
+        });
+      }
+      continue;
+    }
+    if (s.id === "settings") {
+      rootSections.push({
+        ...s,
+        category: "settings",
+      });
+      continue;
+    }
+    rootSections.push(s);
+  }
+
+  nav.innerHTML = rootSections
+    .map((s, i) => {
+      const previous = rootSections[i - 1];
+      const isActive = s.category === "logs"
+        ? LOGS_SUBITEM_IDS.has(state.activeNavSection)
+        : s.id === state.activeNavSection;
+      const keyShortcut = s.num === 10 ? "0" : s.num;
+      const attrs = s.category
+        ? `data-nav-category="${s.category}"`
+        : `data-nav="${s.id}"`;
+      return `${previous?.group !== s.group ? `<div class="nav-section-title">${esc(s.group)}</div>` : ""}
+        <div class="nav-item ${isActive ? "active" : ""}" ${attrs} data-tooltip="${esc(s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
+          <span class="nav-icon">${s.icon}</span>
+          <span class="nav-label">${esc(s.label)}</span>
+          ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
+          ${s.category ? '<span class="nav-chevron">›</span>' : keyShortcut !== undefined ? `<span class="nav-key-badge">${keyShortcut}</span>` : ""}
+        </div>`;
+    })
+    .join("");
+}
+
 export async function navigateTo(sectionId, recordHistory = true) {
+  let settingsTab = null;
+  if (typeof sectionId === "string" && sectionId.startsWith("settings:")) {
+    settingsTab = sectionId.slice("settings:".length);
+    sectionId = "settings";
+  }
   if(sectionId === "punishments") sectionId="restrictions";
   if(sectionId === "bans"){state.punishmentWorkspace={...(state.punishmentWorkspace||{}),kind:"ban",stage:"active",page:0,query:"",actor:"",from:"",to:""};sectionId="restrictions";}
   const target = state.SECTIONS.find((s) => s.id === sectionId);
@@ -351,15 +477,24 @@ export async function navigateTo(sectionId, recordHistory = true) {
     );
   clearPollers();
   state.activeNavSection = sectionId;
+  if (sectionId === "settings") {
+    state.sidebarCategory = "settings";
+    state.activeSettingsTab = settingsTab || state.activeSettingsTab || getVisibleSettingsSubitems()[0]?.tab || "server";
+  } else if (LOGS_SUBITEM_IDS.has(sectionId)) {
+    state.sidebarCategory = "logs";
+  }
+  renderSidebarNav();
 
-  // Update active class in sidebar
+  // Update active class in sidebar and compact nav
   document
     .querySelectorAll(
       "#sidebar-nav .nav-item,.compact-section-nav [data-compact-nav]",
     )
     .forEach((el) => {
+      const navVal = el.dataset.nav || el.dataset.compactNav;
       const isMatch =
-        (el.dataset.nav || el.dataset.compactNav) === sectionId ||
+        navVal === sectionId ||
+        (sectionId === "settings" && navVal === `settings:${state.activeSettingsTab}`) ||
         (el.dataset.nav === "punishments" &&
           (sectionId === "bans" || sectionId === "reports")) ||
         (el.dataset.nav === "staff" && sectionId === "admins");
@@ -393,6 +528,9 @@ export async function navigateTo(sectionId, recordHistory = true) {
       break;
     case "journal":
       await renderJournalView("server");
+      break;
+    case "admin-logs":
+      await renderJournalView("admin");
       break;
     case "punishments":
       await renderSeparatedCases(area,"report");
@@ -436,7 +574,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
       await renderPunishments(area);
       break;
     case "settings":
-      renderSettingsHome();
+      renderSettingsHome(state.activeSettingsTab);
       break;
     case "content":
       await renderContentEditor();

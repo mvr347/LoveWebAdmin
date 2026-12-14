@@ -35,10 +35,35 @@ public class CommandLogListener implements Listener {
         });
     }
 
+    private boolean isInLoveAuthLimbo(org.bukkit.entity.Player player) {
+        if (player == null) return false;
+        try {
+            if ("loveauth_limbo".equalsIgnoreCase(player.getWorld().getName())) return true;
+        } catch (Throwable ignored) {}
+        try {
+            var auth = org.bukkit.Bukkit.getPluginManager().getPlugin("LoveAuth");
+            if (auth != null && auth.isEnabled()) {
+                var limbo = auth.getClass().getMethod("getLimboManager").invoke(auth);
+                if (limbo != null) {
+                    for (String method : new String[]{"isInLimbo", "isTeleportBypassed"}) {
+                        try {
+                            if (Boolean.TRUE.equals(limbo.getClass().getMethod(method, java.util.UUID.class).invoke(limbo, player.getUniqueId()))) {
+                                return true;
+                            }
+                        } catch (NoSuchMethodException ignored) {}
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     @EventHandler
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
+        if (isInLoveAuthLimbo(event.getPlayer())) return;
         String playerName = event.getPlayer().getName();
         String message = event.getMessage();
+        if (me.lovelace.loveWebAdmin.utils.CommandRedactor.isAuthCommand(message)) return;
         if (message != null && message.startsWith("/")) {
             String cmdOnly = message.substring(1).split("\\s+",2)[0];
             plugin.io().run(() -> {
@@ -53,7 +78,6 @@ public class CommandLogListener implements Listener {
                 && plugin.getStaffAuditManager().isIgnoredStaffCommand(command)) {
             return;
         }
-        plugin.getLogManager().logWebAction(playerName, "Выполнил команду в игре: /" + command);
         if (plugin.getStaffAuditManager() != null) {
             plugin.io().run(() -> {
                 plugin.getStaffAuditManager().processStaffCommand(playerName, command);

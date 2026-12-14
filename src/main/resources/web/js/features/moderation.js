@@ -291,7 +291,6 @@ export async function renderPunishmentsView(
           load();
         });
       });
-    document.getElementById("support-refresh").onclick = load;
     load();
   }
 

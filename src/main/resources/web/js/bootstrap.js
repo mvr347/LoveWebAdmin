@@ -225,16 +225,17 @@ export function startApplication() {
     {
       ...base("restrictions"),
       label: "Наказания",
+      anyPerms: ["VIEW_BANS", "MANAGE_BANS", "MANAGE_MUTES"],
       num: 6,
       group: "Модерация",
     },
     {
       id: "penalty-history",
-      label: "История",
+      label: "История наказаний",
       icon: base("journal").icon,
       num: 7,
-      group: "Модерация",
-      anyPerms: ["VIEW_BANS", "MANAGE_MUTES", "FREEZE_PLAYERS"],
+      group: "Журналы и аудит",
+      anyPerms: ["VIEW_BANS", "MANAGE_MUTES"],
     },
     { ...base("anticheat"), num: 8, group: "Модерация" },
     {
@@ -266,6 +267,13 @@ export function startApplication() {
       anyPerms: ["MANAGE_ADMINS"],
       perm: undefined,
       group: "Вебадмин",
+    },
+    {
+      id: "admin-logs",
+      label: "Административные логи",
+      icon: base("journal").icon,
+      perm: "VIEW_SERVER_LOGS",
+      group: "Журналы и аудит",
     },
     {
       id: "web-journal",
@@ -466,10 +474,7 @@ export function startApplication() {
     "server_stats",
     "quick_actions",
     "vesuvio_flags",
-    "attention",
-    "punishments_stats",
     "online_players",
-    "admin_actions",
   ];
   state.ALL_QUICK_ACTIONS = {
     ban: {

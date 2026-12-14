@@ -163,8 +163,9 @@ export async function openAdminSettingsModal(
     ],
     ["Discord и тестирование", ["discord", "preview"]],
   ];
+  const sidebarDriven = Boolean(embeddedHost && !personal && state.sidebarCategory === "settings");
   const layoutHtml = `
-                <div class="settings-modal-layout ${embeddedHost ? "settings-page-layout" : ""} ${personal ? "personal-settings-layout" : ""}" style="${embeddedHost ? "" : "flex:1; min-height:480px; "}display:flex; width:100%;">
+                <div class="settings-modal-layout ${embeddedHost ? "settings-page-layout" : ""} ${sidebarDriven ? "sidebar-driven" : ""} ${personal ? "personal-settings-layout" : ""}" style="${embeddedHost ? "" : "flex:1; min-height:480px; "}display:flex; width:100%;">
                     <!-- Left Navigation Sidebar -->
                     <aside class="settings-nav-sidebar">
                         ${groups
@@ -186,10 +187,16 @@ export async function openAdminSettingsModal(
   const mountSettings = (mountedRoot) => {
     if (embeddedHost) {
       if (!embeddedHost.isConnected) return;
+      const activeTabObj = tabs.find((t) => t.id === currentTab);
+      const pageTitle = personal
+        ? "Мои настройки"
+        : sidebarDriven && activeTabObj
+          ? activeTabObj.label
+          : "Настройки веб-панели";
       embeddedHost.innerHTML = `<section class="modal settings-workspace settings-page-wrap">
         <div class="view-header">
           <div class="view-title-block">
-            <h2>${personal ? "МОИ НАСТРОЙКИ" : "НАСТРОЙКИ ВЕБ-ПАНЕЛИ"}</h2>
+            <h2>${esc(pageTitle)}</h2>
             <p>${personal ? "Профиль, безопасность аккаунта и личные уведомления" : "Конфигурация веб-сервера, политики входа, интеграции Discord и обслуживания"}</p>
           </div>
         </div>

@@ -23,8 +23,7 @@ export async function renderRestrictions(container, options={}) {
     return;
   }
   const generation = state.requestGeneration;
-  container.innerHTML = `<section class="restrictions-workspace"><div class="view-header"><div class="view-title-block"><h2>Баны и ограничения</h2><p>Оформление банов, управление мутами и проверками игроков.</p></div><div class="restriction-actions" id="restrictions-actions"></div><button type="button" class="secondary" data-refresh>Обновить</button></div>
-  <p class="settings-intro">Предварительный бан действует пять минут. Без оформления он снимается автоматически. Окончательные баны доступны во вкладке этого раздела.</p>
+  container.innerHTML = `<section class="restrictions-workspace"><div class="view-header"><div class="view-title-block"><h2>Баны и муты</h2><p>Оформление банов и управление мутами.</p></div><div class="restriction-actions" id="restrictions-actions"></div></div>
   <div class="segmented-nav restriction-tabs" role="tablist" aria-label="Виды ограничений"></div>
   <div class="restriction-toolbar"><label>Поиск<input type="search" maxlength="100" placeholder="Ник, сотрудник или причина" data-search></label><label>Порядок<select data-sort><option value="deadline">Ближайший срок</option><option value="newest">Сначала новые</option><option value="name">По нику</option></select></label></div>
   <p data-error class="form-error" role="alert"></p><div data-results aria-live="polite"><p>Загрузка ограничений…</p></div><div class="restriction-pagination"><button type="button" class="secondary" data-prev>Предыдущая</button><span data-page></span><button type="button" class="secondary" data-next>Следующая</button></div></section>`;
@@ -38,11 +37,10 @@ export async function renderRestrictions(container, options={}) {
       hasPerm("VIEW_BANS") || hasPerm("MANAGE_BANS"),
     ],
     ["mute", "Муты", hasPerm("MANAGE_MUTES")],
-    ["freeze", "Проверки", hasPerm("FREEZE_PLAYERS")],
     [
       "history",
       "История",
-      hasPerm("MANAGE_MUTES") || hasPerm("FREEZE_PLAYERS"),
+      hasPerm("MANAGE_MUTES"),
     ],
   ].filter((t) => t[2] && (!options.kinds || options.kinds.includes(t[0])));
   let selected = tabs[0]?.[0] || "pending",
@@ -188,7 +186,6 @@ export async function renderRestrictions(container, options={}) {
       return;
     }
     loading = true;
-    workspace.querySelector("[data-refresh]").disabled = true;
     try {
       const data = await api("GET", "/api/moderation");
       if (!alive()) return;
@@ -201,7 +198,6 @@ export async function renderRestrictions(container, options={}) {
       showError(error);
     } finally {
       loading = false;
-      if (alive()) workspace.querySelector("[data-refresh]").disabled = false;
       if (reload && alive()) {
         reload = false;
         load();
@@ -225,7 +221,6 @@ export async function renderRestrictions(container, options={}) {
   for (const [action, label, permission] of [
     ["ban", "Предварительный бан", "MANAGE_BANS"],
     ["mute", "Мут", "MANAGE_MUTES"],
-    ["freeze", "Проверка", "FREEZE_PLAYERS"],
   ]) {
     if (!hasPerm(permission) || (options.kinds && !options.kinds.includes(action === "ban" ? "pending" : action))) continue;
     const button = document.createElement("button");
@@ -239,9 +234,7 @@ export async function renderRestrictions(container, options={}) {
             ? "pending"
             : action === "mute"
               ? "mute"
-              : action === "freeze"
-                ? "freeze"
-                : selected;
+              : selected;
         page = 0;
         await load();
       });
@@ -257,7 +250,6 @@ export async function renderRestrictions(container, options={}) {
     page = 0;
     draw();
   };
-  workspace.querySelector("[data-refresh]").onclick = load;
   for (const [selector, delta] of [
     ["[data-prev]", -1],
     ["[data-next]", 1],

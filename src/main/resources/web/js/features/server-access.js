@@ -42,9 +42,6 @@ export async function renderGameAccess(container) {
         <input type="search" data-filter placeholder="Фильтр по списку…" aria-label="Фильтр списка">
       </div>
       <div data-list>Загрузка списка…</div>
-      <div class="server-access-footer">
-        <button type="button" class="secondary btn-sm" data-refresh>Обновить список</button>
-      </div>
     </section>`).join("") || "<p>Нет права управления доступом к игровому серверу.</p>"}</div>`;
   const root = container.firstElementChild;
   await Promise.all(
@@ -70,7 +67,6 @@ export async function renderGameAccess(container) {
         section
           .querySelectorAll("[data-remove]")
           .forEach((b) => (b.disabled = busy || loading));
-        section.querySelector("[data-refresh]").disabled = busy || loading;
       }
       function renderList() {
         if (!alive()) return;
@@ -175,7 +171,6 @@ export async function renderGameAccess(container) {
       section.querySelector("[data-toggle]")?.addEventListener("click", () => {
         if (snapshot) mutate(snapshot.enabled ? "disable" : "enable");
       });
-      section.querySelector("[data-refresh]").onclick = load;
       section.querySelector("[data-list]").onclick = (event) => {
         const button = event.target.closest("[data-remove]");
         if (button) mutate("remove", button.dataset.remove);

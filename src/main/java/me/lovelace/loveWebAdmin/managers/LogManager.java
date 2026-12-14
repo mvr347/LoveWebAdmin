@@ -49,7 +49,11 @@ public class LogManager {
                     dropped.incrementAndGet();
                     return;
                 }
-                pendingMessages.add(me.lovelace.loveWebAdmin.utils.CommandRedactor.redactLog(getFormatter() != null ? getFormatter().formatMessage(record) : record.getMessage()));
+                String formatted = getFormatter() != null ? getFormatter().formatMessage(record) : record.getMessage();
+                if (me.lovelace.loveWebAdmin.utils.CommandRedactor.isHiddenServerLogLine(formatted)) {
+                    return;
+                }
+                pendingMessages.add(me.lovelace.loveWebAdmin.utils.CommandRedactor.redactLog(formatted));
                 pendingCount.incrementAndGet();
             }
 

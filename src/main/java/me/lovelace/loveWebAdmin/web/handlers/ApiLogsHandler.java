@@ -86,8 +86,11 @@ public class ApiLogsHandler extends ApiHandlerSupport {
         List<Map<String, Object>> result = new ArrayList<>();
         for (LogEntry entry : entries) {
             String action = entry.action();
-            if (action != null && (action.startsWith("Открыл раздел:") || action.startsWith("Открыл раздел "))) {
-                continue; // Исключаем просмотры разделов из вывода веб-аудита
+            if (action != null && (action.startsWith("Открыл раздел:") || action.startsWith("Открыл раздел ") || action.startsWith("Выполнил команду в игре:"))) {
+                continue; // Исключаем просмотры разделов и игровые команды из вывода веб-аудита
+            }
+            if (me.lovelace.loveWebAdmin.utils.CommandRedactor.isHiddenServerLogLine(action)) {
+                continue;
             }
             if (action != null && action.contains("(IP: ")) {
                 action = action.replaceAll("\\s*\\(IP:\\s*[^)]+\\)", "");
