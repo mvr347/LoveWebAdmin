@@ -94,8 +94,10 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
           ${canManage ? `<form id="cf-add" class="cf-add-form"><input type="text" name="word" maxlength="100" placeholder="Новое слово или шаблон" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required><button class="primary" type="submit">Добавить</button></form>` : ""}
           <div class="cf-search-group">
             <input type="search" id="cf-filter" maxlength="64" placeholder="Поиск по списку" aria-label="Поиск по списку" value="${esc(query)}" autocorrect="off" autocapitalize="none" spellcheck="false">
+            <button type="button" class="secondary" id="cf-refresh">Обновить</button>
           </div>
         </div>
+        <div id="cf-list-status" class="muted" style="color:var(--text-muted);font-size:12.5px;margin-bottom:10px;">Загрузка…</div>
         <div class="table-wrap"><table><thead><tr><th>Слово</th><th>Источник</th><th>Добавил</th><th style="width:1%;white-space:nowrap;"></th></tr></thead><tbody id="cf-rows"></tbody></table></div>
         <div id="cf-pages" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
           <button type="button" class="secondary btn-sm" id="cf-prev" disabled>Назад</button>
@@ -125,6 +127,7 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
           )
           .join("")
       : `<tr><td colspan="4" class="muted" style="color:var(--text-muted);">${needle ? "По запросу ничего не найдено" : "В этом списке пока нет слов"}</td></tr>`;
+    content.querySelector("#cf-list-status").textContent = `Всего: ${matches.length}`;
     content.querySelector("#cf-page").textContent = `Страница ${page + 1} из ${pages}`;
     content.querySelector("#cf-prev").disabled = page === 0;
     content.querySelector("#cf-next").disabled = page + 1 >= pages;
@@ -142,6 +145,7 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
     );
   };
   content.querySelector("#cf-filter").addEventListener("input", () => {page = 0;draw();});
+  content.querySelector("#cf-refresh").addEventListener("click", () => wordsTab(content, canManage, kind, content.querySelector("#cf-filter").value));
   content.querySelector("#cf-prev").addEventListener("click", () => {page--;draw();});
   content.querySelector("#cf-next").addEventListener("click", () => {page++;draw();});
   content.querySelectorAll("#cf-kinds [data-kind]").forEach(b => b.addEventListener("click", () => wordsTab(content, canManage, b.dataset.kind)));

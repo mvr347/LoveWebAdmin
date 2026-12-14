@@ -24,16 +24,7 @@ import {
 import { openAdminSettingsModal } from "./settings.js";
 import { renderPunishmentsView, updateReportsBadge } from "./moderation.js";
 import { renderDashboardView } from "./dashboard.js";
-import { renderJournalView } from "./journal.js";
-import { renderAnticheatView } from "./vesuvio.js";
-import { renderServerView } from "./server.js";
-import { renderAuthView } from "./loveauth.js";
-import { renderChatFilterView } from "./chatfilter.js";
-import { renderStaffView } from "./staff.js";
-import { renderRestrictions } from "./restrictions.js";
-import { renderSettingsHome } from "./settings-home.js";
-import { renderContentEditor } from "./content-editor.js";
-import { renderDatabaseView } from "./database.js";
+// Secondary routes are lazy-loaded in navigateTo() to reduce initial boot payload.
 // ---------- Main Application Layout (Sidebar + Viewport) ----------
 
 export function renderAppLayout() {
@@ -349,23 +340,22 @@ function getVisibleLogsSubitems() {
 }
 
 function getVisibleSettingsSubitems() {
-  const icon = (state.SECTIONS || []).find((s) => s.id === "settings")?.icon || "";
   const items = [
-    { id: "settings:server", tab: "server", label: "Сайт и сессии", perm: "MANAGE_PANEL_SETTINGS" },
-    { id: "settings:panel-security", tab: "panel-security", label: "Правила входа", perm: "MANAGE_SECURITY_SETTINGS" },
-    { id: "settings:blacklist", tab: "blacklist", label: "Команды веб-консоли", perm: "MANAGE_SECURITY_SETTINGS" },
-    { id: "settings:discord", tab: "discord", label: "Бот и обращения", perm: "MANAGE_INTEGRATIONS" },
-    { id: "settings:preview", tab: "preview", label: "Preview и тесты", perm: "MANAGE_PREVIEW" },
-    { id: "settings:maintenance", tab: "maintenance", label: "Обслуживание панели", perm: "MANAGE_MAINTENANCE" },
-    { id: "settings:danger", tab: "danger", label: "Служебные действия", ownerOnly: true },
+    { id: "settings:server", tab: "server", label: "Сайт и сессии", perm: "MANAGE_PANEL_SETTINGS", icon: renderSvgIcon("server", "violet", 16) },
+    { id: "settings:panel-security", tab: "panel-security", label: "Правила входа", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("shield", "green", 16) },
+    { id: "settings:blacklist", tab: "blacklist", label: "Команды веб-консоли", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("ban", "red", 16) },
+    { id: "settings:discord", tab: "discord", label: "Бот и обращения", perm: "MANAGE_INTEGRATIONS", icon: renderSvgIcon("bell", "violet", 16) },
+    { id: "settings:preview", tab: "preview", label: "Preview и тесты", perm: "MANAGE_PREVIEW", icon: renderSvgIcon("zap", "violet", 16) },
+    { id: "settings:maintenance", tab: "maintenance", label: "Обслуживание панели", perm: "MANAGE_MAINTENANCE", icon: renderSvgIcon("wrench", "gray", 16) },
+    { id: "settings:danger", tab: "danger", label: "Служебные действия", ownerOnly: true, icon: renderSvgIcon("alert", "red", 16) },
   ];
-  return items
-    .filter((item) => {
-      if (item.ownerOnly) return Boolean(state.me?.isOwner);
-      return state.me?.isOwner || hasPerm(item.perm);
-    })
-    .map((item) => ({ ...item, icon }));
+  return items.filter((item) => {
+    if (item.ownerOnly) return Boolean(state.me?.isOwner);
+    return state.me?.isOwner || hasPerm(item.perm);
+  });
 }
+
+const SIDEBAR_BACK_ARROW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>`;
 
 export function renderSidebarNav() {
   const nav = document.getElementById("sidebar-nav");
@@ -375,7 +365,7 @@ export function renderSidebarNav() {
     const items = getVisibleSettingsSubitems();
     const activeTab = state.activeSettingsTab || items[0]?.tab || "server";
     nav.innerHTML = `
-      <button type="button" class="sidebar-back-btn" data-nav-back>← Назад</button>
+      <button type="button" class="sidebar-back-btn" data-nav-back>${SIDEBAR_BACK_ARROW}<span>Назад</span></button>
       <div class="sidebar-category-title">Настройки панели</div>
       ${items
         .map((s) => {
@@ -392,7 +382,7 @@ export function renderSidebarNav() {
   if (cat === "logs") {
     const items = getVisibleLogsSubitems();
     nav.innerHTML = `
-      <button type="button" class="sidebar-back-btn" data-nav-back>← Назад</button>
+      <button type="button" class="sidebar-back-btn" data-nav-back>${SIDEBAR_BACK_ARROW}<span>Назад</span></button>
       <div class="sidebar-category-title">Журналы и история</div>
       ${items
         .map((s) => {
@@ -520,19 +510,20 @@ export async function navigateTo(sectionId, recordHistory = true) {
   }
   const area = document.getElementById("content-area");
   if (!area) return;
-  area.classList.remove("page-enter");
-  void area.offsetWidth;
-  area.classList.add("page-enter");
   switch (sectionId) {
     case "dashboard":
       await renderDashboardView();
       break;
-    case "journal":
+    case "journal": {
+      const { renderJournalView } = await import("./journal.js");
       await renderJournalView("server");
       break;
-    case "admin-logs":
+    }
+    case "admin-logs": {
+      const { renderJournalView } = await import("./journal.js");
       await renderJournalView("admin");
       break;
+    }
     case "punishments":
       await renderSeparatedCases(area,"report");
       break;
@@ -551,38 +542,62 @@ export async function navigateTo(sectionId, recordHistory = true) {
     case "penalty-history":
       await renderPunishments(area,true);
       break;
-    case "anticheat":
+    case "anticheat": {
+      const { renderAnticheatView } = await import("./vesuvio.js");
       await renderAnticheatView();
       break;
-    case "chat-filter":
+    }
+    case "chat-filter": {
+      const { renderChatFilterView } = await import("./chatfilter.js");
       await renderChatFilterView();
       break;
-    case "server":
+    }
+    case "server": {
+      const { renderServerView } = await import("./server.js");
       await renderServerView();
       break;
-    case "web-journal":
-      await renderJournalView("web");break;
-    case "game-auth":
-      await renderAuthView("game");break;
-    case "auth":
+    }
+    case "web-journal": {
+      const { renderJournalView } = await import("./journal.js");
+      await renderJournalView("web");
+      break;
+    }
+    case "game-auth": {
+      const { renderAuthView } = await import("./loveauth.js");
+      await renderAuthView("game");
+      break;
+    }
+    case "auth": {
+      const { renderAuthView } = await import("./loveauth.js");
       await renderAuthView();
       break;
+    }
     case "staff":
-    case "admins":
+    case "admins": {
+      const { renderStaffView } = await import("./staff.js");
       await renderStaffView();
       break;
-    case "restrictions":
+    }
+    case "restrictions": {
+      const { renderRestrictions } = await import("./restrictions.js");
       await renderPunishments(area);
       break;
-    case "settings":
+    }
+    case "settings": {
+      const { renderSettingsHome } = await import("./settings-home.js");
       renderSettingsHome(state.activeSettingsTab);
       break;
-    case "content":
+    }
+    case "content": {
+      const { renderContentEditor } = await import("./content-editor.js");
       await renderContentEditor();
       break;
-    case "database":
+    }
+    case "database": {
+      const { renderDatabaseView } = await import("./database.js");
       await renderDatabaseView();
       break;
+    }
     default:
       await renderDashboardView();
       break;

@@ -454,9 +454,10 @@ code, pre, .font-mono {
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 9px 12px;
-    margin-bottom: 4px;
-    background: var(--card-bg);
+    min-height: 40px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    background: transparent;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     color: var(--text-heading);
@@ -464,12 +465,22 @@ code, pre, .font-mono {
     font-weight: 600;
     cursor: pointer;
     text-align: left;
-    transition: background var(--transition-fast), border-color var(--transition-fast);
+    transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.sidebar-back-btn svg {
+    flex-shrink: 0;
+    color: var(--accent-light);
+    transition: transform var(--transition-fast);
 }
 
 .sidebar-back-btn:hover {
     background: var(--card-bg-hover);
     border-color: var(--border-light);
+}
+
+.sidebar-back-btn:hover svg {
+    transform: translateX(-2px);
 }
 
 .sidebar-category-title {
@@ -796,20 +807,9 @@ code, pre, .font-mono {
     position: relative;
 }
 
-/* Smooth page transition */
+/* Workspace stays stable without tab-switch animations */
 .page-enter {
-    animation: pageFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes pageFadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    animation: none;
 }
 
 /* Header within Viewport */
