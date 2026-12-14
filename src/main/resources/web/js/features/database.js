@@ -369,7 +369,10 @@ export async function renderDatabaseView() {
   document
     .getElementById("inspect-player-name")
     ?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") doInspectPlayer();
+      if (e.key === "Enter") {
+        if (e.isComposing || e.keyCode === 229) return;
+        doInspectPlayer();
+      }
     });
   document
     .getElementById("db-refresh-btn")

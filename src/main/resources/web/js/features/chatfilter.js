@@ -59,7 +59,7 @@ export async function renderChatFilterView() {
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", String(active));
     });
-    content.innerHTML = "";
+    content.replaceChildren();
     try {
       await tabs[name](content, canManage);
     } catch (error) {
@@ -285,8 +285,8 @@ async function statsTab(content, canManage, days = 30) {
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;"><label for="cf-days" style="margin:0;white-space:nowrap;">За период</label><select id="cf-days" style="width:auto;min-width:110px;">${[7, 14, 30, 90].map((d) => `<option value="${d}" ${d === days ? "selected" : ""}>${d} дн.</option>`).join("")}</select></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px;">${TYPES.map(([key, label]) => `<div class="stat-card"><div class="stat-label">${esc(label)}</div><div class="stat-value">${Number(data.totals[key] || 0)}</div><div class="stat-sub">за ${Number(data.days)} дн.</div></div>`).join("")}</div>
     <div class="table-wrap"><table><thead><tr><th>День</th>${TYPES.map(([, label]) => `<th>${esc(label)}</th>`).join("")}<th>Всего</th><th style="width:140px;"></th></tr></thead><tbody>
-      ${[...data.perDay]
-        .reverse()
+      ${data.perDay
+        .toReversed()
         .map(
           (d) => `<tr><td>${esc(d.day)}</td>${TYPES.map(([key]) => `<td>${Number(d[key])}</td>`).join("")}<td>${Number(d.total)}</td><td><div style="height:8px;border-radius:4px;background:var(--accent,#8b5cf6);width:${Math.round((100 * d.total) / peak)}%"></div></td></tr>`,
         )
