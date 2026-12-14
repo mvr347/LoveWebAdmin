@@ -70,7 +70,10 @@ export function renderAppLayout() {
                             </span>
                         </button>
                         <button type="button" class="sidebar-collapse-btn" id="sidebar-toggle-btn" aria-label="Свернуть или развернуть меню" data-tooltip="Свернуть / развернуть меню">
-                            ${state.sidebarCollapsed ? "▶" : "◀"}
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                                <path d="M21.25 6.72v10.56a2.97 2.97 0 0 1-2.97 2.97H5.72a2.97 2.97 0 0 1-2.97-2.97V6.72a2.97 2.97 0 0 1 2.97-2.97h12.56a2.97 2.97 0 0 1 2.97 2.97"></path>
+                                <path d="M8.5 4.2v15.6"></path>
+                            </svg>
                         </button>
                     </div>
                 </aside>
@@ -196,6 +199,17 @@ export function renderAppLayout() {
 
   // Sidebar navigation clicks (supports drill-down categories and Back button)
   document.getElementById("sidebar-nav")?.addEventListener("click", (e) => {
+    const accordionBtn = e.target.closest("[data-kumo-accordion]");
+    if (accordionBtn) {
+      const box = accordionBtn.closest(".kumo-collapsible");
+      if (box) {
+        const nextOpen = box.getAttribute("data-open") !== "true";
+        box.setAttribute("data-open", String(nextOpen));
+        state.collapsedSidebarGroups = state.collapsedSidebarGroups || {};
+        state.collapsedSidebarGroups[accordionBtn.dataset.kumoAccordion] = !nextOpen;
+      }
+      return;
+    }
     const pinBtn = e.target.closest("[data-pin-section]");
     if (pinBtn) {
       e.stopPropagation();
@@ -241,8 +255,32 @@ export function renderAppLayout() {
       const btn = document.getElementById("sidebar-toggle-btn");
       if (sidebar)
         sidebar.classList.toggle("collapsed", state.sidebarCollapsed);
-      if (btn) btn.textContent = state.sidebarCollapsed ? "▶" : "◀";
     });
+
+  // Kumo floating tooltip in collapsed sidebar mode (57px)
+  let kumoTip = document.getElementById("kumo-floating-tooltip");
+  if (!kumoTip) {
+    kumoTip = document.createElement("div");
+    kumoTip.id = "kumo-floating-tooltip";
+    document.body.appendChild(kumoTip);
+  }
+  const sidebarEl = document.getElementById("app-sidebar");
+  sidebarEl?.addEventListener("mouseover", (e) => {
+    if (!sidebarEl.classList.contains("collapsed")) return;
+    const target = e.target.closest("[data-tooltip]");
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    kumoTip.textContent = target.dataset.tooltip;
+    kumoTip.style.top = `${Math.round(rect.top + rect.height / 2 - 14)}px`;
+    kumoTip.classList.add("visible");
+  });
+  sidebarEl?.addEventListener("mouseout", (e) => {
+    if (!e.relatedTarget || !sidebarEl.contains(e.relatedTarget)) {
+      kumoTip.classList.remove("visible");
+    } else if (!e.relatedTarget.closest?.("[data-tooltip]")) {
+      kumoTip.classList.remove("visible");
+    }
+  });
 
   // Search trigger
   document
@@ -427,21 +465,51 @@ export function renderSidebarNav() {
       </div>`
     : "";
 
-  const rootHtml = `${recentsHtml}${rootSections
-    .map((s, i) => {
-      const previous = rootSections[i - 1];
-      const isActive = s.id === state.activeNavSection;
-      const keyShortcut = s.num === 10 ? "0" : s.num;
-      const attrs = s.category
-        ? `data-nav-category="${s.category}"`
-        : `data-nav="${s.id}"`;
-      return `${previous?.group !== s.group ? `<div class="nav-section-title">${esc(s.group)}</div>` : ""}
-        <button type="button" class="nav-item ${isActive ? "active" : ""}" ${attrs} ${isActive && !s.category ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
-          <span class="nav-icon">${s.icon}</span>
-          <span class="nav-label">${esc(s.label)}</span>
-          ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
-          ${s.category ? '<span class="nav-chevron">›</span>' : keyShortcut !== undefined ? `<span class="nav-key-badge">${keyShortcut}</span>` : ""}
-        </button>`;
+  const groupedSections = [];
+  for (const s of rootSections) {
+    const gName = s.group || "Панель";
+    let grp = groupedSections.find((g) => g.name === gName);
+    if (!grp) {
+      grp = { name: gName, items: [] };
+      groupedSections.push(grp);
+    }
+    grp.items.push(s);
+  }
+  const collapsedGroups = state.collapsedSidebarGroups || {};
+  const chevronSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" class="kumo-chevron" aria-hidden="true"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"></path></svg>`;
+
+  const rootHtml = `${recentsHtml}${groupedSections
+    .map((grp) => {
+      const isOpen = !collapsedGroups[grp.name];
+      const itemsHtml = grp.items
+        .map((s) => {
+          const isActive = s.id === state.activeNavSection;
+          const keyShortcut = s.num === 10 ? "0" : s.num;
+          const attrs = s.category
+            ? `data-nav-category="${s.category}"`
+            : `data-nav="${s.id}"`;
+          return `<button type="button" class="nav-item ${isActive ? "active" : ""}" ${attrs} ${isActive && !s.category ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
+            <span class="nav-icon">${s.icon}</span>
+            <span class="nav-label">${esc(s.label)}</span>
+            ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
+            ${s.category ? '<span class="nav-chevron">›</span>' : keyShortcut !== undefined ? `<span class="nav-key-badge">${keyShortcut}</span>` : ""}
+          </button>`;
+        })
+        .join("");
+      return `<div class="kumo-collapsible" data-open="${isOpen}">
+        <button type="button" class="kumo-collapsible-trigger" data-kumo-accordion="${esc(grp.name)}">
+          <span>${esc(grp.name)}</span>
+          ${chevronSvg}
+        </button>
+        <div class="kumo-collapsible-content">
+          <div class="kumo-collapsible-inner">
+            <div class="kumo-collapsible-list">
+              <span class="kumo-guide-line" aria-hidden="true"></span>
+              ${itemsHtml}
+            </div>
+          </div>
+        </div>
+      </div>`;
     })
     .join("")}`;
 

@@ -4,73 +4,73 @@
    ========================================================================== */
 
 :root {
-    /* Backgrounds */
-    --bg-base: #100b0e;
-    --bg-surface: #181014;
-    --bg-sidebar: #181014;
-    --bg-sidebar-active: #30191f;
-    --card-bg: #21151b;
-    --card-bg-hover: #2a1921;
-    --card-bg-elevated: #2c1b22;
-    --card-bg-subtle: rgba(33, 21, 27, 0.75);
-    --card-inner-bg: #21151b;
-    --input-bg: rgba(23, 15, 20, 0.85);
+    /* Backgrounds (VoidCore Ruby-Charcoal Palette) */
+    --bg-base: #0c0809;
+    --bg-surface: #130b0d;
+    --bg-sidebar: #130b0d;
+    --bg-sidebar-active: #221418;
+    --card-bg: #130b0d;
+    --card-bg-hover: #221418;
+    --card-bg-elevated: #191012;
+    --card-bg-subtle: rgba(19, 11, 13, 0.8);
+    --card-inner-bg: #191012;
+    --input-bg: #0c0809;
 
     /* Borders */
-    --border: #3a222d;
-    --border-light: #55303d;
-    --border-focus: #ef4d5d;
-    --border-subtle: rgba(239, 77, 93, 0.16);
+    --border: rgba(244, 63, 94, 0.14);
+    --border-light: rgba(244, 63, 94, 0.28);
+    --border-focus: #f43f5e;
+    --border-subtle: rgba(244, 63, 94, 0.14);
 
-    /* Violet Accent System */
-    --accent: #ef4d5d;
-    --accent-hover: #dc3b4d;
-    --accent-active: #c82f42;
-    --accent-light: #ff8390;
-    --accent-glow: rgba(239, 77, 93, 0.14);
-    --accent-muted: rgba(239, 77, 93, 0.08);
+    /* Crimson / Rose Accent System */
+    --accent: #e11d48;
+    --accent-hover: #f43f5e;
+    --accent-active: #be123c;
+    --accent-light: #fda4af;
+    --accent-glow: rgba(225, 29, 72, 0.18);
+    --accent-muted: #221418;
 
     /* Text */
-    --text: #eadfe4;
-    --text-secondary: #c7b4be;
-    --text-muted: #a78d9b;
-    --text-dim: #795e6c;
-    --text-heading: #fff3f7;
-    --text-main: #fff3f7;
+    --text: #f5eef0;
+    --text-secondary: #d4c2c7;
+    --text-muted: #a38d91;
+    --text-dim: #6e585e;
+    --text-heading: #ffffff;
+    --text-main: #f5eef0;
 
     /* Semantic States */
-    --green: #22C55E;
-    --green-bg: rgba(34, 197, 94, 0.12);
-    --green-border: rgba(34, 197, 94, 0.35);
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.12);
+    --green-border: rgba(52, 211, 153, 0.35);
 
-    --yellow: #F59E0B;
-    --yellow-bg: rgba(245, 158, 11, 0.12);
-    --yellow-border: rgba(245, 158, 11, 0.35);
+    --yellow: #fbbf24;
+    --yellow-bg: rgba(251, 191, 36, 0.12);
+    --yellow-border: rgba(251, 191, 36, 0.35);
 
-    --red: #EF4444;
-    --red-bg: rgba(239, 68, 68, 0.12);
-    --red-border: rgba(239, 68, 68, 0.35);
+    --red: #f43f5e;
+    --red-bg: rgba(225, 29, 72, 0.12);
+    --red-border: rgba(244, 63, 94, 0.28);
 
-    --cyan: #38BDF8;
+    --cyan: #38bdf8;
     --cyan-bg: rgba(56, 189, 248, 0.12);
     --cyan-border: rgba(56, 189, 248, 0.35);
 
-    --blue: #60A5FA;
+    --blue: #60a5fa;
     --blue-bg: rgba(96, 165, 250, 0.12);
     --blue-border: rgba(96, 165, 250, 0.35);
 
-    /* Radii — STRICTLY SQUARE (0px) */
-    --radius-sm: 0px;
-    --radius-md: 0px;
-    --radius-lg: 0px;
-    --radius-full: 0px;
+    /* Radii — VoidCore / Cloudflare Kumo */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 14px;
+    --radius-full: 9999px;
 
     --sidebar-width: 260px;
-    --sidebar-collapsed-width: 72px;
-    --topbar-height: 64px;
+    --sidebar-collapsed-width: 57px;
+    --topbar-height: 58px;
 
-    --transition-fast: 0.15s ease;
-    --transition-normal: 0.20s cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-fast: 180ms ease;
+    --transition-normal: 250ms cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 body.theme-light, html.theme-light {
@@ -425,45 +425,165 @@ code, pre, .font-mono {
 .nav-item {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
-    padding: 10px 12px;
+    min-height: 34px;
+    padding: 6px 10px;
     background: transparent;
-    color: var(--text-muted);
+    color: var(--text);
     font-family: inherit;
-    font-weight: 600;
+    font-weight: 500;
     font-size: 13px;
     text-align: left;
     text-decoration: none;
+    border-radius: 8px;
     cursor: pointer;
-    transition: all var(--transition-fast);
+    transition: background-color 180ms ease, color 180ms ease;
     position: relative;
-    border: 1px solid transparent;
+    border: 0;
     user-select: none;
 }
 
 .nav-item:focus-visible,
 .sidebar-user-block:focus-visible,
 .sidebar-collapse-btn:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-hover);
     outline-offset: -2px;
 }
 
 .nav-item:hover {
     background: var(--card-bg-hover);
-    color: var(--text-heading);
-    border-color: var(--border-subtle);
+    color: #ffffff;
 }
 
 .nav-item.active {
     background: var(--bg-sidebar-active);
-    color: var(--accent);
-    border-color: var(--border-light);
-    box-shadow: inset 3px 0 0 var(--accent);
+    color: #ffffff;
 }
 
 .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 2.5px;
+    border-radius: 9999px;
+    background-color: var(--accent-hover);
+}
+
+/* Kumo Collapsible Accordions & Guide Line */
+.kumo-collapsible-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-heading);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 180ms ease;
+}
+
+.kumo-collapsible-trigger:hover {
+    background: var(--card-bg-hover);
+}
+
+.kumo-chevron {
+    margin-left: auto;
+    flex-shrink: 0;
+    opacity: 0.55;
+    transition: transform 220ms var(--transition-normal), opacity 200ms ease;
+}
+
+.kumo-collapsible[data-open="true"] > .kumo-collapsible-trigger .kumo-chevron {
+    transform: rotate(90deg);
+    opacity: 1;
+}
+
+.kumo-collapsible-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 250ms var(--transition-normal);
+}
+
+.kumo-collapsible[data-open="true"] > .kumo-collapsible-content {
+    grid-template-rows: 1fr;
+}
+
+.kumo-collapsible-inner {
+    overflow: hidden;
+}
+
+.kumo-collapsible-list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 16px;
+    padding-top: 2px;
+}
+
+.kumo-guide-line {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 10px;
+    width: 1px;
+    background: var(--border);
+    pointer-events: none;
+}
+
+.app-sidebar.collapsed .kumo-collapsible-trigger,
+.app-sidebar.collapsed .kumo-guide-line {
     display: none;
+}
+
+.app-sidebar.collapsed .kumo-collapsible-list {
+    padding-left: 0;
+}
+
+.app-sidebar.collapsed .nav-item {
+    justify-content: center;
+    padding: 8px 0;
+}
+
+.app-sidebar.collapsed .nav-label,
+.app-sidebar.collapsed .nav-key-badge,
+.app-sidebar.collapsed .nav-counter-badge,
+.app-sidebar.collapsed .sidebar-hide-collapsed {
+    display: none;
+}
+
+/* Kumo Floating Tooltip (Collapsed Mode) */
+#kumo-floating-tooltip {
+    position: fixed;
+    left: 66px;
+    z-index: 1200;
+    background: #1f1115;
+    color: #fff;
+    border: 1px solid rgba(244, 63, 94, 0.28);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-6px);
+    transition: opacity 150ms ease, transform 150ms var(--transition-normal);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
+
+#kumo-floating-tooltip.visible {
+    opacity: 1;
+    transform: translateX(0);
 }
 
 .nav-icon {
