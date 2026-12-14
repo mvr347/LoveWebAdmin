@@ -48,32 +48,33 @@ export function renderAppLayout() {
                 <!-- Left Sidebar -->
                 <aside class="app-sidebar ${state.sidebarCollapsed ? "collapsed" : ""}" id="app-sidebar">
                     <div class="sidebar-brand">
-                        <div class="sidebar-logo-cube">
-                            <img src="${location.pathname.startsWith('/preview/')?'/preview':''}/webadmin.svg" width="28" height="28" alt="">
-                        </div>
-                        <div class="sidebar-brand-info">
-                            <span class="sidebar-brand-name">MINECRAFT</span>
-                            <span class="sidebar-brand-sub">WebAdmin</span>
+                        <button type="button" class="kumo-brand-btn" id="sidebar-brand-home" aria-label="Главное меню" data-tooltip="WebAdmin — Главное меню">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <polygon points="12 2 20 8.5 17 21 7 21 4 8.5 12 2" fill="rgba(255,255,255,0.16)"></polygon>
+                                <polyline points="12 2 12 21"></polyline>
+                                <polyline points="4 8.5 20 8.5"></polyline>
+                            </svg>
+                        </button>
+                        <div class="sidebar-brand-info sidebar-hide-collapsed">
+                            <span class="sidebar-brand-name">WebAdmin</span>
+                            <span class="sidebar-brand-sub">${esc(roleName)}</span>
                         </div>
                     </div>
 
-                    <!-- Drill-down Navigation Menu -->
+                    <!-- Kumo Two-Level Sliding Navigation -->
                     <nav class="sidebar-nav" id="sidebar-nav"></nav>
 
-                    <!-- Sidebar Footer -->
+                    <!-- Sticky Sidebar Footer (Kumo) -->
                     <div class="sidebar-footer">
-                        <button type="button" class="sidebar-user-block" id="sidebar-user-btn" data-tooltip="Настройки администратора и профиль">
-                            <span class="sidebar-user-avatar">${esc((state.me.username || "A").substring(0, 2).toUpperCase())}</span>
-                            <span class="sidebar-user-meta">
-                                <span class="sidebar-user-name">${esc(state.me.username)}</span>
-                                <span class="sidebar-user-role">${esc(roleName)}</span>
-                            </span>
-                        </button>
-                        <button type="button" class="sidebar-collapse-btn" id="sidebar-toggle-btn" aria-label="Свернуть или развернуть меню" data-tooltip="Свернуть / развернуть меню">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                        <button type="button" class="sidebar-collapse-btn" id="sidebar-toggle-btn" aria-label="Свернуть или развернуть меню" data-tooltip="Свернуть / развернуть панель">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
                                 <path d="M21.25 6.72v10.56a2.97 2.97 0 0 1-2.97 2.97H5.72a2.97 2.97 0 0 1-2.97-2.97V6.72a2.97 2.97 0 0 1 2.97-2.97h12.56a2.97 2.97 0 0 1 2.97 2.97"></path>
                                 <path d="M8.5 4.2v15.6"></path>
                             </svg>
+                        </button>
+                        <button type="button" class="sidebar-user-block sidebar-hide-collapsed" id="sidebar-user-btn" data-tooltip="Настройки администратора и профиль">
+                            <span class="sidebar-user-dot" aria-hidden="true"></span>
+                            <span class="sidebar-user-name">${esc(state.me.username)}</span>
                         </button>
                     </div>
                 </aside>
@@ -197,8 +198,18 @@ export function renderAppLayout() {
     });
   renderSidebarNav();
 
-  // Sidebar navigation clicks (supports drill-down categories and Back button)
+  document.getElementById("sidebar-brand-home")?.addEventListener("click", () => {
+    state.sidebarCategory = null;
+    renderSidebarNav();
+    navigateTo("dashboard");
+  });
+
+  // Sidebar navigation clicks (supports Kumo accordions, sliding categories, search, pin, and Back)
   document.getElementById("sidebar-nav")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-kumo-search]")) {
+      openGlobalSearchModal();
+      return;
+    }
     const accordionBtn = e.target.closest("[data-kumo-accordion]");
     if (accordionBtn) {
       const box = accordionBtn.closest(".kumo-collapsible");
@@ -227,13 +238,7 @@ export function renderAppLayout() {
     if (catItem) {
       const cat = catItem.dataset.navCategory;
       state.sidebarCategory = cat;
-      if (cat === "settings") {
-        const firstTab = getVisibleSettingsSubitems()[0]?.id || "settings:server";
-        renderSidebarNav();
-        navigateTo(firstTab);
-      } else {
-        renderSidebarNav();
-      }
+      renderSidebarNav();
       return;
     }
     const item = e.target.closest(".nav-item");
@@ -388,8 +393,29 @@ function getVisibleSettingsSubitems() {
   });
 }
 
-const SIDEBAR_BACK_ARROW = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>`;
+const SIDEBAR_BACK_ARROW = `<svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z"></path></svg>`;
 const PIN_ICON = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+const KUMO_CHEVRON = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" class="kumo-chevron" aria-hidden="true"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"></path></svg>`;
+const KUMO_RIGHT_ARROW = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" class="kumo-cat-arrow" aria-hidden="true"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"></path></svg>`;
+
+const SECTION_TO_KUMO_CAT = {
+  journal: "journal",
+  "admin-logs": "journal",
+  "web-journal": "journal",
+  "penalty-history": "journal",
+  "game-auth": "server",
+  anticheat: "server",
+  "chat-filter": "server",
+  restrictions: "server",
+  reports: "server",
+  appeals: "server",
+  support: "server",
+  content: "server",
+  database: "server",
+  staff: "site",
+  auth: "site",
+  settings: "site",
+};
 
 function readStorageList(key) {
   try {
@@ -422,33 +448,81 @@ function togglePinnedSection(sectionId) {
   } catch {}
 }
 
+function renderKumoSearchBtn() {
+  return `<button type="button" class="kumo-search-btn" data-kumo-search data-tooltip="Быстрый поиск (Ctrl+K)">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <span class="sidebar-hide-collapsed kumo-search-text">Быстрый поиск...</span>
+    <kbd class="sidebar-hide-collapsed kumo-search-kbd">Ctrl K</kbd>
+  </button>`;
+}
+
+function renderKumoAccordion(id, label, iconHtml, itemsHtml, defaultOpen = true) {
+  const collapsedGroups = state.collapsedSidebarGroups || {};
+  const isOpen = collapsedGroups[id] === undefined ? defaultOpen : !collapsedGroups[id];
+  return `<div class="kumo-collapsible" data-open="${isOpen}">
+    <button type="button" class="kumo-collapsible-trigger" data-kumo-accordion="${esc(id)}" data-tooltip="${esc(label)}">
+      <span class="nav-icon">${iconHtml}</span>
+      <span class="sidebar-hide-collapsed kumo-trigger-label">${esc(label)}</span>
+      ${KUMO_CHEVRON}
+    </button>
+    <div class="kumo-collapsible-content">
+      <div class="kumo-collapsible-inner">
+        <div class="kumo-collapsible-list">
+          <span class="kumo-guide-line" aria-hidden="true"></span>
+          ${itemsHtml}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
 export function renderSidebarNav() {
   const nav = document.getElementById("sidebar-nav");
   if (!nav) return;
   const cat = state.sidebarCategory;
+  const visibleMap = new Map();
+  for (const s of state.SECTIONS || []) {
+    if (isSectionVisible(s)) visibleMap.set(s.id, s);
+  }
   const settingsItems = getVisibleSettingsSubitems();
   const activeTab = state.activeSettingsTab || settingsItems[0]?.tab || "server";
 
-  const rootSections = [];
-  for (const s of state.SECTIONS || []) {
-    if (!isSectionVisible(s)) continue;
-    if (s.id === "settings") {
-      rootSections.push({ ...s, category: "settings" });
-      continue;
-    }
-    rootSections.push(s);
-  }
+  const makeLink = (s, customLabel = null) => {
+    if (!s) return "";
+    const isActive = s.id === state.activeNavSection;
+    const keyShortcut = s.num === 10 ? "0" : s.num;
+    return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(customLabel || s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
+      <span class="nav-label">${esc(customLabel || s.label)}</span>
+      ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
+    </button>`;
+  };
+
+  // Level 0: Root (4 categories from voidcore_minecraft.html + Recents)
+  const dashItems = [visibleMap.get("dashboard"), visibleMap.get("server")].filter(Boolean);
+  const dashAccordion = dashItems.length
+    ? renderKumoAccordion(
+        "dash",
+        "Дашборд",
+        visibleMap.get("dashboard")?.icon || renderSvgIcon("zap", "violet", 16),
+        dashItems.map((s) => makeLink(s, s.id === "server" ? "Управление сервером" : "Дашборд")).join(""),
+        true,
+      )
+    : "";
+
+  const hasJournal = ["journal", "admin-logs", "web-journal", "penalty-history"].some((id) => visibleMap.has(id));
+  const hasServer = ["game-auth", "anticheat", "chat-filter", "restrictions", "reports", "appeals", "support", "content", "database"].some((id) => visibleMap.has(id));
+  const hasSite = ["staff", "auth", "settings"].some((id) => visibleMap.has(id));
 
   const pinnedIds = readStorageList("wa_pinned_sections");
   const recentIds = readStorageList("wa_recent_sections").filter((id) => !pinnedIds.includes(id));
-  const quickIds = [...pinnedIds, ...recentIds].slice(0, 4);
-  const quickSections = quickIds
-    .map((id) => rootSections.find((s) => s.id === id && !s.category))
+  const quickSections = [...pinnedIds, ...recentIds]
+    .slice(0, 4)
+    .map((id) => visibleMap.get(id))
     .filter(Boolean);
 
   const recentsHtml = quickSections.length
-    ? `<div class="sidebar-recents-block">
-        <div class="nav-section-title">Недавние</div>
+    ? `<div class="sidebar-recents-block sidebar-hide-collapsed">
+        <div class="nav-section-title">Недавние разделы</div>
         ${quickSections
           .map((s) => {
             const isPinned = pinnedIds.includes(s.id);
@@ -465,79 +539,69 @@ export function renderSidebarNav() {
       </div>`
     : "";
 
-  const groupedSections = [];
-  for (const s of rootSections) {
-    const gName = s.group || "Панель";
-    let grp = groupedSections.find((g) => g.name === gName);
-    if (!grp) {
-      grp = { name: gName, items: [] };
-      groupedSections.push(grp);
-    }
-    grp.items.push(s);
-  }
-  const collapsedGroups = state.collapsedSidebarGroups || {};
-  const chevronSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" class="kumo-chevron" aria-hidden="true"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"></path></svg>`;
+  const rootHtml = `
+    ${renderKumoSearchBtn()}
+    <div class="sidebar-hide-collapsed nav-section-title">Навигация</div>
+    ${dashAccordion}
+    ${hasJournal ? `<button type="button" class="nav-item" data-nav-category="journal" data-tooltip="Журнал"><span class="nav-icon">${renderSvgIcon("fileText", "violet", 16)}</span><span class="nav-label">Журнал</span>${KUMO_RIGHT_ARROW}</button>` : ""}
+    ${hasServer ? `<button type="button" class="nav-item" data-nav-category="server" data-tooltip="Сервер"><span class="nav-icon">${renderSvgIcon("server", "violet", 16)}</span><span class="nav-label">Сервер</span>${KUMO_RIGHT_ARROW}</button>` : ""}
+    ${hasSite ? `<button type="button" class="nav-item" data-nav-category="site" data-tooltip="Сайт"><span class="nav-icon">${renderSvgIcon("globe", "violet", 16)}</span><span class="nav-label">Сайт</span>${KUMO_RIGHT_ARROW}</button>` : ""}
+    ${recentsHtml}
+  `;
 
-  const rootHtml = `${recentsHtml}${groupedSections
-    .map((grp) => {
-      const isOpen = !collapsedGroups[grp.name];
-      const itemsHtml = grp.items
-        .map((s) => {
-          const isActive = s.id === state.activeNavSection;
-          const keyShortcut = s.num === 10 ? "0" : s.num;
-          const attrs = s.category
-            ? `data-nav-category="${s.category}"`
-            : `data-nav="${s.id}"`;
-          return `<button type="button" class="nav-item ${isActive ? "active" : ""}" ${attrs} ${isActive && !s.category ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
-            <span class="nav-icon">${s.icon}</span>
-            <span class="nav-label">${esc(s.label)}</span>
-            ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
-            ${s.category ? '<span class="nav-chevron">›</span>' : keyShortcut !== undefined ? `<span class="nav-key-badge">${keyShortcut}</span>` : ""}
-          </button>`;
-        })
-        .join("");
-      return `<div class="kumo-collapsible" data-open="${isOpen}">
-        <button type="button" class="kumo-collapsible-trigger" data-kumo-accordion="${esc(grp.name)}">
-          <span>${esc(grp.name)}</span>
-          ${chevronSvg}
-        </button>
-        <div class="kumo-collapsible-content">
-          <div class="kumo-collapsible-inner">
-            <div class="kumo-collapsible-list">
-              <span class="kumo-guide-line" aria-hidden="true"></span>
-              ${itemsHtml}
-            </div>
-          </div>
-        </div>
-      </div>`;
-    })
-    .join("")}`;
-
-  const settingsHtml = `
-    <div class="sidebar-category-head">
-      <button type="button" class="sidebar-back-btn" data-nav-back aria-label="Назад" data-tooltip="Назад">${SIDEBAR_BACK_ARROW}</button>
-      <div class="sidebar-category-title">Настройки панели</div>
-    </div>
-    ${settingsItems
+  // Level 1: Subpanel (journal / server / site)
+  let subHtml = "";
+  if (cat === "journal") {
+    const srvLogs = [visibleMap.get("journal"), visibleMap.get("admin-logs")].filter(Boolean);
+    const siteLogs = [visibleMap.get("web-journal"), visibleMap.get("penalty-history")].filter(Boolean);
+    subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Журнал</div>
+      ${srvLogs.length ? renderKumoAccordion("log-srv", "Журнал сервера", renderSvgIcon("terminal", "violet", 16), srvLogs.map((s) => makeLink(s, s.id === "journal" ? "Игроки" : "Администраторы")).join(""), true) : ""}
+      ${siteLogs.length ? renderKumoAccordion("log-site", "Журнал сайта", renderSvgIcon("fileText", "violet", 16), siteLogs.map((s) => makeLink(s, s.id === "web-journal" ? "Сотрудники" : "Наказания")).join(""), true) : ""}`;
+  } else if (cat === "server") {
+    const secItems = [visibleMap.get("game-auth"), visibleMap.get("anticheat"), visibleMap.get("chat-filter")].filter(Boolean);
+    const modItems = [visibleMap.get("restrictions"), visibleMap.get("penalty-history")].filter(Boolean);
+    const supItems = [visibleMap.get("reports"), visibleMap.get("appeals"), visibleMap.get("support")].filter(Boolean);
+    const extraItems = [visibleMap.get("content"), visibleMap.get("database")].filter(Boolean);
+    subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Сервер</div>
+      ${secItems.length ? renderKumoAccordion("srv-sec", "Безопасность", renderSvgIcon("shield", "green", 16), secItems.map((s) => makeLink(s)).join(""), true) : ""}
+      ${modItems.length ? renderKumoAccordion("srv-mod", "Модерация", renderSvgIcon("ban", "red", 16), modItems.map((s) => makeLink(s)).join(""), true) : ""}
+      ${supItems.length ? renderKumoAccordion("srv-sup", "Поддержка", renderSvgIcon("message", "violet", 16), supItems.map((s) => makeLink(s)).join(""), true) : ""}
+      ${extraItems.length ? renderKumoAccordion("srv-extra", "Контент и данные", renderSvgIcon("wrench", "gray", 16), extraItems.map((s) => makeLink(s)).join(""), false) : ""}`;
+  } else if (cat === "site" || cat === "settings") {
+    const teamItems = [visibleMap.get("staff"), visibleMap.get("auth")].filter(Boolean);
+    const settingsLinks = settingsItems
       .map((s) => {
         const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
         return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
-          <span class="nav-icon">${s.icon}</span>
           <span class="nav-label">${esc(s.label)}</span>
         </button>`;
       })
-      .join("")}`;
+      .join("");
+    subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Сайт</div>
+      ${teamItems.length ? renderKumoAccordion("site-team", "Портал и команда", renderSvgIcon("users", "violet", 16), teamItems.map((s) => makeLink(s)).join(""), true) : ""}
+      ${settingsItems.length ? renderKumoAccordion("site-settings", "Настройки панели", renderSvgIcon("gear", "violet", 16), settingsLinks, true) : ""}`;
+  }
+
+  const subpanelFullHtml = `
+    ${renderKumoSearchBtn()}
+    <button type="button" class="kumo-back-main-btn" data-nav-back data-tooltip="Назад в главное меню">
+      ${SIDEBAR_BACK_ARROW}
+      <span class="sidebar-hide-collapsed">Назад в главное меню</span>
+    </button>
+    <div class="kumo-sub-divider"></div>
+    ${subHtml}
+  `;
 
   let track = nav.querySelector(".sidebar-views-track");
   if (!track) {
-    nav.innerHTML = `<div class="sidebar-views-track"><div class="sidebar-view" data-sidebar-view="root"></div><div class="sidebar-view" data-sidebar-view="settings"></div></div>`;
+    nav.innerHTML = `<div class="sidebar-views-track"><div class="sidebar-view" data-sidebar-view="root"></div><div class="sidebar-view" data-sidebar-view="subpanel"></div></div>`;
     track = nav.querySelector(".sidebar-views-track");
   }
   const rootPane = track.querySelector('[data-sidebar-view="root"]');
-  const settingsPane = track.querySelector('[data-sidebar-view="settings"]');
+  const subPane = track.querySelector('[data-sidebar-view="subpanel"]');
   if (rootPane) rootPane.innerHTML = rootHtml;
-  if (settingsPane) settingsPane.innerHTML = settingsHtml;
-  track.classList.toggle("in-settings", cat === "settings");
+  if (subPane) subPane.innerHTML = subpanelFullHtml;
+  track.classList.toggle("in-settings", Boolean(cat));
 }
 
 export async function navigateTo(sectionId, recordHistory = true) {
@@ -565,10 +629,10 @@ export async function navigateTo(sectionId, recordHistory = true) {
   state.activeNavSection = sectionId;
   recordRecentSection(sectionId);
   if (sectionId === "settings") {
-    state.sidebarCategory = "settings";
+    state.sidebarCategory = "site";
     state.activeSettingsTab = settingsTab || state.activeSettingsTab || getVisibleSettingsSubitems()[0]?.tab || "server";
   } else {
-    state.sidebarCategory = null;
+    state.sidebarCategory = SECTION_TO_KUMO_CAT[sectionId] || null;
   }
   renderSidebarNav();
 
