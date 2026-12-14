@@ -15,8 +15,8 @@ export async function renderDatabaseView() {
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>БАЗА ДАННЫХ И АНАЛИТИКА СЕРВЕРА</h2>
-                    <p>Комплексная статистика игроков, сравнительный анализ за периоды, динамика прироста и лидерборды</p>
+                    <h2>База данных и аналитика</h2>
+                    <p>Статистика игроков, активность и лидерборды</p>
                 </div>
             </div>
 

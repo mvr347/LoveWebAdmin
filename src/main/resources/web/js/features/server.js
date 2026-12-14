@@ -87,7 +87,6 @@ export async function renderServerPlayersTab(container) {
             <section class="reference-panel server-players-panel">
                 <div class="reference-panel-head">
                     <h3>Игроки сервера</h3>
-                    <span class="muted" style="font-size:12px;">Откройте досье или выполните быструю блокировку</span>
                 </div>
                 <div class="reference-search server-players-toolbar">
                     <input type="search" id="srv-player-search" placeholder="Поиск игрока по нику..." aria-label="Поиск игрока по нику">

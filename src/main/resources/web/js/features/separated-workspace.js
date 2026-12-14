@@ -45,7 +45,7 @@ export async function renderSeparatedCases(area, kind = "report") {
     selected: null,
     offset: 0,
   });
-  area.innerHTML = `<section class="reference-cases"><div class="view-header"><div class="view-title-block"><h2>${definition.title.toUpperCase()}</h2><p>${definition.intro}</p></div><div class="view-actions">${kind === "report" && hasPerm("MANAGE_BANS") ? '<button type="button" class="primary" data-new-ban>Выдать бан</button>' : '<button type="button" class="secondary" data-refresh-cases>Обновить список</button>'}</div></div><div class="reference-case-layout"><section class="reference-panel reference-list-panel"><div class="reference-panel-head"><h3>${kind === "report" ? "Жалобы игроков" : definition.title}</h3><div class="filter-tags">${[
+  area.innerHTML = `<section class="reference-cases"><div class="view-header"><div class="view-title-block"><h2>${esc(definition.title)}</h2><p>${esc(definition.intro)}</p></div><div class="view-actions">${kind === "report" && hasPerm("MANAGE_BANS") ? '<button type="button" class="primary" data-new-ban>Выдать бан</button>' : ""}</div></div><div class="reference-case-layout"><section class="reference-panel reference-list-panel"><div class="reference-panel-head"><h3>${kind === "report" ? "Жалобы игроков" : esc(definition.title)}</h3><div class="filter-tags">${[
     ["all", "Все"],
     ["new", "Новые"],
     ["working", "В работе"],
@@ -56,11 +56,12 @@ export async function renderSeparatedCases(area, kind = "report") {
     )
     .join(
       "",
-    )}</div></div><div class="reference-search"><input type="search" aria-label="Поиск обращений" placeholder="Поиск по игроку, причине или заявителю…" maxlength="100" value="${esc(memory.query)}"></div><div class="reference-case-list" aria-live="polite">Загрузка обращений…</div><div class="reference-case-pager"></div></section><aside class="reference-panel reference-case-preview" aria-label="Краткая карточка дела"><p class="muted">Выбери обращение в списке.</p></aside></div><p class="reference-help">Нажатие на строку показывает краткую карточку. «Открыть дело» открывает полную работу с обращением в панели справа.</p></section>`;
+    )}</div></div><div class="reference-search"><input type="search" aria-label="Поиск обращений" placeholder="Поиск по игроку, причине или заявителю…" maxlength="100" value="${esc(memory.query)}"></div><div class="reference-case-list" aria-live="polite">Загрузка обращений…</div><div class="reference-case-pager"></div></section><aside class="reference-panel reference-case-preview" aria-label="Краткая карточка дела" hidden></aside></div></section>`;
   const host = area.firstElementChild,
     generation = state.requestGeneration,
     list = host.querySelector(".reference-case-list"),
-    preview = host.querySelector(".reference-case-preview");
+    preview = host.querySelector(".reference-case-preview"),
+    layout = host.querySelector(".reference-case-layout");
   const alive = () =>
     host.isConnected && generation === state.requestGeneration;
   let sourceSize = 0, sourceHasMore=false;
@@ -68,6 +69,7 @@ export async function renderSeparatedCases(area, kind = "report") {
   let rows = [],
     loading = false,
     selectedGeneration = 0,
+    previewClosed = false,
     workSnapshot = {};
   function workFor(row) {
     return workSnapshot[kind + ":" + row.id] || {};
@@ -88,7 +90,9 @@ export async function renderSeparatedCases(area, kind = "report") {
         row.description ||
         row.reason ||
         row.body ||
-        "Подробности находятся в деле.",
+        row.message ||
+        row.topicLabel ||
+        "Без описания",
       status: row.status,
       created: row.createdAt,
     };
@@ -120,10 +124,12 @@ export async function renderSeparatedCases(area, kind = "report") {
       memory.page * pageSize,
       memory.page * pageSize + pageSize,
     );
-    if (!visible.some((row) => row.id === memory.selected))
+    if (!previewClosed && !visible.some((row) => row.id === memory.selected))
       memory.selected = visible[0]?.id || null;
     host.classList.toggle("reference-cases-empty", !visible.length);
-    host.querySelector(".reference-case-preview").hidden = !visible.length;
+    const showSide = Boolean(visible.length && memory.selected && !previewClosed);
+    preview.hidden = !showSide;
+    layout?.classList.toggle("reference-cases-no-preview", !showSide);
     host.querySelector(".reference-case-pager").hidden = filteredRows.length<=6 && sourceSize<batchSize && !memory.offset;
     list.innerHTML = visible.length
       ? visible
@@ -138,12 +144,11 @@ export async function renderSeparatedCases(area, kind = "report") {
   }
   async function showPreview(id) {
     const request = ++selectedGeneration;
+    previewClosed = !id;
     memory.selected = id;
     drawList();
     const row = rows.find((item) => item.id === id);
     if (!row) {
-      preview.innerHTML =
-        '<div class="reference-empty">Выбери обращение в списке.</div>';
       return;
     }
     preview.innerHTML = '<p class="muted">Загружается карточка…</p>';
@@ -151,7 +156,15 @@ export async function renderSeparatedCases(area, kind = "report") {
       const details = await api("GET", `/api/cases/${kind}/${id}`);
       if (!alive() || request !== selectedGeneration) return;
       const assignee = details.work?.assignee || "";
-      preview.innerHTML = `<div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(row.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(row.name)}</h3><p>${definition.singular} №${id} · ${esc(fmtTime(row.created))}</p></div></div><div class="reference-badges"><span class="badge purple">${definition.singular}</span><span class="badge ${isClosed(row) ? "gray" : assignee ? "purple" : "green"}">${isClosed(row) ? "Закрыто" : assignee ? "В работе" : "Открыто"}</span></div><div class="reference-detail-section"><h4>Суть</h4><p>${esc(row.description)}</p></div><div class="reference-detail-section"><h4>${kind === "report" ? "От кого" : "Автор обращения"}</h4><p>${esc(row.author)}</p></div><div class="reference-detail-section"><h4>Ответственный</h4><p>${esc(assignee || "Пока не назначен")}</p></div><div class="reference-detail-section"><h4>Материалы</h4><p>${details.evidence?.length || 0} доказательств · ${details.notes?.length || 0} заметок</p></div><div class="reference-preview-actions">${!assignee && !isClosed(row) && hasPerm(kind === "appeal" ? "MANAGE_APPEALS" : "MANAGE_REPORTS") ? '<button type="button" class="primary" data-claim>Взять в работу</button>' : ""}<a class="secondary" href="${caseLink(kind, id)}">Открыть дело</a>${kind === "report" && !isClosed(row) && hasPerm("MANAGE_BANS") ? '<button type="button" class="secondary" data-case-ban>Оформить бан</button>' : ""}</div><p class="reference-preview-hint">Полная переписка, доказательства и решение — в окне дела.</p>`;
+      const summaryText = details.summary || details.message || details.description || row.description;
+      preview.innerHTML = `<div class="reference-preview-header"><div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(row.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(row.name)}</h3><p>${definition.singular} №${id} · ${esc(fmtTime(row.created))}</p></div></div><button type="button" class="secondary btn-sm reference-preview-close" data-close-preview aria-label="Свернуть карточку" title="Свернуть">✕</button></div><div class="reference-badges"><span class="badge purple">${definition.singular}</span><span class="badge ${isClosed(row) ? "gray" : assignee ? "purple" : "green"}">${isClosed(row) ? "Закрыто" : assignee ? "В работе" : "Открыто"}</span></div><div class="reference-detail-section"><h4>Суть</h4><p>${esc(summaryText)}</p></div><div class="reference-detail-section"><h4>${kind === "report" ? "От кого" : "Автор обращения"}</h4><p>${esc(row.author)}</p></div><div class="reference-detail-section"><h4>Ответственный</h4><p>${esc(assignee || "Пока не назначен")}</p></div><div class="reference-detail-section"><h4>Материалы</h4><p>${details.evidence?.length || 0} доказательств · ${details.notes?.length || 0} заметок</p></div><div class="reference-preview-actions">${!assignee && !isClosed(row) && hasPerm(kind === "appeal" ? "MANAGE_APPEALS" : "MANAGE_REPORTS") ? '<button type="button" class="primary" data-claim>Взять в работу</button>' : ""}<a class="primary" href="${caseLink(kind, id)}">Открыть дело →</a>${kind === "report" && !isClosed(row) && hasPerm("MANAGE_BANS") ? '<button type="button" class="secondary" data-case-ban>Оформить бан</button>' : ""}</div>`;
+      preview
+        .querySelector("[data-close-preview]")
+        ?.addEventListener("click", () => {
+          previewClosed = true;
+          memory.selected = null;
+          drawList();
+        });
       preview
         .querySelector("[data-claim]")
         ?.addEventListener("click", async (event) => {

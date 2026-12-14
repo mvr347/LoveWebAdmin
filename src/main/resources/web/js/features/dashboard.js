@@ -245,11 +245,11 @@ export async function renderDashboardView() {
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>ДАШБОРД</h2>
-                    <p>Оперативная панель мониторинга сервера и быстрого реагирования (перетаскивайте плитки для настройки порядка)</p>
+                    <h2>Дашборд</h2>
+                    <p>Оперативная сводка сервера и быстрое реагирование</p>
                 </div>
                 <div class="view-actions">
-                    <button type="button" class="secondary" id="dash-customize-btn" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("gear", "gray", 14)} НАСТРОЙКА ПЛИТОК</button>
+                    <button type="button" class="secondary" id="dash-customize-btn" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("gear", "gray", 14)} Настройка плиток</button>
                 </div>
             </div>
 
@@ -697,31 +697,32 @@ export function openDashboardCustomizerModal() {
   openModal(
     `
             <div class="modal-header">
-                <h3>НАСТРОЙКА ПЛИТОК ДАШБОРДА</h3>
+                <h3>Настройка плиток дашборда</h3>
                 <button type="button" class="close-btn" onclick="window.closeCurrentModal()">${renderSvgIcon("close", "gray", 16)}</button>
             </div>
             <div class="modal-body">
-                <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
-                    Включайте или отключайте плитки, которые должны отображаться на вашем рабочем столе.
+                <p style="color:var(--text-muted); font-size:13px; margin:0 0 14px;">
+                    Выберите плитки для отображения. Порядок можно менять перетаскиванием.
                 </p>
-                <div style="display:flex; flex-direction:column; gap:10px;">
+                <div style="display:flex; flex-direction:column; gap:8px;">
                     ${allTileKeys
                       .map((t) => {
                         const checked = currentTiles.includes(t.key)
                           ? "checked"
                           : "";
                         return `
-                            <label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:8px 12px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px;">
-                                <input type="checkbox" class="dash-tile-cb" value="${t.key}" ${checked} style="width:18px; height:18px; accent-color:var(--accent);">
+                            <label class="toggle-switch-wrap" style="justify-content:space-between; padding:10px 12px; background:var(--card-inner-bg); border:1px solid var(--border); border-radius:var(--radius-sm);">
                                 <span style="font-size:13px; font-weight:600; color:var(--text-heading);">${esc(t.title)}</span>
+                                <input type="checkbox" class="dash-tile-cb toggle-switch-input" value="${t.key}" ${checked}>
+                                <span class="toggle-switch"></span>
                             </label>`;
                       })
                       .join("")}
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" id="dash-reset-default">СБРОСИТЬ ПО УМОЛЧАНИЮ</button>
-                <button type="button" class="primary" id="dash-save-tiles">СОХРАНИТЬ РАСКЛАДКУ</button>
+                <button type="button" class="secondary" id="dash-reset-default">По умолчанию</button>
+                <button type="button" class="primary" id="dash-save-tiles">Сохранить</button>
             </div>
         `,
     () => {

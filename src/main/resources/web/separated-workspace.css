@@ -4,6 +4,20 @@
   gap: 16px;
   align-items: start;
 }
+.reference-case-layout.reference-cases-no-preview {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reference-preview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.reference-preview-close {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  line-height: 1;
+}
 .reference-panel {
   background: var(--card-bg);
   border: 1px solid var(--border);
@@ -27,10 +41,25 @@
 .reference-panel-head .filter-tags {
   display: flex;
   gap: 5px;
+  flex-shrink: 0;
+}
+.punishment-panel-head {
+  align-items: center;
+  justify-content: space-between;
+}
+.punishment-head-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.punishment-kind-tabs {
+  margin: 0 !important;
 }
 .reference-panel-head .filter-tag-btn {
   padding: 7px 10px;
   font-size: 11px;
+  white-space: nowrap;
 }
 .reference-search {
   padding: 12px 16px;

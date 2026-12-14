@@ -8,9 +8,10 @@ import { api, esc, fmtTime, hasPerm, openModal, renderSvgIcon } from "./ui.js";
 export async function renderJournalView(mode = "server") {
   const area = document.getElementById("content-area");
   const canViewWebLogs = hasPerm("VIEW_WEB_LOGS");
+  const isAdminMode = mode === "admin";
   let primaryMode = mode === "web" && canViewWebLogs ? "web" : "server"; // 'web' or 'server'
   let webSubfilter = "ALL"; // ALL, AUTH, PUNISHMENTS, REPORTS, ROLES
-  let serverSubfilter = "ALL"; // ALL, COMMANDS, GAME, WARNINGS
+  let serverSubfilter = isAdminMode ? "COMMANDS" : "ALL"; // ALL, COMMANDS, GAME, WARNINGS
   let filterStaff = "";
   let filterActionType = "ALL";
   let filterDateFrom = "";
@@ -22,28 +23,41 @@ export async function renderJournalView(mode = "server") {
   let sortKey = "time";
   let sortDir = "desc"; // 'asc' | 'desc'
 
+  const pageTitle =
+    primaryMode === "web"
+      ? "Веб-журнал"
+      : isAdminMode
+        ? "Административные логи"
+        : "Игровой журнал";
+  const pageSubtitle =
+    primaryMode === "web"
+      ? "Аудит действий в веб-панели"
+      : isAdminMode
+        ? "Команды администраторов и модераторов на сервере"
+        : "Серверные события, чат и команды игроков";
+
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>ЖУРНАЛ СОБЫТИЙ</h2>
-                    <p>Аудит действий веб-панели и серверных событий Minecraft</p>
+                    <h2>${pageTitle}</h2>
+                    <p>${pageSubtitle}</p>
                 </div>
             </div>
 
             <!-- Primary Mode Tabs (Web vs Server) -->
-            <div class="segmented-nav-tabs" style="margin-bottom:18px;">
+            <div class="segmented-nav-tabs" style="margin-bottom:18px;${isAdminMode ? "display:none;" : ""}">
                 ${
                   canViewWebLogs
                     ? `
                 <button type="button" class="segmented-nav-tab ${primaryMode === "web" ? "active" : ""}" data-mode="web">
                     ${renderSvgIcon("globe", "violet", 16)}
-                    <span>Веб журнал</span>
+                    <span>Веб-журнал</span>
                 </button>`
                     : ""
                 }
                 <button type="button" class="segmented-nav-tab ${primaryMode === "server" ? "active" : ""}" data-mode="server">
                     ${renderSvgIcon("server", "gray", 16)}
-                    <span>Серверный журнал</span>
+                    <span>Игровой журнал</span>
                 </button>
             </div>
 
@@ -207,21 +221,21 @@ export async function renderJournalView(mode = "server") {
     if (primaryMode === "web") {
       thead.innerHTML = `
                     <tr>
-                        ${th("time", "ВРЕМЯ", "width:170px;")}
-                        ${th("actor", "АДМИНИСТРАТОР", "width:170px;")}
-                        ${th("type", "КАТЕГОРИЯ", "width:140px;")}
-                        ${th("action", "ДЕЙСТВИЕ", "")}
-                        <th style="width:90px; text-align:right;">ДЕТАЛИ</th>
+                        ${th("time", "Время", "width:170px;")}
+                        ${th("actor", "Сотрудник", "width:170px;")}
+                        ${th("type", "Категория", "width:140px;")}
+                        ${th("action", "Действие", "")}
+                        <th style="width:90px; text-align:right;">Детали</th>
                     </tr>
                 `;
     } else {
       thead.innerHTML = `
                     <tr>
-                        ${th("time", "ВРЕМЯ", "width:170px;")}
-                        ${th("actor", "ИСТОЧНИК", "width:160px;")}
-                        ${th("type", "ТИП", "width:130px;")}
-                        ${th("action", "СООБЩЕНИЕ / КОМАНДА", "")}
-                        <th style="width:90px; text-align:right;">ДЕТАЛИ</th>
+                        ${th("time", "Время", "width:170px;")}
+                        ${th("actor", "Источник", "width:160px;")}
+                        ${th("type", "Тип", "width:130px;")}
+                        ${th("action", "Сообщение / Команда", "")}
+                        <th style="width:90px; text-align:right;">Детали</th>
                     </tr>
                 `;
     }
@@ -261,8 +275,8 @@ export async function renderJournalView(mode = "server") {
       s.includes("парол")
     ) {
       return {
-        type: "АВТОРИЗАЦИЯ",
-        typeClass: "blue",
+        type: "Авторизация",
+        typeClass: "purple",
       };
     }
     if (
@@ -272,13 +286,13 @@ export async function renderJournalView(mode = "server") {
       s.includes("наказан")
     ) {
       return {
-        type: "НАКАЗАНИЕ",
+        type: "Наказание",
         typeClass: "red",
       };
     }
     if (s.includes("жалоб") || s.includes("репорт")) {
       return {
-        type: "ЖАЛОБЫ",
+        type: "Жалобы",
         typeClass: "purple",
       };
     }
@@ -291,19 +305,19 @@ export async function renderJournalView(mode = "server") {
       s.includes("инвайт")
     ) {
       return {
-        type: "ПЕРСОНАЛ",
+        type: "Персонал",
         typeClass: "yellow",
       };
     }
     if (s.includes("тех") || s.includes("maintenance")) {
       return {
-        type: "ТЕХ. РАБОТЫ",
+        type: "Тех. работы",
         typeClass: "yellow",
       };
     }
     return {
-      type: "ДЕЙСТВИЕ",
-      typeClass: "cyan",
+      type: "Действие",
+      typeClass: "gray",
     };
   };
   let loadVersion = 0,
@@ -376,6 +390,12 @@ export async function renderJournalView(mode = "server") {
           // API отдаёт { id, actor, action, timestamp }
           const msg = plainLogText(s.message || s.action || "");
           const msgLow = msg.toLowerCase();
+          if (
+            msgLow.includes("loveauth_limbo") ||
+            /issued server command:\s*\/?(?:[a-z0-9_-]+:)?(?:login|l|log|register|reg|changepassword|changepass|cp|2fa|totp|loveauth|lauth|auth)\b/i.test(msgLow)
+          ) {
+            return;
+          }
           let type = "ИНФО";
           let typeClass = "gray";
           const lvl = String(s.level || "").toUpperCase();
@@ -556,27 +576,31 @@ export async function renderJournalView(mode = "server") {
     if (!item) return;
     openModal(`
                 <div class="modal-header">
-                    <h3>ДЕТАЛИЗАЦИЯ ЗАПИСИ ЖУРНАЛА</h3>
+                    <h3>Запись журнала</h3>
                     <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
                 </div>
                 <div class="modal-body">
-                    <div style="display:grid; grid-template-columns:120px 1fr; gap:10px; font-size:13px; margin-bottom:16px;">
-                        <div style="color:var(--text-dim); font-weight:700;">ВРЕМЯ:</div>
-                        <div class="font-mono">${fmtTime(item.time)}</div>
-                        <div style="color:var(--text-dim); font-weight:700;">АКТОР:</div>
-                        <div><b>${esc(item.actor)}</b></div>
-                        <div style="color:var(--text-dim); font-weight:700;">ТИП СОБЫТИЯ:</div>
-                        <div><span class="badge ${item.typeClass}">${esc(item.type)}</span></div>
-                        <div style="color:var(--text-dim); font-weight:700;">СОДЕРЖАНИЕ:</div>
-                        <div style="color:var(--text-main);">${esc(item.action)}</div>
+                    <div class="server-stat-list">
+                        <div class="server-stat-row">
+                            <dt>Время</dt>
+                            <dd class="font-mono">${fmtTime(item.time)}</dd>
+                        </div>
+                        <div class="server-stat-row">
+                            <dt>Источник</dt>
+                            <dd>${esc(item.actor)}</dd>
+                        </div>
+                        <div class="server-stat-row">
+                            <dt>Категория</dt>
+                            <dd><span class="badge ${item.typeClass}">${esc(item.type)}</span></dd>
+                        </div>
                     </div>
-
-                    <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px;">Сырые данные:</div>
-                    <pre style="background:var(--card-inner-bg); padding:12px; border-radius:6px; font-size:12px; color:var(--accent-light); border:1px solid var(--border); overflow-x:auto;">${esc(JSON.stringify(item.raw, null, 2))}</pre>
+                    <div style="margin-top:14px; padding:12px 14px; background:var(--card-inner-bg); border:1px solid var(--border); border-radius:var(--radius-sm); font-size:13px; color:var(--text-main); line-height:1.5; overflow-wrap:anywhere;">
+                        ${esc(item.action)}
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="primary" onclick="window.viewPlayerProfile('${esc(item.actor)}');">КАРТОЧКА ИГРОКА</button>
-                    <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
+                    <button type="button" class="primary" onclick="window.viewPlayerProfile('${esc(item.actor)}');">Профиль</button>
+                    <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
                 </div>
             `);
   };

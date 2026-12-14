@@ -263,12 +263,11 @@ export async function renderStaffView() {
                     <table>
                         <thead>
                             <tr>
-                                <th>СОТРУДНИК</th>
-                                <th>ТЕКУЩАЯ РОЛЬ</th>
-                                <th>2FA ЗАЩИТА</th>
-                                <th>СРОК РОЛИ</th>
-                                <th>ПОСЛЕДНИЙ ВХОД</th>
-                                <th style="text-align:right;">ДЕЙСТВИЯ</th>
+                                <th>Сотрудник</th>
+                                <th>Текущая роль</th>
+                                <th>Срок роли</th>
+                                <th>Последний вход</th>
+                                <th style="text-align:right;">Действия</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -283,7 +282,6 @@ export async function renderStaffView() {
                                 const roleColor =
                                   roleObj.color ||
                                   "#ef4d5d";
-                                const hasTotp = a.totpEnabled;
                                 const isSelf =
                                   state.me &&
                                   (state.me.username === a.username ||
@@ -318,11 +316,6 @@ export async function renderStaffView() {
                                         <td>
                                             <span class="badge" style="background:${roleColor}22; color:${roleColor}; border:1px solid ${roleColor}44;">
                                                 ${esc(roleObj.name)}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span class="badge ${hasTotp ? "green" : "yellow"}" style="display:inline-flex; align-items:center; gap:4px;">
-                                                ${hasTotp ? renderSvgIcon("check", "green", 11) + " 2FA ВКЛ" : "НЕТ 2FA"}
                                             </span>
                                         </td>
                                         <td>${expiryHtml}</td>

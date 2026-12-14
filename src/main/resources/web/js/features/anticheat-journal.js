@@ -24,12 +24,29 @@ export function mountAnticheatJournal(host) {
     pager = host.querySelector("[data-event-pager]");
   const actionName = (action) =>
     labels[String(action).toUpperCase()] || "Другое действие";
+  const cleanReason = (reason, playerName) => {
+    let text = String(reason || "").trim();
+    text = text.replace(/<\/?[a-zA-Z0-9_#:-]+>/g, "").trim();
+    if (playerName) {
+      const escaped = String(playerName).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      text = text.replace(
+        new RegExp(`^(?:kick|ban|tempban|permaban|mute|tempmute|warn|unban|pardon)\\s+${escaped}\\s+`, "i"),
+        "",
+      );
+    } else {
+      text = text.replace(
+        /^(?:kick|ban|tempban|permaban|mute|tempmute|warn|unban|pardon)\s+\S+\s+/i,
+        "",
+      );
+    }
+    return text.replace(/<\/?[a-zA-Z0-9_#:-]+>/g, "").trim();
+  };
   function draw() {
     const query = input.value.trim().toLowerCase();
     const filtered = entries.filter(
       (row) =>
         (!select.value || row.action === select.value) &&
-        [row.name, row.reason].some((text) =>
+        [row.name, cleanReason(row.reason, row.name)].some((text) =>
           String(text || "")
             .toLowerCase()
             .includes(query),
@@ -38,7 +55,7 @@ export function mountAnticheatJournal(host) {
     page = Math.min(page, Math.max(0, Math.ceil(filtered.length / 25) - 1));
     const rows = filtered.slice(page * 25, page * 25 + 25);
     const next = rows.length
-      ? `<div class="table-wrap"><table><thead><tr><th>Игрок</th><th>Действие</th><th>Причина</th><th>Время</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.name)}</td><td><span class="badge gray">${esc(actionName(row.action))}</span></td><td>${esc(row.reason)}</td><td>${esc(fmtTime(row.timestamp))}</td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="table-wrap"><table><thead><tr><th>Игрок</th><th>Действие</th><th>Причина</th><th>Время</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.name)}</td><td><span class="badge gray">${esc(actionName(row.action))}</span></td><td>${esc(cleanReason(row.reason, row.name))}</td><td>${esc(fmtTime(row.timestamp))}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="reference-empty-state"><h3>${query || select.value ? "Событий по выбранным фильтрам нет" : "Журнал наказаний пуст"}</h3><p>Новые события появляются автоматически.</p></div>`;
     if (next !== markup) {
       markup = next;

@@ -5,18 +5,17 @@ import {
   openRestrictionForm,
   openPendingBanForm,
 } from "./restriction-forms.js";
-const names = { ban: "Баны", mute: "Муты", freeze: "Заморозки" };
-const singular = { ban: "Бан", mute: "Мут", freeze: "Заморозка" };
+const names = { ban: "Баны", mute: "Муты" };
+const singular = { ban: "Бан", mute: "Мут" };
 const stages = {
   active: "Действующие",
   pending: "На оформлении",
   history: "История",
-  archive: "Архив материалов",
 };
 const allowed = (kind) =>
   kind === "ban"
     ? hasPerm("VIEW_BANS") || hasPerm("MANAGE_BANS")
-    : hasPerm(kind === "mute" ? "MANAGE_MUTES" : "FREEZE_PLAYERS");
+    : hasPerm("MANAGE_MUTES");
 export async function renderPunishments(area, historyOnly = false) {
   const kinds = Object.keys(names).filter(allowed);
   if (!kinds.length) {
@@ -42,7 +41,7 @@ export async function renderPunishments(area, historyOnly = false) {
   if (!kinds.includes(memory.kind)) memory.kind = kinds[0];
   if (historyOnly) memory.stage = "history";
   const lifetime = state.requestGeneration;
-  area.innerHTML = `<section class="punishments-workspace reference-penalties"><header class="view-header"><div class="view-title-block"><h2>${historyOnly ? "История наказаний" : "Наказания"}</h2><p>Ограничения игроков, причины и решения сотрудников.</p></div><div class="view-actions"><button type="button" class="primary" data-create-punishment></button></div></header><nav class="workspace-primary-tabs" aria-label="Тип наказания">${kinds.map((kind) => `<button type="button" data-punishment-kind="${kind}">${names[kind]}</button>`).join("")}</nav><div class="reference-case-layout punishment-layout"><section class="reference-panel punishment-list-panel"><div class="reference-panel-head"><h3 data-list-title>Список наказаний</h3><nav class="filter-tags" data-stages aria-label="Раздел наказаний"></nav></div><div class="reference-search punishment-filters"><label>Игрок или причина<input type="search" data-query maxlength="128" value="${esc(memory.query)}" placeholder="Ник или текст причины"></label><label>Сотрудник<input type="search" data-actor maxlength="128" value="${esc(memory.actor)}" placeholder="Кто выдал"></label><label>С даты<input type="date" data-from value="${esc(memory.from)}"></label><label>По дату<input type="date" data-to value="${esc(memory.to)}"></label></div><p data-description class="muted"></p><p data-error role="alert" class="form-error"></p><div data-punishment-results class="punishment-records" aria-live="polite"></div><div class="reference-case-pager punishment-pagination" data-pager hidden><button type="button" class="secondary" data-page="-1">Предыдущая</button><span data-count></span><button type="button" class="secondary" data-page="1">Следующая</button></div></section><aside class="reference-panel reference-case-preview punishment-preview" data-punishment-preview aria-label="Карточка наказания" hidden></aside></div><p class="reference-help">Выберите запись слева. Причина, срок и доступные действия появятся в карточке наказания.</p></section>`;
+  area.innerHTML = `<section class="punishments-workspace reference-penalties"><header class="view-header"><div class="view-title-block"><h2>${historyOnly ? "История наказаний" : "Наказания"}</h2><p>${historyOnly ? "Завершённые баны и муты." : "Выдача и завершение наказаний."}</p></div><div class="view-actions"><button type="button" class="primary" data-create-punishment></button></div></header><div class="reference-case-layout punishment-layout"><section class="reference-panel punishment-list-panel"><div class="reference-panel-head punishment-panel-head"><div class="punishment-head-left"><nav class="workspace-primary-tabs punishment-kind-tabs" aria-label="Тип наказания">${kinds.map((kind) => `<button type="button" data-punishment-kind="${kind}">${names[kind]}</button>`).join("")}</nav><h3 data-list-title>Список наказаний</h3></div><nav class="filter-tags" data-stages aria-label="Раздел наказаний"></nav></div><div class="reference-search punishment-filters" ${historyOnly ? "" : "hidden"}><label>Игрок или причина<input type="search" data-query maxlength="128" value="${esc(memory.query)}" placeholder="Ник или текст причины"></label><label>Сотрудник<input type="search" data-actor maxlength="128" value="${esc(memory.actor)}" placeholder="Кто выдал"></label><label>С даты<input type="date" data-from value="${esc(memory.from)}"></label><label>По дату<input type="date" data-to value="${esc(memory.to)}"></label></div><p data-description class="muted"></p><p data-error role="alert" class="form-error"></p><div data-punishment-results class="punishment-records" aria-live="polite"></div><div class="reference-case-pager punishment-pagination" data-pager hidden><button type="button" class="secondary" data-page="-1">Предыдущая</button><span data-count></span><button type="button" class="secondary" data-page="1">Следующая</button></div></section><aside class="reference-panel reference-case-preview punishment-preview" data-punishment-preview aria-label="Карточка наказания" hidden></aside></div></section>`;
   const host = area.firstElementChild,
     results = host.querySelector("[data-punishment-results]"),
     pager = host.querySelector("[data-pager]"),
@@ -58,16 +57,18 @@ export async function renderPunishments(area, historyOnly = false) {
     lastPreview = null,
     selectedKey = null;
   function options() {
+    if (historyOnly) return ["history"];
     return memory.kind === "ban"
-      ? Object.keys(stages).filter((stage) =>
+      ? ["active", "pending"].filter((stage) =>
           stage === "pending"
             ? hasPerm("MANAGE_BANS") || hasPerm("VIEW_BANS")
             : hasPerm("VIEW_BANS"),
         )
-      : ["active", "history"];
+      : ["active"];
   }
   function header() {
-    if (!options().includes(memory.stage)) memory.stage = options()[0];
+    const availableStages = options();
+    if (!availableStages.includes(memory.stage)) memory.stage = availableStages[0];
     for (const button of host.querySelectorAll("[data-punishment-kind]")) {
       button.classList.toggle(
         "active",
@@ -78,41 +79,26 @@ export async function renderPunishments(area, historyOnly = false) {
         String(button.dataset.punishmentKind === memory.kind),
       );
     }
-    host.querySelector("[data-stages]").innerHTML = options()
+    const stagesEl = host.querySelector("[data-stages]");
+    stagesEl.hidden = availableStages.length <= 1;
+    stagesEl.innerHTML = availableStages
       .map(
         (stage) =>
-          `<button type="button" class="secondary ${stage === memory.stage ? "active" : ""}" data-stage="${stage}">${stages[stage]}</button>`,
+          `<button type="button" class="filter-tag-btn ${stage === memory.stage ? "active" : ""}" data-stage="${stage}">${stages[stage]}</button>`,
       )
       .join("");
-    host.querySelector("[data-list-title]").textContent = memory.stage === "archive" ? "Архив материалов" : names[memory.kind] + " · " + stages[memory.stage];
+    host.querySelector("[data-list-title]").textContent = names[memory.kind] + " · " + stages[memory.stage];
     const create = host.querySelector("[data-create-punishment]");
-    create.hidden = !hasPerm(
-      memory.kind === "ban"
-        ? "MANAGE_BANS"
-        : memory.kind === "mute"
-          ? "MANAGE_MUTES"
-          : "FREEZE_PLAYERS",
-    );
-    create.textContent =
-      memory.kind === "ban"
-        ? "Выдать бан"
-        : memory.kind === "mute"
-          ? "Выдать мут"
-          : "Заморозить игрока";
-    host.querySelector("[data-description]").textContent =
+    create.hidden = historyOnly || !hasPerm(memory.kind === "ban" ? "MANAGE_BANS" : "MANAGE_MUTES");
+    create.textContent = memory.kind === "ban" ? "Выдать бан" : "Выдать мут";
+    const descEl = host.querySelector("[data-description]");
+    descEl.textContent =
       memory.stage === "pending"
-        ? "Ручной бан ожидает оформления пять минут. Автоматические наказания выдаются сразу."
-        : memory.stage === "archive"
-          ? "Сохранённые материалы завершённых обращений."
-          : memory.stage === "history"
-            ? "Завершённые ограничения и история действий. Поиск, сотрудник и даты фильтруют записи."
-            : "Только действующие ограничения. Изменения появляются автоматически.";
-    host.querySelector("[data-actor]").closest("label").hidden =
-      memory.stage === "archive";
-    host.querySelector("[data-from]").closest("label").hidden =
-      memory.stage === "archive";
-    host.querySelector("[data-to]").closest("label").hidden =
-      memory.stage === "archive";
+        ? "Ручной бан ожидает оформления пять минут."
+        : "";
+    descEl.hidden = !descEl.textContent;
+    const filtersEl = host.querySelector(".punishment-filters");
+    if (filtersEl) filtersEl.hidden = !historyOnly;
   }
   function query() {
     const p = new URLSearchParams({
@@ -277,22 +263,13 @@ export async function renderPunishments(area, historyOnly = false) {
     try {
       let next, count;
       const params = query();
-      if (memory.kind === "ban" && memory.stage === "archive") {
-        const response = await api("GET", "/api/bans/archive");
-        const files = (response.files || []).filter((file) =>
-          String(file).toLowerCase().includes(memory.query.toLowerCase()),
-        );
-        count = files.length;
-        next = files
-          .slice(memory.page * 25, memory.page * 25 + 25)
-          .map((file) => ({ file }));
-      } else if (memory.kind === "ban" && memory.stage !== "pending") {
+      if (memory.kind === "ban" && memory.stage !== "pending") {
         params.set("status", memory.stage === "history" ? "ALL" : "ACTIVE");
         const response = await api("GET", "/api/bans/list?" + params);
         next = response.items;
         count = response.total;
       } else if (memory.stage === "history") {
-        params.set("kind", memory.kind === "mute" ? "MUTE" : "FREEZE");
+        params.set("kind", "MUTE");
         const response = await api("GET", "/api/moderation/history?" + params);
         next = response.items;
         count = response.total;
@@ -301,10 +278,7 @@ export async function renderPunishments(area, historyOnly = false) {
         const list = (
           memory.stage === "pending"
             ? response.pending
-            : response.restrictions.filter(
-                (row) =>
-                  row.kind === (memory.kind === "mute" ? "MUTE" : "FREEZE"),
-              )
+            : response.restrictions.filter((row) => row.kind === "MUTE")
         ).filter(matches);
         count = list.length;
         next = list.slice(memory.page * 25, memory.page * 25 + 25);
@@ -366,11 +340,7 @@ export async function renderPunishments(area, historyOnly = false) {
     if (b.hasAttribute("data-create-punishment"))
       openRestrictionForm(
         memory.kind,
-        memory.kind === "ban"
-          ? "Предварительный бан"
-          : memory.kind === "mute"
-            ? "Выдать мут"
-            : "Заморозить игрока",
+        memory.kind === "ban" ? "Предварительный бан" : "Выдать мут",
         async () => {
           if (memory.kind === "ban") memory.stage = "pending";
           memory.page = 0;
@@ -404,12 +374,7 @@ export async function renderPunishments(area, historyOnly = false) {
         }
         return;
       }
-      const action =
-        memory.stage === "pending"
-          ? "cancel-ban"
-          : memory.kind === "mute"
-            ? "unmute"
-            : "unfreeze";
+      const action = memory.stage === "pending" ? "cancel-ban" : "unmute";
       openRestrictionForm(action, "Снять ограничение", load, row);
     }
     if (b.dataset.detail) {
