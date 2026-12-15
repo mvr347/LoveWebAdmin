@@ -459,17 +459,7 @@ code, pre, .font-mono {
 .nav-item.active {
     background: var(--bg-sidebar-active);
     color: #ffffff;
-}
-
-.nav-item.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 2.5px;
-    border-radius: 9999px;
-    background-color: var(--accent-hover);
+    border-radius: 8px;
 }
 
 /* Kumo Collapsible Accordions & Guide Line */
@@ -545,20 +535,19 @@ code, pre, .font-mono {
     height: 32px;
     padding: 0;
     border-radius: 8px;
-    background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
-    border: 1px solid rgba(251, 113, 133, 0.35);
+    background: var(--accent);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     color: #fff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(136, 19, 55, 0.45);
-    transition: filter 180ms ease;
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .kumo-brand-btn:hover {
-    filter: brightness(1.12);
+    background: var(--accent-hover);
 }
 
 .kumo-search-btn {
@@ -814,12 +803,14 @@ code, pre, .font-mono {
 
 .nav-key-badge {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--text-dim);
-    background: var(--bg-base);
-    padding: 2px 6px;
-    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: transparent;
+    padding: 1px 6px;
+    border: 1px dashed var(--border-light);
+    border-radius: 9999px;
 }
 
 .nav-counter {
@@ -1187,6 +1178,11 @@ code, pre, .font-mono {
     color: var(--text-muted);
     margin-top: 6px;
     line-height: 1.5;
+    max-width: 72ch;
+}
+
+table, .stat-value, .font-mono, .nav-counter-badge {
+    font-variant-numeric: tabular-nums;
 }
 
 .cf-section {
