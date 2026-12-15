@@ -1124,6 +1124,46 @@ code, pre, .font-mono {
     animation: none;
 }
 
+.cf-breadcrumbs {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.cf-crumb-root {
+    background: transparent;
+    border: 0;
+    padding: 2px 4px;
+    height: auto;
+    min-height: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #ffffff;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.cf-crumb-root:hover {
+    color: var(--accent-light);
+    background: transparent;
+}
+
+.cf-crumb-sep {
+    opacity: 0.4;
+}
+
+.cf-crumb-cat {
+    font-weight: 500;
+    color: var(--text);
+}
+
+.cf-crumb-current {
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: #fb7185 !important;
+    margin: 0;
+}
+
 /* Header within Viewport (Cloudflare hierarchy) */
 .view-header {
     display: flex;

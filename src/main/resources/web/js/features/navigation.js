@@ -83,8 +83,12 @@ export function renderAppLayout() {
                 <main class="main-viewport">
                     <!-- Topbar -->
                     <header class="topbar">
-                        <div class="topbar-left" style="display:flex; align-items:center; gap:10px;">
-                            <h1 class="topbar-page-title" id="topbar-page-title">Дашборд</h1>
+                        <div class="topbar-left cf-breadcrumbs" style="display:flex; align-items:center; gap:8px;">
+                            <button type="button" class="cf-crumb-root" id="breadcrumb-root-btn">WebAdmin</button>
+                            <span class="cf-crumb-sep" aria-hidden="true">/</span>
+                            <span class="cf-crumb-cat" id="breadcrumb-category">Дашборд</span>
+                            <span class="cf-crumb-sep" aria-hidden="true">/</span>
+                            <h1 class="topbar-page-title cf-crumb-current" id="topbar-page-title">Дашборд</h1>
                         </div>
 
                         <div class="topbar-center">
@@ -199,6 +203,12 @@ export function renderAppLayout() {
   renderSidebarNav();
 
   document.getElementById("sidebar-brand-home")?.addEventListener("click", () => {
+    state.sidebarCategory = null;
+    renderSidebarNav();
+    navigateTo("dashboard");
+  });
+
+  document.getElementById("breadcrumb-root-btn")?.addEventListener("click", () => {
     state.sidebarCategory = null;
     renderSidebarNav();
     navigateTo("dashboard");
@@ -498,7 +508,7 @@ function renderKumoAccordion(id, label, iconHtml, itemsHtml, defaultOpen = true,
   </div>`;
 }
 
-export function renderSidebarNav() {
+export function renderSidebarNav(force = false) {
   const nav = document.getElementById("sidebar-nav");
   if (!nav) return;
   const cat = state.sidebarCategory;
@@ -627,8 +637,18 @@ export function renderSidebarNav() {
   }
   const rootPane = track.querySelector('[data-sidebar-view="root"]');
   const subPane = track.querySelector('[data-sidebar-view="subpanel"]');
-  if (rootPane) rootPane.innerHTML = rootHtml;
-  if (subPane) subPane.innerHTML = subpanelFullHtml;
+  const catKey = cat ? (cat === "settings" ? "site" : cat) : "";
+  if (rootPane && (force || !rootPane.children.length)) {
+    rootPane.innerHTML = rootHtml;
+  } else if (rootPane && recentsHtml) {
+    const existingRecents = rootPane.querySelector(".sidebar-recents-block");
+    if (existingRecents) existingRecents.outerHTML = recentsHtml;
+    else rootPane.insertAdjacentHTML("beforeend", recentsHtml);
+  }
+  if (subPane && (force || track.dataset.renderedCat !== catKey)) {
+    subPane.innerHTML = subpanelFullHtml;
+    track.dataset.renderedCat = catKey;
+  }
   track.classList.toggle("in-settings", Boolean(cat));
 }
 
@@ -682,8 +702,13 @@ export async function navigateTo(sectionId, recordHistory = true) {
       else el.removeAttribute("aria-current");
     });
 
-  // Update topbar page title on the left
+  // Update topbar breadcrumbs on the left
   const topbarTitle = document.getElementById("topbar-page-title");
+  const crumbCat = document.getElementById("breadcrumb-category");
+  const catLabels = { journal: "Журнал", server: "Сервер", site: "Сайт", settings: "Сайт" };
+  if (crumbCat) {
+    crumbCat.textContent = catLabels[state.sidebarCategory] || "Дашборд";
+  }
   if (topbarTitle) {
     const sec = state.SECTIONS.find((s) => s.id === sectionId);
     if (sec) {
