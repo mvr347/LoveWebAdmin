@@ -1129,24 +1129,80 @@ code, pre, .font-mono {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: 28px;
     gap: 16px;
     flex-wrap: wrap;
 }
 
 .view-title-block h2 {
     font-size: 26px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-heading);
     letter-spacing: -0.02em;
     line-height: 1.25;
 }
 
 .view-title-block p {
-    font-size: 13.5px;
+    font-size: 14px;
     color: var(--text-muted);
     margin-top: 6px;
     line-height: 1.5;
+}
+
+.cf-section {
+    margin-top: 32px;
+}
+
+.cf-section-title {
+    font-size: 18px;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-heading);
+    margin-bottom: 16px;
+}
+
+.cf-plain-list {
+    border-top: 1px solid var(--border);
+}
+
+.cf-plain-row {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.cf-toggle-group {
+    display: inline-flex;
+    align-items: center;
+    background: #0c0809;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    height: 34px;
+}
+
+.cf-toggle-opt {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+.cf-toggle-opt[data-selected="true"] {
+    background: #221418;
+    color: #ffffff;
+    border: 1px solid rgba(244, 63, 94, 0.35);
 }
 
 /* Cloudflare-style flat setting rows with dividers */

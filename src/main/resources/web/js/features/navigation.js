@@ -213,11 +213,29 @@ export function renderAppLayout() {
     const accordionBtn = e.target.closest("[data-kumo-accordion]");
     if (accordionBtn) {
       const box = accordionBtn.closest(".kumo-collapsible");
+      const inSubpanel = Boolean(accordionBtn.closest('[data-sidebar-view="subpanel"]'));
       if (box) {
-        const nextOpen = box.getAttribute("data-open") !== "true";
-        box.setAttribute("data-open", String(nextOpen));
-        state.collapsedSidebarGroups = state.collapsedSidebarGroups || {};
-        state.collapsedSidebarGroups[accordionBtn.dataset.kumoAccordion] = !nextOpen;
+        if (inSubpanel) {
+          const subPane = accordionBtn.closest('[data-sidebar-view="subpanel"]');
+          subPane?.querySelectorAll(".kumo-collapsible").forEach((sib) => {
+            const isTarget = sib === box;
+            sib.setAttribute("data-open", String(isTarget));
+            const sibId = sib.querySelector("[data-kumo-accordion]")?.dataset.kumoAccordion;
+            if (sibId) {
+              state.collapsedSidebarGroups = state.collapsedSidebarGroups || {};
+              state.collapsedSidebarGroups[sibId] = !isTarget;
+            }
+          });
+          const firstRoute = box.dataset.firstRoute;
+          if (firstRoute && firstRoute !== state.activeNavSection) {
+            navigateTo(firstRoute);
+          }
+        } else {
+          const nextOpen = box.getAttribute("data-open") !== "true";
+          box.setAttribute("data-open", String(nextOpen));
+          state.collapsedSidebarGroups = state.collapsedSidebarGroups || {};
+          state.collapsedSidebarGroups[accordionBtn.dataset.kumoAccordion] = !nextOpen;
+        }
       }
       return;
     }
@@ -239,6 +257,10 @@ export function renderAppLayout() {
       const cat = catItem.dataset.navCategory;
       state.sidebarCategory = cat;
       renderSidebarNav();
+      if (SECTION_TO_KUMO_CAT[state.activeNavSection] !== cat) {
+        const firstRoute = document.querySelector('#sidebar-nav [data-sidebar-view="subpanel"] .kumo-collapsible [data-nav]')?.dataset.nav;
+        if (firstRoute) navigateTo(firstRoute);
+      }
       return;
     }
     const item = e.target.closest(".nav-item");
@@ -456,10 +478,10 @@ function renderKumoSearchBtn() {
   </button>`;
 }
 
-function renderKumoAccordion(id, label, iconHtml, itemsHtml, defaultOpen = true) {
+function renderKumoAccordion(id, label, iconHtml, itemsHtml, defaultOpen = true, firstRoute = "") {
   const collapsedGroups = state.collapsedSidebarGroups || {};
   const isOpen = collapsedGroups[id] === undefined ? defaultOpen : !collapsedGroups[id];
-  return `<div class="kumo-collapsible" data-open="${isOpen}">
+  return `<div class="kumo-collapsible" data-open="${isOpen}" ${firstRoute ? `data-first-route="${esc(firstRoute)}"` : ""}>
     <button type="button" class="kumo-collapsible-trigger" data-kumo-accordion="${esc(id)}" data-tooltip="${esc(label)}">
       <span class="nav-icon">${iconHtml}</span>
       <span class="sidebar-hide-collapsed kumo-trigger-label">${esc(label)}</span>
@@ -549,24 +571,29 @@ export function renderSidebarNav() {
     ${recentsHtml}
   `;
 
-  // Level 1: Subpanel (journal / server / site)
+  // Level 1: Subpanel (journal / server / site) — exclusive accordions
   let subHtml = "";
   if (cat === "journal") {
     const srvLogs = [visibleMap.get("journal"), visibleMap.get("admin-logs")].filter(Boolean);
     const siteLogs = [visibleMap.get("web-journal"), visibleMap.get("penalty-history")].filter(Boolean);
+    const activeInSite = ["web-journal", "penalty-history"].includes(state.activeNavSection);
     subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Журнал</div>
-      ${srvLogs.length ? renderKumoAccordion("log-srv", "Журнал сервера", renderSvgIcon("terminal", "violet", 16), srvLogs.map((s) => makeLink(s, s.id === "journal" ? "Игроки" : "Администраторы")).join(""), true) : ""}
-      ${siteLogs.length ? renderKumoAccordion("log-site", "Журнал сайта", renderSvgIcon("fileText", "violet", 16), siteLogs.map((s) => makeLink(s, s.id === "web-journal" ? "Сотрудники" : "Наказания")).join(""), true) : ""}`;
+      ${srvLogs.length ? renderKumoAccordion("log-srv", "Журнал сервера", renderSvgIcon("terminal", "violet", 16), srvLogs.map((s) => makeLink(s, s.id === "journal" ? "Игроки" : "Администраторы")).join(""), !activeInSite, srvLogs[0].id) : ""}
+      ${siteLogs.length ? renderKumoAccordion("log-site", "Журнал сайта", renderSvgIcon("fileText", "violet", 16), siteLogs.map((s) => makeLink(s, s.id === "web-journal" ? "Сотрудники" : "Наказания")).join(""), activeInSite, siteLogs[0].id) : ""}`;
   } else if (cat === "server") {
     const secItems = [visibleMap.get("game-auth"), visibleMap.get("anticheat"), visibleMap.get("chat-filter")].filter(Boolean);
     const modItems = [visibleMap.get("restrictions"), visibleMap.get("penalty-history")].filter(Boolean);
     const supItems = [visibleMap.get("reports"), visibleMap.get("appeals"), visibleMap.get("support")].filter(Boolean);
     const extraItems = [visibleMap.get("content"), visibleMap.get("database")].filter(Boolean);
+    const activeInMod = ["restrictions", "penalty-history"].includes(state.activeNavSection);
+    const activeInSup = ["reports", "appeals", "support"].includes(state.activeNavSection);
+    const activeInExtra = ["content", "database"].includes(state.activeNavSection);
+    const activeInSec = !activeInMod && !activeInSup && !activeInExtra;
     subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Сервер</div>
-      ${secItems.length ? renderKumoAccordion("srv-sec", "Безопасность", renderSvgIcon("shield", "green", 16), secItems.map((s) => makeLink(s)).join(""), true) : ""}
-      ${modItems.length ? renderKumoAccordion("srv-mod", "Модерация", renderSvgIcon("ban", "red", 16), modItems.map((s) => makeLink(s)).join(""), true) : ""}
-      ${supItems.length ? renderKumoAccordion("srv-sup", "Поддержка", renderSvgIcon("message", "violet", 16), supItems.map((s) => makeLink(s)).join(""), true) : ""}
-      ${extraItems.length ? renderKumoAccordion("srv-extra", "Контент и данные", renderSvgIcon("wrench", "gray", 16), extraItems.map((s) => makeLink(s)).join(""), false) : ""}`;
+      ${secItems.length ? renderKumoAccordion("srv-sec", "Безопасность", renderSvgIcon("shield", "green", 16), secItems.map((s) => makeLink(s)).join(""), activeInSec, secItems[0].id) : ""}
+      ${modItems.length ? renderKumoAccordion("srv-mod", "Модерация", renderSvgIcon("ban", "red", 16), modItems.map((s) => makeLink(s)).join(""), activeInMod, modItems[0].id) : ""}
+      ${supItems.length ? renderKumoAccordion("srv-sup", "Поддержка", renderSvgIcon("message", "violet", 16), supItems.map((s) => makeLink(s)).join(""), activeInSup, supItems[0].id) : ""}
+      ${extraItems.length ? renderKumoAccordion("srv-extra", "Контент и данные", renderSvgIcon("wrench", "gray", 16), extraItems.map((s) => makeLink(s)).join(""), activeInExtra, extraItems[0].id) : ""}`;
   } else if (cat === "site" || cat === "settings") {
     const teamItems = [visibleMap.get("staff"), visibleMap.get("auth")].filter(Boolean);
     const settingsLinks = settingsItems
@@ -577,9 +604,10 @@ export function renderSidebarNav() {
         </button>`;
       })
       .join("");
+    const activeInSettings = state.activeNavSection === "settings" || !teamItems.length;
     subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Сайт</div>
-      ${teamItems.length ? renderKumoAccordion("site-team", "Портал и команда", renderSvgIcon("users", "violet", 16), teamItems.map((s) => makeLink(s)).join(""), true) : ""}
-      ${settingsItems.length ? renderKumoAccordion("site-settings", "Настройки панели", renderSvgIcon("gear", "violet", 16), settingsLinks, true) : ""}`;
+      ${teamItems.length ? renderKumoAccordion("site-team", "Портал и команда", renderSvgIcon("users", "violet", 16), teamItems.map((s) => makeLink(s)).join(""), !activeInSettings, teamItems[0].id) : ""}
+      ${settingsItems.length ? renderKumoAccordion("site-settings", "Настройки панели", renderSvgIcon("gear", "violet", 16), settingsLinks, activeInSettings, settingsItems[0].id) : ""}`;
   }
 
   const subpanelFullHtml = `
