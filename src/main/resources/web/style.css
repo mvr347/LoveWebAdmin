@@ -437,10 +437,12 @@ code, pre, .font-mono {
     text-align: left;
     text-decoration: none;
     border-radius: 8px;
-    cursor: pointer;
-    transition: background-color 180ms ease, color 180ms ease;
-    position: relative;
     border: 0;
+    border-left: 2px solid transparent;
+    border-right: 2px solid transparent;
+    cursor: pointer;
+    transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
     user-select: none;
 }
 
@@ -459,6 +461,8 @@ code, pre, .font-mono {
 .nav-item.active {
     background: var(--bg-sidebar-active);
     color: #ffffff;
+    border-left: 2px solid var(--accent-hover);
+    border-right: 2px solid var(--accent-hover);
     border-radius: 8px;
 }
 
@@ -642,12 +646,27 @@ code, pre, .font-mono {
     transform: translateX(2px);
 }
 
-.sidebar-user-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 9999px;
-    background: #34d399;
+.sidebar-brand-cube-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    height: auto;
+    min-height: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+    cursor: pointer;
+    border-radius: 6px;
+}
+
+.sidebar-user-head {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--border-light);
 }
 
 .app-sidebar.collapsed .kumo-search-btn,

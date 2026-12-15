@@ -13,6 +13,13 @@ import { navigateTo } from "./navigation.js";
 import { openAdminSettingsModal } from "./settings.js";
 import { boot } from "./auth.js";
 // ---------- Navigation Sections ----------
+export function playerAvatarUrl(name) {
+  const safe = encodeURIComponent(String(name || "Player"));
+  return location.pathname.startsWith("/preview/")
+    ? `/preview/avatar.svg?name=${safe}`
+    : `/api/avatar/${safe}`;
+}
+
 export function renderSvgIcon(name, colorType = "gray", size = 16) {
   let color = "currentColor";
   if (colorType === "violet" || colorType === "purple")
@@ -342,7 +349,7 @@ export function attachPlayerAutocomplete(inputEl, onSelect) {
       .map(
         (p, idx) => `
                 <div class="autocomplete-item" data-idx="${idx}">
-                    <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/20" class="player-avatar-sm" alt="" style="width:20px; height:20px; border-radius:3px;">
+                    <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt="" style="width:20px; height:20px; border-radius:3px;">
                     <span class="autocomplete-item-name">${esc(p.name)}</span>
                     <span class="autocomplete-item-sub">${p.playtimeSeconds ? fmtDuration(p.playtimeSeconds) : "Игрок"}</span>
                 </div>

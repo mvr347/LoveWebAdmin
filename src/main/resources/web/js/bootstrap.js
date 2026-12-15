@@ -254,7 +254,7 @@ export function startApplication() {
       perm: "MANAGE_LOVEAUTH",
       group: "Сервер",
     },
-    { ...base("database"), num: undefined, group: "Сервер" },
+    { ...base("database"), label: "Информация", num: undefined, group: "Работа" },
     {
       ...base("staff"),
       label: "Сотрудники и роли",

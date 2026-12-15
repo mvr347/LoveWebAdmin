@@ -12,6 +12,7 @@ import {
   formatUptime,
   isModeratorRole,
   openModal,
+  playerAvatarUrl,
   renderSvgIcon,
   showToast,
 } from "./ui.js";
@@ -510,7 +511,7 @@ export async function mountTileLogic(key) {
             return `
                             <div class="violation-card">
                                 <div class="violation-info">
-                                    <img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/28" class="player-avatar-sm" alt="">
+                                    <img src="${playerAvatarUrl(name)}" class="player-avatar-sm" alt="">
                                     <div class="violation-meta">
                                         <h4>${esc(name)} <span class="badge red">${esc(check)}</span></h4>
                                         <div class="violation-details">Уверенность VL: <b>${vl}</b> • ${fmtTime(v.timestamp || Date.now() / 1000)}</div>
@@ -549,7 +550,7 @@ export async function mountTileLogic(key) {
             (p) => `
                         <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border);">
                             <div style="display:flex; align-items:center; gap:8px;">
-                                <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name || "")}/24" class="player-avatar-sm" alt="">
+                                <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt="">
                                 <div>
                                     <div style="font-weight:700; color:var(--text-main);">${esc(p.name)}</div>
                                     <div style="font-size:11px; color:var(--yellow);">Режим наблюдения</div>
@@ -610,7 +611,7 @@ export async function mountTileLogic(key) {
             (p) => `
                         <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(255,255,255,0.04);">
                             <div style="display:flex; align-items:center; gap:8px;">
-                                <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/22" class="player-avatar-sm" style="width:22px; height:22px;" alt="">
+                                <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" style="width:22px; height:22px;" alt="">
                                 <span style="font-weight:600; color:var(--text-heading);">${esc(p.name)}</span>
                             </div>
                             <div style="display:flex; align-items:center; gap:6px;">

@@ -88,6 +88,7 @@ public class WebServer {
             ServletHolder playersHolder = new ServletHolder(new me.lovelace.loveWebAdmin.web.handlers.ApiPlayersHandler(plugin));
             context.addServlet(playersHolder, "/api/players");
             context.addServlet(playersHolder, "/api/players/*");
+            context.addServlet(new ServletHolder(new me.lovelace.loveWebAdmin.web.handlers.ApiAvatarHandler(plugin)), "/api/avatar/*");
 
             ServletHolder loveAuthHolder = new ServletHolder(new me.lovelace.loveWebAdmin.web.handlers.ApiLoveAuthHandler(plugin));
             context.addServlet(loveAuthHolder, "/api/loveauth");

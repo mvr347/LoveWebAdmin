@@ -13,6 +13,7 @@ import {
   isSectionVisible,
   openGlobalSearchModal,
   openUserProfileModal,
+  playerAvatarUrl,
   renderSvgIcon,
   setToken,
 } from "./ui.js";
@@ -48,12 +49,8 @@ export function renderAppLayout() {
                 <!-- Left Sidebar -->
                 <aside class="app-sidebar ${state.sidebarCollapsed ? "collapsed" : ""}" id="app-sidebar">
                     <div class="sidebar-brand">
-                        <button type="button" class="kumo-brand-btn" id="sidebar-brand-home" aria-label="Главное меню" data-tooltip="WebAdmin — Главное меню">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <polygon points="12 2 20 8.5 17 21 7 21 4 8.5 12 2" fill="rgba(255,255,255,0.16)"></polygon>
-                                <polyline points="12 2 12 21"></polyline>
-                                <polyline points="4 8.5 20 8.5"></polyline>
-                            </svg>
+                        <button type="button" class="sidebar-brand-cube-btn" id="sidebar-brand-home" aria-label="Главное меню" data-tooltip="WebAdmin — Главное меню">
+                            <img src="${location.pathname.startsWith('/preview/')?'/preview':''}/webadmin.svg" width="28" height="28" alt="">
                         </button>
                         <div class="sidebar-brand-info sidebar-hide-collapsed">
                             <span class="sidebar-brand-name">WebAdmin</span>
@@ -73,7 +70,7 @@ export function renderAppLayout() {
                             </svg>
                         </button>
                         <button type="button" class="sidebar-user-block sidebar-hide-collapsed" id="sidebar-user-btn" data-tooltip="Настройки администратора и профиль">
-                            <span class="sidebar-user-dot" aria-hidden="true"></span>
+                            <img class="sidebar-user-head" src="${playerAvatarUrl(state.me.username)}" width="22" height="22" alt="">
                             <span class="sidebar-user-name">${esc(state.me.username)}</span>
                         </button>
                     </div>
@@ -442,8 +439,8 @@ const SECTION_TO_KUMO_CAT = {
   reports: "server",
   appeals: "server",
   support: "server",
+  server: "server",
   content: "server",
-  database: "server",
   staff: "site",
   auth: "site",
   settings: "site",
@@ -530,19 +527,19 @@ export function renderSidebarNav(force = false) {
   };
 
   // Level 0: Root (4 categories from voidcore_minecraft.html + Recents)
-  const dashItems = [visibleMap.get("dashboard"), visibleMap.get("server")].filter(Boolean);
+  const dashItems = [visibleMap.get("dashboard"), visibleMap.get("database")].filter(Boolean);
   const dashAccordion = dashItems.length
     ? renderKumoAccordion(
         "dash",
         "Дашборд",
         visibleMap.get("dashboard")?.icon || renderSvgIcon("zap", "violet", 16),
-        dashItems.map((s) => makeLink(s, s.id === "server" ? "Управление сервером" : "Дашборд")).join(""),
+        dashItems.map((s) => makeLink(s, s.id === "database" ? "Информация" : "Дашборд")).join(""),
         true,
       )
     : "";
 
   const hasJournal = ["journal", "admin-logs", "web-journal", "penalty-history"].some((id) => visibleMap.has(id));
-  const hasServer = ["game-auth", "anticheat", "chat-filter", "restrictions", "reports", "appeals", "support", "content", "database"].some((id) => visibleMap.has(id));
+  const hasServer = ["game-auth", "anticheat", "chat-filter", "restrictions", "reports", "appeals", "support", "server", "content"].some((id) => visibleMap.has(id));
   const hasSite = ["staff", "auth", "settings"].some((id) => visibleMap.has(id));
 
   const pinnedIds = readStorageList("wa_pinned_sections");
@@ -594,16 +591,16 @@ export function renderSidebarNav(force = false) {
     const secItems = [visibleMap.get("game-auth"), visibleMap.get("anticheat"), visibleMap.get("chat-filter")].filter(Boolean);
     const modItems = [visibleMap.get("restrictions"), visibleMap.get("penalty-history")].filter(Boolean);
     const supItems = [visibleMap.get("reports"), visibleMap.get("appeals"), visibleMap.get("support")].filter(Boolean);
-    const extraItems = [visibleMap.get("content"), visibleMap.get("database")].filter(Boolean);
+    const extraItems = [visibleMap.get("server"), visibleMap.get("content")].filter(Boolean);
     const activeInMod = ["restrictions", "penalty-history"].includes(state.activeNavSection);
     const activeInSup = ["reports", "appeals", "support"].includes(state.activeNavSection);
-    const activeInExtra = ["content", "database"].includes(state.activeNavSection);
+    const activeInExtra = ["server", "content"].includes(state.activeNavSection);
     const activeInSec = !activeInMod && !activeInSup && !activeInExtra;
     subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Сервер</div>
       ${secItems.length ? renderKumoAccordion("srv-sec", "Безопасность", renderSvgIcon("shield", "green", 16), secItems.map((s) => makeLink(s)).join(""), activeInSec, secItems[0].id) : ""}
       ${modItems.length ? renderKumoAccordion("srv-mod", "Модерация", renderSvgIcon("ban", "red", 16), modItems.map((s) => makeLink(s)).join(""), activeInMod, modItems[0].id) : ""}
       ${supItems.length ? renderKumoAccordion("srv-sup", "Поддержка", renderSvgIcon("message", "violet", 16), supItems.map((s) => makeLink(s)).join(""), activeInSup, supItems[0].id) : ""}
-      ${extraItems.length ? renderKumoAccordion("srv-extra", "Контент и данные", renderSvgIcon("wrench", "gray", 16), extraItems.map((s) => makeLink(s)).join(""), activeInExtra, extraItems[0].id) : ""}`;
+      ${extraItems.length ? renderKumoAccordion("srv-extra", "Управление и контент", renderSvgIcon("server", "violet", 16), extraItems.map((s) => makeLink(s)).join(""), activeInExtra, extraItems[0].id) : ""}`;
   } else if (cat === "site" || cat === "settings") {
     const teamItems = [visibleMap.get("staff"), visibleMap.get("auth")].filter(Boolean);
     const settingsLinks = settingsItems
