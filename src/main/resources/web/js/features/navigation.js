@@ -636,18 +636,29 @@ export function renderSidebarNav(force = false) {
       ${extraItems.length ? renderKumoAccordion("srv-extra", "Управление и контент", renderSvgIcon("server", "violet", 16), extraItems.map((s) => makeLink(s)).join(""), activeInExtra, extraItems[0].id) : ""}`;
   } else if (cat === "site" || cat === "settings") {
     const teamItems = [visibleMap.get("staff"), visibleMap.get("auth")].filter(Boolean);
-    const settingsLinks = settingsItems
-      .map((s) => {
-        const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
-        return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
+    const settingsGroups = [
+      ["set-web", "Веб-панель", "server", ["server", "maintenance", "danger"]],
+      ["set-sec", "Безопасность", "shield", ["panel-security", "blacklist"]],
+      ["set-discord", "Discord", "bell", ["discord", "preview"]],
+    ];
+    const settingsLink = (s) => {
+      const isActive = state.activeNavSection === "settings" && activeTab === s.tab;
+      return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
           <span class="nav-label">${esc(s.label)}</span>
         </button>`;
+    };
+    const settingsAccordions = settingsGroups
+      .map(([id, label, icon, tabs]) => {
+        const items = tabs.map((tab) => settingsItems.find((item) => item.tab === tab)).filter(Boolean);
+        if (!items.length) return "";
+        const open = state.activeNavSection === "settings" && tabs.includes(activeTab);
+        return renderKumoAccordion(id, label, renderSvgIcon(icon, "violet", 16), items.map(settingsLink).join(""), open, items[0].id);
       })
       .join("");
     const activeInSettings = state.activeNavSection === "settings" || !teamItems.length;
     subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Сайт</div>
       ${teamItems.length ? renderKumoAccordion("site-team", "Портал и команда", renderSvgIcon("users", "violet", 16), teamItems.map((s) => makeLink(s)).join(""), !activeInSettings, teamItems[0].id) : ""}
-      ${settingsItems.length ? renderKumoAccordion("site-settings", "Настройки панели", renderSvgIcon("gear", "violet", 16), settingsLinks, activeInSettings, settingsItems[0].id) : ""}`;
+      ${settingsAccordions}`;
   }
 
   const subpanelFullHtml = `

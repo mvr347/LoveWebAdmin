@@ -343,6 +343,42 @@ const scopes = {
     ],
   },
 };
+// Ключ настройки в интерфейсе → путь в config.yml и признак «нужен перезапуск» (см. PanelSettings.java).
+const CONFIG_PATHS = {
+  webEnabled: ["web.enabled", true],
+  webHost: ["web.host", true],
+  webPort: ["web.port", true],
+  webPublicUrl: ["web.public-url", true],
+  sessionLifetimeMinutes: ["web.session-lifetime-minutes", false],
+  keepLogCount: ["logs.keep-count", false],
+  strictIp: ["security.strict-ip", false],
+  cloudflareProxy: ["security.cloudflare-proxy", false],
+  trustedProxies: ["security.trusted-proxies", false],
+  staffCommandIgnore: ["logs.staff-command-ignore", false],
+  minPasswordLength: ["security.password.min-length", false],
+  loginMaxAttempts: ["security.login.max-attempts", true],
+  loginLockoutMinutes: ["security.login.lockout-minutes", true],
+  commandBlacklist: ["security.command-blacklist", false],
+  corsAllowedOrigins: ["security.cors.allowed-origins", true],
+  previewEnabled: ["preview.enabled", false],
+  previewCategoryId: ["preview.discord.category-id", true],
+  previewChannelId: ["preview.discord.channel-id", true],
+  previewAllowedUserIds: ["preview.discord.allowed-user-ids", true],
+  discordPanelChannelId: ["discord.tickets.panel-channel-id", true],
+  discordQueueChannelId: ["discord.tickets.queue-channel-id", true],
+  discordSupervisorRoleIds: ["discord.tickets.supervisor-role-ids", true],
+  discordStaffReminderMinutes: ["discord.tickets.waiting.staff-reminder-minutes", true],
+  discordStaffEscalationMinutes: ["discord.tickets.waiting.staff-escalation-minutes", true],
+  discordPlayerReminderMinutes: ["discord.tickets.waiting.player-reminder-minutes", true],
+  discordReportsTransport: ["discord.reports-transport", false],
+  discordReportsChannelId: ["discord.reports-channel-id", false],
+  discordAppealsChannelId: ["discord.appeals-channel-id", false],
+  discordQuietEnabled: ["discord.notifications.quiet-hours.enabled", true],
+  discordQuietStartHour: ["discord.notifications.quiet-hours.start-hour", true],
+  discordQuietEndHour: ["discord.notifications.quiet-hours.end-hour", true],
+  discordQuietTimezone: ["discord.notifications.quiet-hours.timezone", true],
+};
+
 export function renderSettingsSection(
   host,
   kind,
@@ -359,20 +395,31 @@ export function renderSettingsSection(
   host.append(heading, intro);
   const form = document.createElement("form"),
     status = document.createElement("p");
+  form.className = "settings-cards";
   status.setAttribute("role", "status");
   status.className = "settings-save-status";
   const fields = new Map(),
     original = {};
+  const markDirty = () => {
+    drafts[kind] = read();
+    const changed = Object.entries(drafts[kind]).some(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(original[key]),
+    );
+    savebar.hidden = !changed && !status.textContent;
+    if (changed) status.textContent = "Есть несохранённые изменения.";
+  };
   for (const [title, items] of schema.groups) {
-    const card = document.createElement("fieldset"),
-      legend = document.createElement("legend");
+    const card = document.createElement("section");
+    card.className = "settings-group";
+    const legend = document.createElement("h5");
+    legend.className = "settings-group-title";
     legend.textContent = title;
     card.append(legend);
-    const grid = document.createElement("div");
-    grid.className = "settings-fields";
     for (const [key, label, type, help, fallback, min, max] of items) {
       const wrap = document.createElement("div");
-      wrap.className = "settings-field";
+      wrap.className = "settings-row" + (type === "list" ? " settings-row--wide" : "");
+      const text = document.createElement("div");
+      text.className = "settings-row-text";
       const caption = document.createElement("label");
       caption.htmlFor = "setting-" + key;
       caption.textContent = label;
@@ -383,15 +430,18 @@ export function renderSettingsSection(
       const value = drafts[kind]?.[key] ?? config[key] ?? fallback;
       original[key] = config[key] ?? fallback;
       if (type === "select")
-        for (const [v, text] of min) {
+        for (const [v, optionText] of min) {
           const option = document.createElement("option");
           option.value = v;
-          option.textContent = text;
+          option.textContent = optionText;
           input.append(option);
         }
       else if (type !== "list") input.type = type;
-      if (type === "checkbox") input.checked = !!value;
-      else
+      if (type === "checkbox") {
+        input.checked = !!value;
+        input.setAttribute("switch", "");
+        input.setAttribute("role", "switch");
+      } else
         input.value =
           type === "list"
             ? Array.isArray(value)
@@ -404,26 +454,30 @@ export function renderSettingsSection(
         input.step = "1";
         input.required = true;
       }
-      if (type === "list") input.rows = 3;
+      if (type === "list") input.rows = 4;
       const note = document.createElement("p");
       note.className = "settings-help";
       note.id = input.id + "-help";
       note.textContent = help;
       input.setAttribute("aria-describedby", note.id);
-      if (type === "checkbox") {
-        wrap.classList.add("settings-toggle");
-        caption.prepend(input);
-        wrap.append(caption, note);
-      } else wrap.append(caption, input, note);
+      text.append(caption, note);
+      const meta = CONFIG_PATHS[key];
+      if (meta) {
+        const where = document.createElement("p");
+        where.className = "settings-meta";
+        where.innerHTML = `<code>config.yml → ${meta[0]}</code>${meta[1] ? '<span class="settings-restart">нужен перезапуск</span>' : ""}`;
+        text.append(where);
+      }
+      const control = document.createElement("div");
+      control.className = "settings-row-control";
+      control.append(input);
+      wrap.append(text, control);
       input.disabled = !!unavailable || !hasPerm(schema.permission);
       fields.set(key, { input, type, label });
-      grid.append(wrap);
-      input.addEventListener("input", () => {
-        drafts[kind] = read();
-        status.textContent = "Есть несохранённые изменения.";
-      });
+      card.append(wrap);
+      input.addEventListener("input", markDirty);
+      input.addEventListener("change", markDirty);
     }
-    card.append(grid);
     form.append(card);
   }
   function read() {
@@ -442,19 +496,46 @@ export function renderSettingsSection(
               : input.value.trim();
     return data;
   }
+  const savebar = document.createElement("div");
+  savebar.className = "settings-savebar";
+  savebar.hidden = true;
   const save = document.createElement("button");
   save.type = "submit";
   save.className = "primary";
   save.textContent = "Сохранить настройки";
   save.disabled = !!unavailable || !hasPerm(schema.permission);
-  form.append(save, status);
+  const discard = document.createElement("button");
+  discard.type = "button";
+  discard.className = "secondary";
+  discard.textContent = "Сбросить";
+  discard.addEventListener("click", () => {
+    for (const [key, field] of fields) {
+      if (field.type === "checkbox") field.input.checked = !!original[key];
+      else
+        field.input.value =
+          field.type === "list" ? (original[key] || []).join("\n") : String(original[key] ?? "");
+    }
+    delete drafts[kind];
+    status.textContent = "";
+    savebar.hidden = true;
+  });
+  const actions = document.createElement("div");
+  actions.className = "settings-savebar-actions";
+  actions.append(discard, save);
+  savebar.append(status, actions);
+  form.append(savebar);
   host.append(form);
-  if (drafts[kind]) status.textContent = "Есть несохранённые изменения.";
-  if (unavailable)
+  if (drafts[kind]) {
+    status.textContent = "Есть несохранённые изменения.";
+    savebar.hidden = false;
+  }
+  if (unavailable) {
     status.textContent =
       "Настройки не загружены: " +
       unavailable +
       ". Сохранение недоступно, чтобы не заменить значения шаблоном.";
+    savebar.hidden = false;
+  }
   if (kind === "discord") {
     const link = document.createElement("a");
     link.href = "/deliveries.html";
@@ -479,6 +560,7 @@ export function renderSettingsSection(
     }
     if (!Object.keys(patch).length) {
       status.textContent = "Изменений нет.";
+      savebar.hidden = false;
       return;
     }
     saving = true;

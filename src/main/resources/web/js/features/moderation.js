@@ -538,13 +538,13 @@ export async function renderPunishmentsView(
                                     ${
                                       isPending
                                         ? `
-                                        <button type="button" class="primary btn-sm" onclick="window.handleAcceptReport(${r.id}, '${esc(r.targetName)}')" title="Принять и наказать (начислить репутацию заявителю)">${renderSvgIcon("check", "white", 12)}</button>
+                                        <button type="button" class="primary btn-sm" onclick="window.handleAcceptReport(${r.id}, '${esc(r.targetName)}')" title="Принять и наказать (начислить репутацию заявителю)" aria-label="Принять жалобу">Принять</button>
                                         <button type="button" class="secondary btn-sm" onclick="window.handleRejectReport(${r.id}, '${esc(r.targetName)}')" title="Пометить как ложную (вернуть репутацию цели)">ЛОЖЬ</button>
                                         <button type="button" class="danger btn-sm" onclick="window.handleBanFromReportRow(${r.id})" title="Выдать бан по жалобе #${r.id}">БАН</button>
                                     `
                                         : ""
                                     }
-                                    <button type="button" class="danger btn-sm" onclick="window.handleDeleteReport(${r.id})" title="Удалить запись жалобы">${renderSvgIcon("close", "white", 12)}</button>
+                                    <button type="button" class="danger btn-sm" onclick="window.handleDeleteReport(${r.id})" title="Удалить запись жалобы" aria-label="Удалить жалобу">Удалить</button>
                                 </div>
                             </td>
                         </tr>
@@ -913,7 +913,7 @@ export async function renderPunishmentsView(
                                         <button type="button" class="primary btn-sm" id="btn-send-appeal-reply" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("message", "white", 12)} Отправить ответ в Discord</button>
                                         <div style="display:flex; gap:8px;">
                                             <button type="button" class="danger btn-sm" id="btn-reject-appeal-modal" style="display:inline-flex; align-items:center; gap:4px;">${renderSvgIcon("ban", "white", 12)} Отклонить</button>
-                                            <button type="button" class="success btn-sm" id="btn-approve-appeal-modal" style="display:inline-flex; align-items:center; gap:4px;">${renderSvgIcon("check", "white", 12)} Одобрить и разбанить</button>
+                                            <button type="button" class="success btn-sm" id="btn-approve-appeal-modal" >Одобрить и разбанить</button>
                                         </div>
                                     </div>
                                 </div>

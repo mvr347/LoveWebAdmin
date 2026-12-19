@@ -89,3 +89,23 @@ test("modal buttons share one height", async ({ page }) => {
   const heights = await page.locator(".modal-footer button.ui-button").evaluateAll((items) => items.map((i) => i.getBoundingClientRect().height));
   expect(new Set(heights.map(Math.round)).size).toBeLessThanOrEqual(1);
 });
+
+test("settings: navigation lives only in the sidebar, each setting is a card with its config path", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => window.navigateTo("settings:discord"));
+  await expect(page.locator("#topbar-page-title")).toHaveText("Настройки панели");
+  await expect(page.locator(".settings-nav-sidebar")).toHaveCount(0);
+  await expect(page.locator("#content-area h2").first()).toHaveText("Бот и обращения");
+  for (const group of ["Веб-панель", "Безопасность", "Discord"])
+    await expect(page.locator(`.kumo-collapsible-trigger:has-text("${group}")`)).toBeVisible();
+  const row = page.locator(".settings-row", { has: page.locator("#setting-discordPanelChannelId") });
+  await expect(row.locator(".settings-meta code")).toContainText("discord.tickets.panel-channel-id");
+  await expect(row.locator(".settings-restart")).toBeVisible();
+  await expect(page.locator(".settings-savebar")).toBeHidden();
+  await page.locator("#setting-discordPanelChannelId").fill("123456789012345678");
+  await expect(page.locator(".settings-savebar")).toBeVisible();
+  await expect(page.locator(".settings-savebar .primary")).toHaveText("Сохранить настройки");
+  await page.locator(".settings-savebar .secondary").click();
+  await expect(page.locator(".settings-savebar")).toBeHidden();
+  await expect(page.locator("#setting-discordPanelChannelId")).toHaveValue("");
+});

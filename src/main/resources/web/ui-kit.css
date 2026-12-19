@@ -393,3 +393,50 @@ dialog.ui-drawer::backdrop {
 .global-search-drawer .search-result-section:hover > button { color: var(--accent-light); }
 .kumo-back-main-btn { background: var(--card-inner-bg); color: var(--text-main); border: 1px solid var(--border); }
 .kumo-back-main-btn:hover { background: var(--card-bg-hover); }
+
+/* ---------- Настройки: одна настройка = одна карточка (текст слева, контроль справа) ---------- */
+.settings-cards { display: flex; flex-direction: column; gap: 28px; max-width: 880px; }
+.settings-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.settings-group-title {
+  margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.settings-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 320px); gap: 20px; align-items: center;
+  padding: 16px 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--card-bg);
+}
+.settings-row--wide { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.settings-row-text { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.settings-row-text > label { font-size: 14px; font-weight: 600; color: var(--text-heading); }
+.settings-row .settings-help { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--text-muted); }
+.settings-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 0; font-size: 11.5px; color: var(--text-dim); }
+.settings-meta code { font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--card-inner-bg); color: var(--text-secondary); }
+.settings-restart { padding: 1px 8px; border-radius: 999px; background: var(--yellow-bg); color: var(--yellow); font-weight: 500; }
+.settings-row-control { display: flex; justify-content: flex-end; min-width: 0; }
+.settings-row-control > input:not([type="checkbox"]),
+.settings-row-control > select,
+.settings-row-control > textarea { width: 100%; }
+.settings-row--wide .settings-row-control { justify-content: stretch; }
+.settings-row--wide .settings-row-control > textarea { min-height: 110px; resize: vertical; font-family: "JetBrains Mono", monospace; font-size: 12.5px; }
+.settings-savebar {
+  position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 4px; padding: 12px 16px; border: 1px solid var(--border-light); border-radius: 10px;
+  background: var(--bg-surface); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+}
+.settings-savebar[hidden] { display: none; }
+.settings-savebar .settings-save-status { margin: 0; font-size: 13px; color: var(--text-secondary); }
+.settings-savebar-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+@media (max-width: 720px) {
+  .settings-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .settings-row-control { justify-content: flex-start; }
+  .settings-savebar { flex-direction: column; align-items: stretch; }
+  .settings-savebar-actions > button { flex: 1; }
+}
+
+/* Страница настроек: без рамки-в-рамке, название раздела — только в заголовке страницы */
+.settings-workspace.settings-page-wrap { border: 0; background: transparent; padding: 0; }
+.settings-workspace.settings-page-wrap .settings-page-layout { border: 0; background: transparent; min-height: 0; border-radius: 0; overflow: visible; }
+.settings-workspace.settings-page-wrap .settings-page-layout #settings-tab-content { padding: 0; min-height: 0; }
+.settings-workspace.settings-page-wrap .settings-section > h4 { display: none; }
+.settings-workspace.settings-page-wrap .settings-section > .settings-help { margin: 0 0 20px; max-width: 70ch; font-size: 13px; color: var(--text-muted); }
+.settings-row-text > label { text-transform: none; letter-spacing: 0; font-size: 14px; }
