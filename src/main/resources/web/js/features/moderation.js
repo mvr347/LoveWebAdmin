@@ -76,20 +76,25 @@ export async function getAppealTemplates() {
   }
   return state.appealTemplatesCache;
 }
+/** Рисует счётчик жалоб из сохранённого значения — вызывается и после пересборки бокового меню. */
+export function paintReportsBadge() {
+  const pending = state.reportsPending || 0;
+  const badge = document.getElementById("reports-pending-badge");
+  if (!badge) return;
+  if (pending > 0) {
+    badge.textContent = pending > 99 ? "99+" : pending;
+    badge.style.display = "inline-block";
+  } else {
+    badge.style.display = "none";
+  }
+}
 export async function updateReportsBadge() {
   if (!hasPerm("VIEW_REPORTS") && !hasPerm("VIEW_BANS")) return;
   try {
     const data = await api("GET", "/api/reports?limit=1");
     const pending = data?.stats?.pending || 0;
-    const badge = document.getElementById("reports-pending-badge");
-    if (badge) {
-      if (pending > 0) {
-        badge.textContent = pending > 99 ? "99+" : pending;
-        badge.style.display = "inline-block";
-      } else {
-        badge.style.display = "none";
-      }
-    }
+    state.reportsPending = pending;
+    paintReportsBadge();
     const tabBadge = document.getElementById("punishments-pending-badge-tab");
     if (tabBadge) {
       tabBadge.textContent = pending;
@@ -108,7 +113,7 @@ export async function renderPunishmentsView(
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>УПРАВЛЕНИЕ НАКАЗАНИЯМИ</h2>
+                    <h2>Управление наказаниями</h2>
                     <p>Единый центр обработки жалоб игроков, управления банами и работы с апелляциями</p>
                 </div>
                 <div class="view-actions" id="punishments-top-actions">

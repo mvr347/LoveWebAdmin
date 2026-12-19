@@ -35,7 +35,7 @@ export async function renderServerView(initialTab = "players") {
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>УПРАВЛЕНИЕ СЕРВЕРОМ</h2>
+                    <h2>Управление сервером</h2>
                     <p>Досье игроков, интерактивная консоль и администрирование списков доступа</p>
                 </div>
             </div>
