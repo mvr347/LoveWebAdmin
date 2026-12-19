@@ -62,7 +62,7 @@ test("chatfilter words tab renders controls cleanly without null addEventListene
   const errors = await gotoPreview(page);
   await installChatFilterMock(page);
   await nav(page, "chat-filter");
-  await expect(page.locator("#cf-refresh")).toBeVisible();
+  await expect(page.locator("#cf-refresh")).toHaveCount(0);
   await expect(page.locator("#cf-list-status")).toBeVisible();
   await expect(page.locator("#cf-filter")).toBeVisible();
   await expect(page.locator("#cf-prev")).toBeVisible();

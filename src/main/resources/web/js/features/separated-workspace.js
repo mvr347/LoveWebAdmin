@@ -272,7 +272,6 @@ export async function renderSeparatedCases(area, kind = "report") {
       load();
     }
     if (button.hasAttribute("data-new-ban")) window.openQuickBanModal("");
-    if (button.hasAttribute("data-refresh-cases")) load();
   });
   await load();
   if (alive()) {
