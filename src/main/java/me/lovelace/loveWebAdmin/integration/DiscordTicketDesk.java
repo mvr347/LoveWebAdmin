@@ -480,6 +480,17 @@ public final class DiscordTicketDesk {
     result.put("channelId", panelChannel);
     result.put("botAvailable", enabled());
     result.put("supportEnabled", supportTopics.enabled());
+    try {
+      // Панель в прежнем канале после смены panel-channel-id: бот не удаляет её сам, её убирают вручную.
+      result.put(
+          "orphans",
+          store.panelMessages().stream()
+              .filter(m -> !m.get("slot").equals("panel:" + panelChannel))
+              .map(m -> Map.of("channelId", m.get("channel"), "messageId", m.get("message")))
+              .toList());
+    } catch (java.sql.SQLException error) {
+      result.put("orphans", List.of());
+    }
     result.put("supportProblem", supportTopics.problem());
     result.put(
         "state",

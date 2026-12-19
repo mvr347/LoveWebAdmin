@@ -39,10 +39,13 @@ final class PrivateDiscordMenus implements AutoCloseable {
   }
 
   void register() {
+    register("loginhelp", "Не могу войти", new DiscordLoginHelp(plugin, service)::render);
+    // Обращения создаются кнопками панели, ответы приходят личными сообщениями. Старые пункты меню
+    // можно вернуть ключом discord.private-menu.legacy-items.
+    if (!plugin.getConfig().getBoolean("discord.private-menu.legacy-items", false)) return;
     register("appeals", "Мои обращения", this::mine);
     register("newcase", "Создать обращение", this::newCase);
     register("penalties", "Мои наказания", this::penalties);
-    register("loginhelp", "Не могу войти", new DiscordLoginHelp(plugin, service)::render);
     try {
       service
           .getClass()

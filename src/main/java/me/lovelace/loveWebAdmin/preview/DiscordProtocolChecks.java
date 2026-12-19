@@ -30,11 +30,10 @@ public final class DiscordProtocolChecks {
             var buttons =
                 (List<?>)
                     ((Map<?, ?>) ((List<?>) body.get("components")).getFirst()).get("components");
-            require(buttons.size() == 3, "Не три кнопки");
+            require(buttons.size() == 2, "Не две кнопки тестовой панели");
             require(
                 body.toString().contains("test:report")
-                    && body.toString().contains("test:appeal")
-                    && body.toString().contains("test:mine"),
+                    && body.toString().contains("test:appeal"),
                 "Маршруты кнопок потеряны");
             require(
                 body.get("allowed_mentions").equals(Map.of("parse", List.of())),
