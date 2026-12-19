@@ -8,6 +8,7 @@ import {
   fmtTime,
   openModal,
   parseDeviceString,
+  playerAvatarUrl,
   renderSvgIcon,
   showToast,
 } from "./ui.js";
@@ -381,7 +382,7 @@ export async function renderAuthView(mode = "web") {
                         <!-- Header -->
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:18px; flex-wrap:wrap; gap:14px;">
                             <div style="display:flex; align-items:center; gap:14px;">
-                                <img src="https://mc-heads.net/avatar/${encodeURIComponent(info.username)}/48" class="player-avatar-sm" style="width:48px; height:48px; border-radius:8px;" alt="">
+                                <img src="${playerAvatarUrl(info.username)}" class="player-avatar-sm" style="width:48px; height:48px; border-radius:8px;" alt="">
                                 <div>
                                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                                         <h3 style="font-size:18px; color:var(--text-main); margin:0;">${esc(info.username)}</h3>

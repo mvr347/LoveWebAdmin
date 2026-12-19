@@ -80,7 +80,12 @@ public class StaticHandler extends HttpServlet {
         }
 
     String tag = "\"" + resourceVersion + "-" + Integer.toHexString(servedPath.hashCode()) + "\"";
-    resp.setHeader("Cache-Control", "no-cache");
+    String cacheControl = (servedPath.endsWith(".svg") || servedPath.endsWith(".png")
+            || servedPath.endsWith(".ico") || servedPath.endsWith(".woff2")
+            || servedPath.endsWith(".woff") || servedPath.equals("/qrcode.min.js"))
+        ? "public, max-age=3600"
+        : "no-cache";
+    resp.setHeader("Cache-Control", cacheControl);
     resp.setHeader("ETag", tag);
     if (tag.equals(req.getHeader("If-None-Match"))) {
       stream.close();

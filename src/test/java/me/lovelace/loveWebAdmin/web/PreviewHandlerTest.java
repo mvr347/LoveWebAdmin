@@ -32,7 +32,7 @@ class PreviewHandlerTest {
   void localAvatarIsServedAndScriptUsesIt() throws Exception {
     assertEquals(200, get(true, "/preview/avatar.svg", "/avatar.svg").status);
     var js =
-        get(true, "/preview/js/features/vesuvio.js", "/js/features/vesuvio.js").body.toString();
+        get(true, "/preview/js/features/ui.js", "/js/features/ui.js").body.toString();
     assertFalse(js.contains("https://mc-heads.net/"));
     assertTrue(js.contains("/preview/avatar.svg?name="));
   }

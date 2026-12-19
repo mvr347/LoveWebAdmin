@@ -24,7 +24,7 @@ export async function renderRestrictions(container, options={}) {
   }
   const generation = state.requestGeneration;
   container.innerHTML = `<section class="restrictions-workspace"><div class="view-header"><div class="view-title-block"><h2>Баны и муты</h2><p>Оформление банов и управление мутами.</p></div><div class="restriction-actions" id="restrictions-actions"></div></div>
-  <div class="segmented-nav restriction-tabs" role="tablist" aria-label="Виды ограничений"></div>
+  <div class="sub-tabs-bar restriction-tabs" role="tablist" aria-label="Виды ограничений"></div>
   <div class="restriction-toolbar"><label>Поиск<input type="search" maxlength="100" placeholder="Ник, сотрудник или причина" data-search></label><label>Порядок<select data-sort><option value="deadline">Ближайший срок</option><option value="newest">Сначала новые</option><option value="name">По нику</option></select></label></div>
   <p data-error class="form-error" role="alert"></p><div data-results aria-live="polite"><p>Загрузка ограничений…</p></div><div class="restriction-pagination"><button type="button" class="secondary" data-prev>Предыдущая</button><span data-page></span><button type="button" class="secondary" data-next>Следующая</button></div></section>`;
   const workspace = container.firstElementChild;
@@ -225,7 +225,7 @@ export async function renderRestrictions(container, options={}) {
     if (!hasPerm(permission) || (options.kinds && !options.kinds.includes(action === "ban" ? "pending" : action))) continue;
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "secondary";
+    button.className = action === "ban" ? "primary" : "secondary";
     button.textContent = label;
     button.onclick = () =>
       openRestrictionForm(action, label, async () => {

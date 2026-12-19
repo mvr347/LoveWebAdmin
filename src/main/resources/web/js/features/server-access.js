@@ -1,4 +1,4 @@
-import { api, attachPlayerAutocomplete, esc, hasPerm, renderSvgIcon } from "./ui.js";
+import { api, attachPlayerAutocomplete, esc, hasPerm, playerAvatarUrl, renderSvgIcon } from "./ui.js";
 import { confirmDialog } from "../core/dialogs.js";
 
 // Game access is independent of panel roles. Never fetch a list without its explicit permission.
@@ -80,7 +80,7 @@ export async function renderGameAccess(container) {
               .map(
                 (p) => `<li>
                   <div class="server-access-player">
-                    <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/24" class="player-avatar-sm" alt="" width="24" height="24">
+                    <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt="" width="24" height="24">
                     <strong>${esc(p.name)}</strong>
                   </div>
                   <button type="button" class="secondary btn-sm" data-remove="${esc(p.name)}">${id === "ops" ? "Снять права" : "Убрать"}</button>

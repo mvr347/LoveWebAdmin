@@ -10,6 +10,7 @@ import {
   fmtTime,
   hasPerm,
   openModal,
+  playerAvatarUrl,
   renderSvgIcon,
   showToast,
 } from "./ui.js";
@@ -159,7 +160,7 @@ export async function renderServerPlayersTab(container) {
                         <tr>
                             <td>
                                 <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="window.viewPlayerProfile('${esc(p.name)}')">
-                                    <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/24" class="player-avatar-sm" alt="">
+                                    <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt="">
                                     <b>${esc(p.name)}</b>
                                 </div>
                             </td>
@@ -224,7 +225,7 @@ export function exposeViewPlayerProfile() {
                     <!-- Header Info Bar -->
                     <div style="display:flex; align-items:center; justify-content:space-between; background:var(--card-inner-bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:16px; margin-bottom:18px;">
                         <div style="display:flex; align-items:center; gap:14px;">
-                            <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/48" style="width:48px; height:48px; border-radius:6px; background:var(--bg-surface); border:1px solid var(--border-light);" alt="">
+                            <img src="${playerAvatarUrl(p.name)}" style="width:48px; height:48px; border-radius:6px; background:var(--bg-surface); border:1px solid var(--border-light);" alt="">
                             <div>
                                 <h3 style="font-size:18px; margin-bottom:2px; color:var(--text-main);">${esc(p.name)}</h3>
                                 <div style="font-size:11.5px; color:var(--text-muted); font-family:'JetBrains Mono';">${esc(p.uuid)}</div>

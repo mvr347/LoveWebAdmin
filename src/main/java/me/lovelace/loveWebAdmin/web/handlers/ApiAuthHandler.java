@@ -331,6 +331,15 @@ public class ApiAuthHandler extends ApiHandlerSupport {
 
   private void handleValidateInvite(HttpServletRequest req, HttpServletResponse resp)
       throws IOException {
+    String inviteIpKey = "invite-ip:" + clientIp(req);
+    LoginAttemptTracker attemptTracker = plugin.getLoginAttemptTracker();
+    long lockedSeconds = attemptTracker.getLockedRemainingSeconds(inviteIpKey, inviteIpKey);
+    if (lockedSeconds > 0) {
+      long minutes = Math.max(1, (lockedSeconds + 59) / 60);
+      sendError(resp, 429, "Слишком много попыток проверки приглашения. Повторите через " + minutes + " мин.");
+      return;
+    }
+
     Map<String, Object> body = readJsonBody(req);
     String code = stringOrNull(body.get("code"));
     if (code == null || code.isBlank()) {
@@ -340,6 +349,7 @@ public class ApiAuthHandler extends ApiHandlerSupport {
 
     var inviteOpt = plugin.getDatabaseManager().getInviteByCode(code.trim());
     if (inviteOpt.isEmpty()) {
+      attemptTracker.recordFailure(inviteIpKey, inviteIpKey);
       sendError(resp, 404, "Код приглашения не найден");
       return;
     }
@@ -381,6 +391,15 @@ public class ApiAuthHandler extends ApiHandlerSupport {
   }
 
   private void handleRegister(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+    String inviteIpKey = "invite-ip:" + clientIp(req);
+    LoginAttemptTracker attemptTracker = plugin.getLoginAttemptTracker();
+    long lockedSeconds = attemptTracker.getLockedRemainingSeconds(inviteIpKey, inviteIpKey);
+    if (lockedSeconds > 0) {
+      long minutes = Math.max(1, (lockedSeconds + 59) / 60);
+      sendError(resp, 429, "Слишком много попыток регистрации. Повторите через " + minutes + " мин.");
+      return;
+    }
+
     Map<String, Object> body = readJsonBody(req);
     String inviteCode = stringOrNull(body.get("inviteCode"));
     String password = stringOrNull(body.get("password"));
@@ -393,6 +412,11 @@ public class ApiAuthHandler extends ApiHandlerSupport {
     }
 
     var inviteOpt = plugin.getDatabaseManager().getInviteByCode(inviteCode.trim());
+    if (inviteOpt.isEmpty()) {
+      attemptTracker.recordFailure(inviteIpKey, inviteIpKey);
+      sendError(resp, 404, "Код приглашения не найден");
+      return;
+    }
     if (inviteOpt.isEmpty() || !"PENDING".equalsIgnoreCase(inviteOpt.get().status())) {
       sendError(resp, 400, "Неверный или недействительный код приглашения");
       return;

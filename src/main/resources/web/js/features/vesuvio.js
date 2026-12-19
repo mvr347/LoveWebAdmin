@@ -6,7 +6,7 @@ import { renderWave } from "./waves.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { confirmDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
-import { api, hasPerm, esc, fmtTime, renderSvgIcon, showToast } from "./ui.js";
+import { api, hasPerm, esc, fmtTime, playerAvatarUrl, renderSvgIcon, showToast } from "./ui.js";
 // ==========================================================================
 // 5. АНТИЧИТ (ИНТЕГРАЦИЯ С VESUVIO, ЖИВОЙ ПОТОК, НАБЛЮДЕНИЕ)
 // ==========================================================================
@@ -245,7 +245,7 @@ export async function renderAnticheatView() {
                                     <tr>
                                         <td>
                                             <div style="display:flex; align-items:center; gap:8px;">
-                                                <img src="https://mc-heads.net/avatar/${encodeURIComponent(s.name || "")}/24" class="player-avatar-sm" alt="">
+                                                <img src="${playerAvatarUrl(s.name)}" class="player-avatar-sm" alt="">
                                                 <b style="color:var(--text-heading);">${esc(s.name)}</b>
                                             </div>
                                         </td>
@@ -338,7 +338,7 @@ export function exposeOpenObservationView() {
                 <!-- Top Header Card -->
                 <div class="observation-header-card">
                     <div style="display:flex; align-items:center; gap:14px;">
-                        <img src="https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/48" class="player-avatar-sm" style="width:48px; height:48px; border-radius:6px;" alt="">
+                        <img src="${playerAvatarUrl(playerName)}" class="player-avatar-sm" style="width:48px; height:48px; border-radius:6px;" alt="">
                         <div>
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                                 <h3 style="font-size:18px; margin:0; color:var(--text-heading);">${esc(playerName)}</h3>

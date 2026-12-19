@@ -2,7 +2,7 @@ import {trustScoreCard} from "../core/trust-score.js";
 import { renderServerStatistics } from "../core/server-statistics.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
-import { api, esc, fmtDuration, fmtTime } from "./ui.js";
+import { api, esc, fmtDuration, fmtTime, playerAvatarUrl } from "./ui.js";
 // 8. БАЗА ДАННЫХ (СВОДНАЯ СТАТИСТИКА, ГРАФИКИ, ТОП ИГРОКОВ)
 // ==========================================================================
 
@@ -15,7 +15,7 @@ export async function renderDatabaseView() {
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>База данных и аналитика</h2>
+                    <h2>Информация</h2>
                     <p>Статистика игроков, активность и лидерборды</p>
                 </div>
             </div>
@@ -257,7 +257,7 @@ export async function renderDatabaseView() {
                                 <td class="font-mono" style="font-weight:700; color:var(--accent-light);">#${idx + 1}</td>
                                 <td>
                                     <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" onclick="window.viewPlayerProfile('${esc(p.name)}')">
-                                        <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/22" class="player-avatar-sm" alt="">
+                                        <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt="">
                                         <b style="color:var(--text-heading);">${esc(p.name)}</b>
                                     </div>
                                 </td>
@@ -329,7 +329,7 @@ export async function renderDatabaseView() {
       resBox.innerHTML = `
                     <div style="background:var(--card-inner-bg); padding:14px; border-radius:var(--radius-sm); border:1px solid var(--border-light);">
                         <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-                            <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/36" class="player-avatar-sm" style="width:36px; height:36px;" alt="">
+                            <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" style="width:36px; height:36px;" alt="">
                             <div>
                                 <h4 style="color:var(--text-main); font-size:15px; margin:0;">${esc(p.name)}</h4>
                                 <span class="badge ${p.isOnline ? "green" : "gray"}" style="margin-top:2px;">${p.isOnline ? "ОНЛАЙН" : "ОФФЛАЙН"}</span>

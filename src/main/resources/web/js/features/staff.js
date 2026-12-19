@@ -10,6 +10,7 @@ import {
   esc,
   fmtTime,
   openModal,
+  playerAvatarUrl,
   renderSvgIcon,
   showToast,
 } from "./ui.js";
@@ -200,7 +201,7 @@ export async function renderStaffView() {
                                         <tr>
                                             <td>
                                                 <div style="display:flex; align-items:center; gap:8px;">
-                                                    <img src="https://mc-heads.net/avatar/${encodeURIComponent(inv.username || "")}/24" class="player-avatar-sm" alt="" style="width:24px; height:24px; border-radius:4px;">
+                                                    <img src="${playerAvatarUrl(inv.username)}" class="player-avatar-sm" alt="" style="width:24px; height:24px; border-radius:4px;">
                                                     <b style="color:var(--text-main);">${esc(inv.username)}</b>
                                                 </div>
                                             </td>
@@ -306,7 +307,7 @@ export async function renderStaffView() {
                                     <tr>
                                         <td>
                                             <div style="display:flex; align-items:center; gap:8px;">
-                                                <img src="https://mc-heads.net/avatar/${encodeURIComponent(a.username || "")}/26" class="player-avatar-sm" alt="" style="width:26px; height:26px; border-radius:4px;">
+                                                <img src="${playerAvatarUrl(a.username)}" class="player-avatar-sm" alt="" style="width:26px; height:26px; border-radius:4px;">
                                                 <div>
                                                     <b style="color:var(--text-main);">${esc(a.username)}</b>
                                                     ${isSelf ? '<span class="badge gray" style="font-size:10px; margin-left:4px;">ВЫ</span>' : ""}
