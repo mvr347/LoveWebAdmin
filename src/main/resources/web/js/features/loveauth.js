@@ -22,7 +22,7 @@ export async function renderAuthView(mode = "web") {
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>АУТЕНТИФИКАЦИЯ И БЕЗОПАСНОСТЬ</h2>
+                    <h2>Аутентификация и безопасность</h2>
                     <p>Сессии сотрудников и безопасность игровых аккаунтов</p>
                 </div>
                 <div class="view-actions" id="auth-header-actions">

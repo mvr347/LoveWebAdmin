@@ -25,7 +25,7 @@ export async function renderStaffView() {
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>ПЕРСОНАЛ</h2>
+                    <h2>${sub==="roles"?"Роли и права":"Сотрудники"}</h2>
                     <p>Сотрудники, приглашения и роли веб-панели</p>
                 </div>
                 <div class="view-actions" id="staff-header-actions">
@@ -81,13 +81,13 @@ export async function renderStaffView() {
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
                     <div class="filter-tags" id="personnel-filter-tags">
                         <button type="button" class="filter-tag-btn ${currentFilter === "active" ? "active" : ""}" data-filter="active">
-                            Активные сотрудники (<span id="count-active">0</span>)
+                            <span>Активные сотрудники (<span id="count-active">0</span>)</span>
                         </button>
                         <button type="button" class="filter-tag-btn ${currentFilter === "invites" ? "active" : ""}" data-filter="invites">
-                            Приглашения (<span id="count-invites">0</span>)
+                            <span>Приглашения (<span id="count-invites">0</span>)</span>
                         </button>
                         <button type="button" class="filter-tag-btn ${currentFilter === "review" ? "active" : ""}" data-filter="review">
-                            Требуют решения (<span id="count-review">0</span>)
+                            <span>Требуют решения (<span id="count-review">0</span>)</span>
                         </button>
                     </div>
                     <button type="button" class="secondary btn-sm" id="btn-refresh-staff">

@@ -69,7 +69,17 @@ export function installTableControls() {
       apply(table, hidden);
     }
   }
-  new MutationObserver(refresh).observe(
+  // Один проход за кадр: вставка «Столбцы» происходит до отрисовки и не вызывает прыжка таблицы.
+  let refreshQueued = false;
+  const scheduleRefresh = () => {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    requestAnimationFrame(() => {
+      refreshQueued = false;
+      refresh();
+    });
+  };
+  new MutationObserver(scheduleRefresh).observe(
     document.getElementById("app") || document.body,
     { subtree: true, childList: true },
   );

@@ -313,7 +313,7 @@ export async function renderSeparatedPenalties(area, history = false) {
   const host = area.querySelector("[data-penalty-body]");
   if (history) {
     host.innerHTML =
-      '<div class="view-header"><div class="view-title-block"><h2>ИСТОРИЯ НАКАЗАНИЙ</h2><p>Выдача и снятие ограничений. Переписка по обращениям остаётся в их делах.</p></div></div><label class="history-search">Поиск<input type="search" data-history-search data-search placeholder="Игрок, причина или сотрудник"></label><div data-history-content id="restriction-history">Загрузка истории…</div>';
+      '<div class="view-header"><div class="view-title-block"><h2>История наказаний</h2><p>Выдача и снятие ограничений. Переписка по обращениям остаётся в их делах.</p></div></div><label class="history-search">Поиск<input type="search" data-history-search data-search placeholder="Игрок, причина или сотрудник"></label><div data-history-content id="restriction-history">Загрузка истории…</div>';
     try {
       const [historyData, bans] = await Promise.all([
         api("GET", "/api/moderation/history"),

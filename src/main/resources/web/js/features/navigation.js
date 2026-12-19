@@ -22,7 +22,7 @@ import {
   updateNotificationsBadge,
 } from "./notifications.js";
 import { openAdminSettingsModal } from "./settings.js";
-import { renderPunishmentsView, updateReportsBadge } from "./moderation.js";
+import { renderPunishmentsView, updateReportsBadge, paintReportsBadge } from "./moderation.js";
 import { renderDashboardView } from "./dashboard.js";
 import { renderJournalView } from "./journal.js";
 import { renderAnticheatView } from "./vesuvio.js";
@@ -367,6 +367,62 @@ function getVisibleSettingsSubitems() {
     .map((item) => ({ ...item, icon }));
 }
 
+/**
+ * Обновляет боковое меню без пересборки DOM, если структура не изменилась:
+ * меняются только active/aria-current, поэтому нет мерцания, потери прокрутки и счётчиков.
+ * При смене структуры (вход/выход из раздела) меню пересобирается с направленной анимацией.
+ */
+function syncSidebarNav(nav, html, category) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const next = [...tpl.content.children];
+  const current = [...nav.children];
+  const same =
+    nav.dataset.navMode === String(category || "") &&
+    current.length === next.length &&
+    current.every(
+      (el, i) =>
+        el.tagName === next[i].tagName &&
+        el.dataset.nav === next[i].dataset.nav &&
+        el.dataset.navCategory === next[i].dataset.navCategory,
+    );
+  if (same) {
+    current.forEach((el, i) => {
+      const active = next[i].classList.contains("active");
+      if (el.classList.contains("active") !== active) el.classList.toggle("active", active);
+      if (active && next[i].hasAttribute("aria-current")) el.setAttribute("aria-current", "page");
+      else el.removeAttribute("aria-current");
+    });
+    return;
+  }
+  const hadCategory = nav.dataset.navMode;
+  const wasBuilt = nav.dataset.navMode !== undefined;
+  nav.dataset.navMode = String(category || "");
+  nav.innerHTML = html;
+  paintReportsBadge();
+  if (wasBuilt) {
+    const forward = Boolean(category) && !hadCategory;
+    nav.classList.remove("nav-swap-forward", "nav-swap-back");
+    void nav.offsetWidth;
+    nav.classList.add(forward ? "nav-swap-forward" : "nav-swap-back");
+    clearTimeout(syncSidebarNav.timer);
+    syncSidebarNav.timer = setTimeout(
+      () => nav.classList.remove("nav-swap-forward", "nav-swap-back"),
+      320,
+    );
+  }
+}
+
+let pageEnterTimer = 0;
+/** Запускает мягкое появление вкладки; повторный вызов при быстром переключении не накладывает анимации. */
+function playPageEnter(area) {
+  clearTimeout(pageEnterTimer);
+  area.classList.remove("page-enter");
+  void area.offsetWidth;
+  area.classList.add("page-enter");
+  pageEnterTimer = setTimeout(() => area.classList.remove("page-enter"), 340);
+}
+
 export function renderSidebarNav() {
   const nav = document.getElementById("sidebar-nav");
   if (!nav) return;
@@ -374,7 +430,7 @@ export function renderSidebarNav() {
   if (cat === "settings") {
     const items = getVisibleSettingsSubitems();
     const activeTab = state.activeSettingsTab || items[0]?.tab || "server";
-    nav.innerHTML = `
+    syncSidebarNav(nav, `
       <button type="button" class="sidebar-back-btn" data-nav-back>← Назад</button>
       <div class="sidebar-category-title">Настройки панели</div>
       ${items
@@ -386,12 +442,12 @@ export function renderSidebarNav() {
           </button>`;
         })
         .join("")}
-    `;
+    `, "settings");
     return;
   }
   if (cat === "logs") {
     const items = getVisibleLogsSubitems();
-    nav.innerHTML = `
+    syncSidebarNav(nav, `
       <button type="button" class="sidebar-back-btn" data-nav-back>← Назад</button>
       <div class="sidebar-category-title">Журналы и история</div>
       ${items
@@ -403,7 +459,7 @@ export function renderSidebarNav() {
           </button>`;
         })
         .join("")}
-    `;
+    `, "logs");
     return;
   }
 
@@ -434,7 +490,7 @@ export function renderSidebarNav() {
     rootSections.push(s);
   }
 
-  nav.innerHTML = rootSections
+  syncSidebarNav(nav, rootSections
     .map((s, i) => {
       const previous = rootSections[i - 1];
       const isActive = s.category === "logs"
@@ -452,7 +508,7 @@ export function renderSidebarNav() {
           ${s.category ? '<span class="nav-chevron">›</span>' : keyShortcut !== undefined ? `<span class="nav-key-badge">${keyShortcut}</span>` : ""}
         </button>`;
     })
-    .join("");
+    .join(""), "");
 }
 
 export async function navigateTo(sectionId, recordHistory = true) {
@@ -520,9 +576,9 @@ export async function navigateTo(sectionId, recordHistory = true) {
   }
   const area = document.getElementById("content-area");
   if (!area) return;
-  area.classList.remove("page-enter");
-  void area.offsetWidth;
-  area.classList.add("page-enter");
+  // Новая вкладка всегда открывается сверху: иначе остаётся прокрутка прошлой и контент «прыгает».
+  area.scrollTop = 0;
+  const rendering = (async () => {
   switch (sectionId) {
     case "dashboard":
       await renderDashboardView();
@@ -587,6 +643,10 @@ export async function navigateTo(sectionId, recordHistory = true) {
       await renderDashboardView();
       break;
   }
+  })();
+  // Синхронная часть отрисовки уже заменила содержимое — запускаем появление нового, а не старого экрана.
+  playPageEnter(area);
+  await rendering;
   await restoreView(sectionId);
 }
 export function exposeNavigateTo() {
