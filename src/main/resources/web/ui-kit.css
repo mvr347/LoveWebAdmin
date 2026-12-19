@@ -1,0 +1,395 @@
+/* ==========================================================================
+   UI-kit: единые кнопки, вкладки, чипы, скелетоны, панель фильтров.
+   Подключается последним. Правила не опираются на порядок старых файлов:
+   у каждого компонента один источник стиля.
+   ========================================================================== */
+
+:root {
+  --control-h: 32px;
+  --control-h-sm: 28px;
+  --control-h-lg: 36px;
+  --control-r: 8px;
+  --btn-primary: #c43148;
+  --btn-primary-hover: #b02a40;
+  --skeleton-tone: color-mix(in oklab, var(--bg-surface) 88%, var(--text-main));
+  --skeleton-highlight: color-mix(in oklab, var(--bg-surface) 76%, var(--text-main));
+}
+
+/* ---------- Кнопки: только подпись, без иконок-«лунок» ---------- */
+button.ui-button:is(.primary, .secondary, .danger):not(.ui-tab):not(.ui-icon-button):not(.ui-chip),
+a.ui-button:is(.primary, .secondary),
+.modal-footer > button.ui-button:not(.ui-icon-button):not(.ui-tab),
+.modal-footer > a.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--control-h);
+  min-height: var(--control-h);
+  padding: 0 14px;
+  border-radius: var(--control-r);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+}
+button.ui-button.btn-sm:not(.ui-tab):not(.ui-chip) {
+  height: var(--control-h-sm);
+  min-height: var(--control-h-sm);
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+button.ui-button.primary:not(.ui-tab):not(.ui-chip),
+a.ui-button.primary {
+  background: var(--btn-primary);
+  border-color: var(--btn-primary);
+  color: #fff;
+}
+button.ui-button.primary:hover:not(:disabled):not(.ui-tab),
+a.ui-button.primary:hover {
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+  box-shadow: none;
+}
+button.ui-button.danger:not(.ui-tab) {
+  background: transparent;
+  border-color: var(--red-border);
+  color: var(--red);
+}
+button.ui-button.danger:hover:not(:disabled):not(.ui-tab) {
+  background: var(--red-bg);
+  border-color: var(--red);
+  color: var(--red);
+}
+button.ui-button.secondary:not(.ui-tab):not(.ui-chip),
+a.ui-button.secondary,
+.modal-footer > button.ui-button:not(.primary):not(.danger):not(.ui-icon-button):not(.ui-tab) {
+  background: var(--card-bg);
+  border: 1px solid var(--border-light);
+  color: var(--text-main);
+}
+button.ui-button.secondary:hover:not(:disabled):not(.ui-tab):not(.ui-chip),
+a.ui-button.secondary:hover {
+  background: var(--card-bg-hover);
+  border-color: var(--accent);
+}
+.modal-footer { align-items: center; }
+.modal-footer > button.ui-button,
+.modal-footer > a.ui-button { flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .modal-footer > button.ui-button,
+  .modal-footer > a.ui-button { flex: 1 1 auto; }
+}
+
+/* Крестик в углу окна — единственная кнопка со значком закрытия */
+button.close-btn.ui-icon-button {
+  width: var(--control-h);
+  height: var(--control-h);
+  min-width: var(--control-h);
+  min-height: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--control-r);
+  background: transparent;
+  color: var(--text-muted);
+}
+button.close-btn.ui-icon-button:hover {
+  background: var(--card-bg-hover);
+  color: var(--text-main);
+  transform: none;
+}
+
+/* ---------- Вкладки: одна полоса с разделителем и подчёркиванием ---------- */
+.ui-tabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.ui-tabs::-webkit-scrollbar { display: none; }
+.ui-tabs > .ui-tab {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  transform: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.ui-tabs > .ui-tab:hover:not(:disabled) {
+  background: var(--card-bg-hover);
+  color: var(--text-main);
+  border: 0;
+}
+.ui-tabs > .ui-tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text-heading);
+  border: 0;
+}
+.ui-tabs > .ui-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--accent);
+}
+.ui-tabs > .ui-tab:focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: -2px;
+}
+/* Слот действий справа от вкладок (период, кнопки) */
+.ui-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--border);
+}
+.ui-tabs-bar > .ui-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  box-shadow: none;
+}
+.ui-tabs-bar > .ui-tabs-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+@media (forced-colors: active) {
+  .ui-tabs > .ui-tab[aria-selected="true"]::after { border-color: Highlight; }
+}
+
+/* ---------- Чипы-фильтры: выбранный чип залит акцентом ---------- */
+.filter-tags > .ui-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--control-h-sm);
+  min-height: var(--control-h-sm);
+  padding: 0 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  background: var(--card-inner-bg);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  box-shadow: none;
+}
+.filter-tags > .ui-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--card-bg-hover);
+  color: var(--text-main);
+}
+.filter-tags > .ui-chip[aria-pressed="true"] {
+  background: var(--btn-primary);
+  border-color: var(--btn-primary);
+  color: #fff;
+}
+
+/* ---------- Скелетон загрузки (aria-busy — единственный хук) ---------- */
+.ui-skeleton[aria-busy="true"] { pointer-events: none; user-select: none; }
+.ui-skeleton[aria-busy="true"] .sk {
+  display: block;
+  border-radius: 6px;
+  background: var(--skeleton-tone);
+  color: transparent;
+  position: relative;
+  overflow: hidden;
+}
+.ui-skeleton[aria-busy="true"] .sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+  animation: ui-shimmer 1.4s ease-in-out infinite;
+}
+.ui-skeleton .sk-line { height: 12px; margin: 8px 0; }
+.ui-skeleton .sk-title { height: 22px; width: 220px; max-width: 60%; margin: 0 0 8px; }
+.ui-skeleton .sk-sub { height: 12px; width: 360px; max-width: 80%; }
+.ui-skeleton .sk-tab { height: 40px; width: 96px; border-radius: 6px 6px 0 0; }
+.ui-skeleton .sk-card { height: 96px; border-radius: 10px; }
+.ui-skeleton .sk-chart { height: 220px; border-radius: 10px; }
+.ui-skeleton .sk-row { height: 44px; border-radius: 6px; margin: 8px 0; }
+.ui-skeleton .sk-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 16px 0; }
+.ui-skeleton .sk-tabs { display: flex; gap: 6px; margin: 18px 0; border-bottom: 1px solid var(--border); }
+@keyframes ui-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton[aria-busy="true"] .sk::after { animation: none; display: none; }
+}
+@media (forced-colors: active) {
+  .ui-skeleton[aria-busy="true"] .sk {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+  .ui-skeleton[aria-busy="true"] .sk::after { display: none; }
+}
+.ui-loading-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Хлебные крошки: обе кликабельные крошки одинаково видны в обеих темах ---------- */
+.cf-breadcrumbs .cf-crumb-root,
+.cf-breadcrumbs .cf-crumb-cat {
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h-sm);
+  min-height: var(--control-h-sm);
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cf-breadcrumbs .cf-crumb-cat { font-weight: 500; color: var(--text-secondary); }
+.cf-breadcrumbs .cf-crumb-root:hover,
+.cf-breadcrumbs .cf-crumb-cat:hover {
+  background: var(--card-bg-hover);
+  color: var(--accent-light);
+}
+.cf-breadcrumbs .cf-crumb-cat[hidden],
+.cf-breadcrumbs .cf-crumb-sep[hidden] { display: none; }
+
+/* ---------- Сайдбар: быстрый поиск и кнопка сворачивания видны в обеих темах и в свёрнутом виде ---------- */
+.kumo-search-btn {
+  background: var(--input-bg);
+  color: var(--text-secondary);
+}
+.kumo-search-btn svg { flex: 0 0 auto; width: 16px; height: 16px; color: var(--text-secondary); }
+.kumo-search-btn:hover { background: var(--card-bg-hover); color: var(--text-heading); }
+.sidebar-collapse-btn {
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: var(--control-r);
+  color: var(--text-secondary);
+}
+.sidebar-collapse-btn svg { width: 18px; height: 18px; flex: 0 0 auto; transition: transform 0.15s ease; }
+.app-sidebar.collapsed .sidebar-collapse-btn svg { transform: scaleX(-1); }
+.app-sidebar.collapsed .kumo-search-btn {
+  width: var(--control-h);
+  height: var(--control-h);
+  margin-inline: auto;
+  justify-content: center;
+  padding: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-collapse-btn svg { transition: none; }
+}
+
+/* ---------- Панель фильтров: поиск + кнопка «Фильтры» + выезжающая справа панель ---------- */
+.ui-filterbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ui-filterbar-search { position: relative; flex: 1 1 auto; min-width: 180px; }
+.ui-filterbar-search > input { padding-left: 34px; }
+.ui-filterbar-search > .ui-filterbar-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; color: var(--text-muted); pointer-events: none;
+}
+.ui-filter-trigger { gap: 8px; }
+.ui-filter-trigger.has-filters { border-color: var(--accent); }
+.ui-filter-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--btn-primary); color: #fff; font-size: 11px; font-weight: 600;
+}
+.ui-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.ui-filter-chips[hidden] { display: none; }
+.ui-filter-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: var(--control-h-sm); padding: 0 10px;
+  border: 1px solid var(--accent); border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text-main);
+  font-size: 12px; font-weight: 500;
+}
+.ui-filter-chip::after { content: "×"; color: var(--text-muted); font-size: 14px; line-height: 1; }
+.ui-filter-chip:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+
+dialog.ui-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0;
+  width: min(420px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
+  border: 0; border-left: 1px solid var(--border-light); border-radius: 0;
+  background: var(--bg-surface); color: var(--text-main);
+  overscroll-behavior: contain;
+  transform: translateX(0); opacity: 1;
+  transition: transform 0.22s var(--ease-out), opacity 0.22s ease, overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+}
+dialog.ui-drawer:not([open]) { display: none; }
+@starting-style { dialog.ui-drawer[open] { transform: translateX(32px); opacity: 0; } }
+dialog.ui-drawer::backdrop {
+  background: rgba(12, 5, 9, 0.45); overflow: hidden; overscroll-behavior: contain;
+  transition: opacity 0.22s ease, overlay 0.22s allow-discrete, display 0.22s allow-discrete;
+}
+@starting-style { dialog.ui-drawer[open]::backdrop { opacity: 0; } }
+.ui-drawer-form { display: flex; flex-direction: column; height: 100%; margin: 0; }
+.ui-drawer-header, .ui-drawer-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 20px; flex: 0 0 auto;
+}
+.ui-drawer-header { border-bottom: 1px solid var(--border); }
+.ui-drawer-header h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-heading); }
+.ui-drawer-footer { border-top: 1px solid var(--border); background: var(--card-bg-subtle); }
+.ui-drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+.ui-drawer-body .filter-tags { flex-direction: column; align-items: stretch; }
+.ui-drawer-body .filter-tags > .ui-chip { justify-content: flex-start; border-radius: var(--control-r); height: var(--control-h); }
+.ui-drawer-body input, .ui-drawer-body select { width: 100% !important; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.ui-drawer, dialog.ui-drawer::backdrop { transition: none; }
+}
+
+/* ---------- Глобальный поиск: разделы — компактные строки, а не стопка карточек ---------- */
+.global-search-drawer .search-result-section {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 0 0 4px; padding: 0 8px 0 14px; min-height: 40px;
+  border: 0; border-radius: var(--control-r); background: transparent; cursor: pointer;
+}
+.global-search-drawer .search-result-section:hover { background: var(--card-bg-hover); }
+.global-search-drawer .search-result-section strong { font-size: 13px; font-weight: 500; }
+.global-search-drawer .search-result-section > button {
+  height: var(--control-h-sm); min-height: var(--control-h-sm); padding: 0 10px;
+  border: 0; background: transparent; color: var(--text-muted); font-size: 12px;
+}
+.global-search-drawer .search-result-section:hover > button { color: var(--accent-light); }
+.kumo-back-main-btn { background: var(--card-inner-bg); color: var(--text-main); border: 1px solid var(--border); }
+.kumo-back-main-btn:hover { background: var(--card-bg-hover); }

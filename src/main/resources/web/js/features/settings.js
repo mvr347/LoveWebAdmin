@@ -412,14 +412,14 @@ export async function openAdminSettingsModal(
                                     <div style="font-size:11.5px; color:var(--text-muted);">Завершите активные сессии на всех остальных смартфонах и ПК</div>
                                 </div>
                                 <button type="button" class="danger btn-sm" id="btn-sec-terminate-other" style="display:flex; align-items:center; gap:6px;">
-                                    ${renderSvgIcon("ban", "white", 12)} ЗАВЕРШИТЬ ДРУГИЕ
+                                    Завершить другие сессии
                                 </button>
                             </div>
                             ${
                               state.me.totpEnabled
                                 ? `
                                 <button type="button" class="secondary btn-sm" id="btn-sec-regen-codes" style="width:100%; font-size:11px; margin-top:10px; display:flex; align-items:center; justify-content:center; gap:6px;">
-                                    ${renderSvgIcon("refresh", "gray", 12)} СГЕНЕРИРОВАТЬ НОВЫЕ РЕЗЕРВНЫЕ КОДЫ 2FA
+                                    Сгенерировать новые резервные коды 2FA
                                 </button>
                             `
                                 : ""

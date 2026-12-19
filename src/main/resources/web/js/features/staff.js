@@ -30,7 +30,7 @@ export async function renderStaffView() {
                     <p>Сотрудники, приглашения и роли веб-панели</p>
                 </div>
                 <div class="view-actions" id="staff-header-actions">
-                    <button type="button" class="primary" id="btn-add-staff">+ ДОБАВИТЬ СОТРУДНИКА</button>
+                    <button type="button" class="primary" id="btn-add-staff">Добавить сотрудника</button>
                 </div>
             </div>
             <div class="workspace-primary-tabs" id="staff-sub-tabs" style="margin-bottom:18px;">
@@ -47,12 +47,12 @@ export async function renderStaffView() {
     const headerActions = document.getElementById("staff-header-actions");
     if (headerActions) {
       if (sub === "personnel") {
-        headerActions.innerHTML = `<button type="button" class="primary" id="btn-add-staff">+ ДОБАВИТЬ СОТРУДНИКА</button>`;
+        headerActions.innerHTML = `<button type="button" class="primary" id="btn-add-staff">Добавить сотрудника</button>`;
         document
           .getElementById("btn-add-staff")
           ?.addEventListener("click", openInviteWizardModal);
       } else {
-        headerActions.innerHTML = `<button type="button" class="primary" id="btn-create-role">+ СОЗДАТЬ РОЛЬ</button>`;
+        headerActions.innerHTML = `<button type="button" class="primary" id="btn-create-role">Создать роль</button>`;
         document
           .getElementById("btn-create-role")
           ?.addEventListener("click", openCreateRoleModal);
@@ -91,9 +91,6 @@ export async function renderStaffView() {
                             <span>Требуют решения (<span id="count-review">0</span>)</span>
                         </button>
                     </div>
-                    <button type="button" class="secondary btn-sm" id="btn-refresh-staff">
-                        ${renderSvgIcon("refresh", "gray", 13)} Обновить
-                    </button>
                 </div>
                 <div id="personnel-table-container">
                     <div style="text-align:center; padding:30px; color:var(--text-muted);">Загрузка данных...</div>
@@ -112,9 +109,6 @@ export async function renderStaffView() {
           );
         renderPersonnelList();
       });
-    document
-      .getElementById("btn-refresh-staff")
-      ?.addEventListener("click", loadPersonnelData);
     await loadPersonnelData();
   }
   async function loadPersonnelData() {

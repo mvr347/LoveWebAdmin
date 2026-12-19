@@ -254,6 +254,5 @@ installWorkspace();
     for (const result of results)
       if (result.status === "rejected") fail(result.reason);
   }
-  $("refresh").onclick = () => load().catch(fail);
   load().catch(fail);
 })();

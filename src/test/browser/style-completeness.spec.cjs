@@ -12,12 +12,12 @@ for(const width of [1440,390])test(`shared form controls, tabs and empty lists f
  await page.locator('#restriction-form [data-modal-close]').click();
  await page.evaluate(()=>window.navigateTo('auth'));
  await expect(page.locator('#auth-subtabs .active')).toHaveCSS('box-shadow','none');
- expect(await page.locator('#auth-subtabs').evaluate(e=>getComputedStyle(e).flexWrap)).toBe('wrap');
+ expect(await page.locator('#auth-subtabs').evaluate(e=>getComputedStyle(e).flexWrap)).toBe('nowrap');
  await page.evaluate(()=>window.navigateTo('anticheat'));
  await expect(page.locator('#anticheat-tabs button')).toHaveCount(4);
- for(const button of await page.locator('#anticheat-tabs button').all()){
-  const box=await button.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(width);
- }
+ // Вкладки не переносятся на вторую строку: при нехватке места полоса прокручивается, но сама остаётся в экране.
+ const strip=await page.locator('#anticheat-tabs').boundingBox();expect(strip.x).toBeGreaterThanOrEqual(0);expect(strip.x+strip.width).toBeLessThanOrEqual(width);
+ const tops=await page.locator('#anticheat-tabs button').evaluateAll(items=>new Set(items.map(item=>Math.round(item.getBoundingClientRect().top))).size);expect(tops).toBe(1);
  for(const section of ['appeals','support']){
   await page.evaluate(section=>window.navigateTo(section),section);
   await expect(page.locator('.reference-empty-state h3')).toHaveText('Обращений пока нет');

@@ -25,6 +25,7 @@ import {
 import { openAdminSettingsModal } from "./settings.js";
 import { renderPunishmentsView, updateReportsBadge, paintReportsBadge } from "./moderation.js";
 import { renderDashboardView } from "./dashboard.js";
+import { showSkeleton, hideSkeleton } from "../core/loading.js";
 // Secondary routes are lazy-loaded in navigateTo() to reduce initial boot payload.
 // ---------- Main Application Layout (Sidebar + Viewport) ----------
 
@@ -83,7 +84,7 @@ export function renderAppLayout() {
                         <div class="topbar-left cf-breadcrumbs" style="display:flex; align-items:center; gap:8px;">
                             <button type="button" class="cf-crumb-root" id="breadcrumb-root-btn">WebAdmin</button>
                             <span class="cf-crumb-sep" aria-hidden="true">/</span>
-                            <span class="cf-crumb-cat" id="breadcrumb-category">Дашборд</span>
+                            <button type="button" class="cf-crumb-cat" id="breadcrumb-category">Дашборд</button>
                             <span class="cf-crumb-sep" aria-hidden="true">/</span>
                             <h1 class="topbar-page-title cf-crumb-current" id="topbar-page-title">Дашборд</h1>
                         </div>
@@ -134,6 +135,7 @@ export function renderAppLayout() {
                     </nav>
 
                     <!-- Content Body -->
+                    <div class="ui-loading-status" id="content-status" role="status"></div>
                     <div class="content-area" id="content-area" tabindex="-1">
                         <!-- Active view renders here -->
                     </div>
@@ -209,6 +211,27 @@ export function renderAppLayout() {
     state.sidebarCategory = null;
     renderSidebarNav();
     navigateTo("dashboard");
+  });
+
+  // Средняя крошка («Журнал», «Сервер», «Сайт») возвращает на начало своей категории
+  // и раскрывает свёрнутое боковое меню, чтобы было видно, где пользователь находится.
+  document.getElementById("breadcrumb-category")?.addEventListener("click", () => {
+    const cat = state.sidebarCategory;
+    if (state.sidebarCollapsed) {
+      state.sidebarCollapsed = false;
+      state.browserStorage.setItem("wa_sidebar_collapsed", "false");
+      document.getElementById("app-sidebar")?.classList.remove("collapsed");
+    }
+    if (!cat) {
+      navigateTo("dashboard");
+      return;
+    }
+    renderSidebarNav();
+    const first = document.querySelector(
+      '#sidebar-nav [data-sidebar-view="subpanel"] .kumo-collapsible [data-nav]',
+    )?.dataset.nav;
+    if (first && first !== state.activeNavSection) navigateTo(first);
+    else document.querySelector('#sidebar-nav [data-sidebar-view="subpanel"] [data-nav].active')?.focus();
   });
 
   // Sidebar navigation clicks (supports Kumo accordions, sliding categories, search, pin, and Back)
@@ -661,6 +684,17 @@ export function renderSidebarNav(force = false) {
   paintReportsBadge();
 }
 
+/** Раскрывает группу бокового меню, в которой находится открытая страница (в том числе «Дашборд → Информация»). */
+function revealActiveNavGroup(sectionId) {
+  const item = document.querySelector(`#sidebar-nav [data-nav="${CSS.escape(sectionId)}"]`);
+  const box = item?.closest(".kumo-collapsible");
+  const id = box?.querySelector("[data-kumo-accordion]")?.dataset.kumoAccordion;
+  if (!box || !id || box.getAttribute("data-open") === "true") return;
+  box.setAttribute("data-open", "true");
+  state.collapsedSidebarGroups = state.collapsedSidebarGroups || {};
+  state.collapsedSidebarGroups[id] = false;
+}
+
 export async function navigateTo(sectionId, recordHistory = true) {
   let settingsTab = null;
   if (typeof sectionId === "string" && sectionId.startsWith("settings:")) {
@@ -673,6 +707,8 @@ export async function navigateTo(sectionId, recordHistory = true) {
   if(!target)return;
   if (target && !isSectionVisible(target)) return;
   closeAllModals();
+  // Панели фильтров живут в <body>: убираем прежние, чтобы не копились дубли полей.
+  document.querySelectorAll("dialog.ui-drawer").forEach((drawer) => drawer.remove());
   captureView();
   if (recordHistory)
     history.pushState(
@@ -692,6 +728,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
     state.sidebarCategory = SECTION_TO_KUMO_CAT[sectionId] || null;
   }
   renderSidebarNav();
+  revealActiveNavGroup(sectionId);
 
   // Update active class in sidebar and compact nav
   document
@@ -717,6 +754,11 @@ export async function navigateTo(sectionId, recordHistory = true) {
   const catLabels = { journal: "Журнал", server: "Сервер", site: "Сайт", settings: "Сайт" };
   if (crumbCat) {
     crumbCat.textContent = catLabels[state.sidebarCategory] || "Дашборд";
+    // На самом дашборде средняя крошка повторяла бы заголовок.
+    const hideCat = sectionId === "dashboard";
+    crumbCat.hidden = hideCat;
+    if (crumbCat.previousElementSibling?.classList.contains("cf-crumb-sep"))
+      crumbCat.previousElementSibling.hidden = hideCat;
   }
   if (topbarTitle) {
     const sec = state.SECTIONS.find((s) => s.id === sectionId);
@@ -734,6 +776,8 @@ export async function navigateTo(sectionId, recordHistory = true) {
   if (!area) return;
   // Новая вкладка всегда открывается сверху: иначе остаётся прокрутка прошлой и контент «прыгает».
   area.scrollTop = 0;
+  // Каркас появляется сразу; раздел заменяет его своим содержимым, как только готов.
+  showSkeleton(area, sectionId === "dashboard" ? "cards" : "page");
   const rendering = (async () => {
   switch (sectionId) {
     case "dashboard":
@@ -830,7 +874,17 @@ export async function navigateTo(sectionId, recordHistory = true) {
   })();
   // Синхронная часть отрисовки уже заменила содержимое — запускаем появление нового, а не старого экрана.
   playPageEnter(area);
-  await rendering;
+  try {
+    await rendering;
+  } catch (error) {
+    console.error("Не удалось открыть раздел", sectionId, error);
+    if (area.querySelector(".ui-skeleton")) {
+      area.innerHTML = `<div class="reference-error" role="alert">Не удалось открыть раздел: ${esc(error?.message || "ошибка загрузки")}. <button type="button" class="secondary btn-sm" id="section-retry">Повторить</button></div>`;
+      area.querySelector("#section-retry")?.addEventListener("click", () => navigateTo(sectionId, false));
+    }
+  } finally {
+    hideSkeleton(area);
+  }
   await restoreView(sectionId);
 }
 export function exposeNavigateTo() {

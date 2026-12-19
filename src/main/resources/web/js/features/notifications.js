@@ -61,7 +61,7 @@ export async function openNotificationsModal() {
                     <button type="button" class="filter-tag-btn" data-notification-filter="all">Все</button>
                 </nav>
                 <div class="notif-modal-actions">
-                    <button type="button" class="primary btn-sm" id="btn-create-notif">+ Создать объявление</button>
+                    <button type="button" class="primary btn-sm" id="btn-create-notif">Создать объявление</button>
                     <button type="button" class="secondary btn-sm" id="btn-read-all-notifs">Прочитать все</button>
                 </div>
             </div>

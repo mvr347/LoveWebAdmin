@@ -374,9 +374,6 @@ export async function renderDatabaseView() {
         doInspectPlayer();
       }
     });
-  document
-    .getElementById("db-refresh-btn")
-    ?.addEventListener("click", loadAnalytics);
   await loadAnalytics();
 }
 

@@ -133,6 +133,5 @@ installWorkspace();
       $("evidence").textContent = e.message;
     }
   }
-  $("refresh").onclick = () => load().catch(fail);
   load().catch(fail);
 })();

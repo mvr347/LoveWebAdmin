@@ -38,7 +38,6 @@ test('safe dictionary is visible, searchable, paginated and additions select the
   await expect(page.locator('#cf-filter')).toHaveValue('жестко');
   await expect(page.locator('#cf-rows')).toContainText('Из игры и панели');
   await expect(page.locator('#cf-rows')).toContainText('жестко');
-  await page.locator('#cf-refresh').click();await expect(page.locator('#cf-rows')).toContainText('жестко');
   await page.locator('#cf-rows [data-remove]').click();await expect(page.locator('#cf-rows')).toContainText('ничего не найдено');
   expect(errors).toEqual([]);
 });
@@ -47,7 +46,7 @@ test('a failed word load keeps section controls and can be retried',async({page}
   await page.evaluate(()=>window.cfFail=true);await page.locator('#cf-kinds [data-kind="safe"]').click();
   await expect(page.locator('#cf-list-status')).toContainText('Ошибка чтения словаря');
   await expect(page.locator('#cf-kinds')).toBeVisible();
-  await page.evaluate(()=>window.cfFail=false);await page.locator('#cf-refresh').click();
+  await page.evaluate(()=>window.cfFail=false);await page.locator('#cf-retry').click();
   await expect(page.locator('#cf-list-status')).toContainText('Всего: 125');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });

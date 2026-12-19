@@ -94,7 +94,6 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
           ${canManage ? `<form id="cf-add" class="cf-add-form"><input type="text" name="word" maxlength="100" placeholder="Новое слово или шаблон" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required><button class="primary" type="submit">Добавить</button></form>` : ""}
           <div class="cf-search-group">
             <input type="search" id="cf-filter" maxlength="64" placeholder="Поиск по списку" aria-label="Поиск по списку" value="${esc(query)}" autocorrect="off" autocapitalize="none" spellcheck="false">
-            <button type="button" class="secondary" id="cf-refresh">Обновить</button>
           </div>
         </div>
         <div id="cf-list-status" class="muted" style="color:var(--text-muted);font-size:12.5px;margin-bottom:10px;">Загрузка…</div>
@@ -145,7 +144,6 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
     );
   };
   content.querySelector("#cf-filter").addEventListener("input", () => {page = 0;draw();});
-  content.querySelector("#cf-refresh").addEventListener("click", () => wordsTab(content, canManage, kind, content.querySelector("#cf-filter").value));
   content.querySelector("#cf-prev").addEventListener("click", () => {page--;draw();});
   content.querySelector("#cf-next").addEventListener("click", () => {page++;draw();});
   content.querySelectorAll("#cf-kinds [data-kind]").forEach(b => b.addEventListener("click", () => wordsTab(content, canManage, b.dataset.kind)));
@@ -165,7 +163,15 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
     rows = result;draw();
   } catch (error) {
     if (!current()) return;
-    content.querySelector("#cf-list-status").textContent = "Не удалось загрузить список: " + error.message;
+    const status = content.querySelector("#cf-list-status");
+    status.textContent = "Не удалось загрузить список: " + error.message + " ";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.id = "cf-retry";
+    retry.className = "secondary btn-sm";
+    retry.textContent = "Повторить";
+    retry.addEventListener("click", () => wordsTab(content, canManage, kind, content.querySelector("#cf-filter").value));
+    status.append(retry);
     content.querySelector("#cf-prev").disabled = true;
     content.querySelector("#cf-next").disabled = true;
   }

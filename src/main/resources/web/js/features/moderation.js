@@ -117,7 +117,7 @@ export async function renderPunishmentsView(
                     <p>Единый центр обработки жалоб игроков, управления банами и работы с апелляциями</p>
                 </div>
                 <div class="view-actions" id="punishments-top-actions">
-                    <button type="button" class="primary" id="btn-ban-archive" class="secondary">Архив</button><button type="button" class="primary" id="btn-create-ban-top">+ ВЫДАТЬ БАН</button>
+                    <button type="button" class="secondary" id="btn-ban-archive">Архив</button><button type="button" class="primary" id="btn-create-ban-top">ВЫДАТЬ БАН</button>
                 </div>
             </div>
 
@@ -210,7 +210,6 @@ export async function renderPunishmentsView(
                         <button type="button" class="filter-tag-btn" data-status="closed">Закрытые</button>
                         <button type="button" class="filter-tag-btn" data-status="all">Все</button>
                     </div>
-                    <button type="button" class="secondary btn-sm" id="support-refresh">Обновить</button>
                 </div>
                 <div class="table-wrap">
                     <table>
@@ -993,9 +992,6 @@ export async function renderPunishmentsView(
         showToast("Ошибка загрузки апелляции", e.message, "error");
       }
     }
-    document
-      .getElementById("btn-refresh-appeals-list")
-      ?.addEventListener("click", renderLiveAppealsList);
     document
       .getElementById("appeals-status-filter")
       ?.addEventListener("change", renderLiveAppealsList);
