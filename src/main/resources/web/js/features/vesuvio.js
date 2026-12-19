@@ -20,7 +20,7 @@ export async function renderAnticheatView() {
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>АНТИЧИТ</h2>
+                    <h2>Античит</h2>
                     <p>Срабатывание — повод для проверки, а не доказательство чита. Разбирайте записи перед решением.</p>
                 </div>
                 <div class="view-actions radar-stream-header radar-stream-inline">

@@ -23,7 +23,7 @@ import {
   updateNotificationsBadge,
 } from "./notifications.js";
 import { openAdminSettingsModal } from "./settings.js";
-import { renderPunishmentsView, updateReportsBadge } from "./moderation.js";
+import { renderPunishmentsView, updateReportsBadge, paintReportsBadge } from "./moderation.js";
 import { renderDashboardView } from "./dashboard.js";
 // Secondary routes are lazy-loaded in navigateTo() to reduce initial boot payload.
 // ---------- Main Application Layout (Sidebar + Viewport) ----------
@@ -505,6 +505,16 @@ function renderKumoAccordion(id, label, iconHtml, itemsHtml, defaultOpen = true,
   </div>`;
 }
 
+let pageEnterTimer = 0;
+/** Запускает мягкое появление вкладки; повторный вызов при быстром переключении не накладывает анимации. */
+function playPageEnter(area) {
+  clearTimeout(pageEnterTimer);
+  area.classList.remove("page-enter");
+  void area.offsetWidth;
+  area.classList.add("page-enter");
+  pageEnterTimer = setTimeout(() => area.classList.remove("page-enter"), 340);
+}
+
 export function renderSidebarNav(force = false) {
   const nav = document.getElementById("sidebar-nav");
   if (!nav) return;
@@ -647,6 +657,8 @@ export function renderSidebarNav(force = false) {
     track.dataset.renderedCat = catKey;
   }
   track.classList.toggle("in-settings", Boolean(cat));
+  // Пересборка панелей стирает счётчик жалоб — возвращаем последнее известное значение.
+  paintReportsBadge();
 }
 
 export async function navigateTo(sectionId, recordHistory = true) {
@@ -720,6 +732,9 @@ export async function navigateTo(sectionId, recordHistory = true) {
   }
   const area = document.getElementById("content-area");
   if (!area) return;
+  // Новая вкладка всегда открывается сверху: иначе остаётся прокрутка прошлой и контент «прыгает».
+  area.scrollTop = 0;
+  const rendering = (async () => {
   switch (sectionId) {
     case "dashboard":
       await renderDashboardView();
@@ -812,6 +827,10 @@ export async function navigateTo(sectionId, recordHistory = true) {
       await renderDashboardView();
       break;
   }
+  })();
+  // Синхронная часть отрисовки уже заменила содержимое — запускаем появление нового, а не старого экрана.
+  playPageEnter(area);
+  await rendering;
   await restoreView(sectionId);
 }
 export function exposeNavigateTo() {

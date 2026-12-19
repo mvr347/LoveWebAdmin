@@ -25,7 +25,7 @@ export async function renderChatFilterView() {
   area.innerHTML = `
     <div class="view-header">
       <div class="view-title-block">
-        <h2>ФИЛЬТР ЧАТА</h2>
+        <h2>Фильтр чата</h2>
         <p>Слова, настройки и статистика LoveChatFilter</p>
       </div>
     </div>
