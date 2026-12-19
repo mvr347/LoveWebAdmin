@@ -4,54 +4,51 @@ async function ready(page) {
   await expect(page.locator("#app")).toContainText("PreviewOwner");
 }
 async function database(page) {
-  const desktop = page.locator('[data-nav="database"]');
+  const desktop = page.locator('[data-nav="database"]').first();
   await (
     (await desktop.isVisible())
       ? desktop
       : page.locator('[data-compact-nav="database"]')
   ).click();
-  await expect(page.locator("#db-metrics-grid")).toContainText(
-    "УНИКАЛЬНЫХ ИГРОКОВ",
-  );
+  await expect(page.locator(".ui-kpi").first()).toContainText("Пиковый онлайн");
 }
-test("the whole database switches views and preserves unique-player period and inspector", async ({
+test("the whole database switches tabs, keeps the period and the inspector", async ({
   page,
 }) => {
   await ready(page);
   await database(page);
-  await page.locator('[data-period="7d"]').click();
-  await expect(page.locator("#db-unique-view")).toBeVisible();
-  await page.locator('[data-db-view="general"]').click();
-  await expect(page.locator("#db-unique-view")).toBeHidden();
+  await page.locator('[data-db-period="7d"]').click();
+  await expect(page.locator('[data-db-period="7d"]')).toHaveClass(/active/);
+  await page.locator('[data-db-tab="server"]').click();
   await expect(page.locator("#db-general-content")).toContainText(
     "Аккаунты и активность",
   );
-  for (const id of [
-    "activity",
-    "clans",
-    "duels",
-    "hunt",
-    "adaptation",
-    "behavior",
-    "contracts",
-    "security",
-    "economy",
-    "moderation",
-    "reports",
-    "appeals",
-  ])
+  await expect(page.locator("#db-periods")).toBeHidden();
+  for (const id of ["activity", "clans", "duels", "moderation", "reports"])
     await expect(
       page.locator('[data-stat-section="' + id + '"]').first(),
     ).toBeVisible();
-  await expect(page.locator("#db-general-content")).toContainText(
-    "Охват: игроков онлайн",
-  );
-  await page.locator('[data-db-view="unique"]').click();
-  await expect(page.locator("#db-unique-view")).toBeVisible();
-  await expect(page.locator('[data-period="7d"]')).toHaveClass(/active/);
+  await page.locator('[data-db-tab="players"]').click();
+  await expect(page.locator('[data-db-period="7d"]')).toHaveClass(/active/);
   await page.locator("#inspect-player-name").fill("Ada123");
   await page.locator("#btn-inspect-player").click();
   await expect(page.locator("#inspector-card-result")).toContainText("Ada123");
+});
+test("every statistics tab draws a chart with a tooltip and a data table", async ({
+  page,
+}) => {
+  await ready(page);
+  await database(page);
+  for (const tab of ["online", "players", "performance", "moderation", "chat", "security"]) {
+    await page.locator('[data-db-tab="' + tab + '"]').click();
+    await expect(page.locator("#db-tab-" + tab)).toHaveAttribute("aria-selected", "true");
+    const svg = page.locator(".ui-chart svg").first();
+    await expect(svg).toBeVisible();
+    const box = await svg.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator(".ui-chart-tip").first()).toBeVisible();
+    await expect(page.locator(".ui-chart-table").first()).toBeAttached();
+  }
 });
 test("general statistics stay usable on mobile and escape provider labels and values", async ({
   page,
@@ -87,7 +84,7 @@ test("general statistics stay usable on mobile and escape provider labels and va
           )
         : original(path, options);
   });
-  await page.locator('[data-db-view="general"]').click();
+  await page.locator('[data-db-tab="server"]').click();
   await expect(page.locator("#db-general-content")).toContainText("<img src=x");
   await expect(page.locator("#db-general-content img")).toHaveCount(0);
   await expect(page.locator("#db-general-content")).toContainText(
@@ -120,13 +117,13 @@ test("a late statistics response cannot replace a newer visit to the database", 
           ))
         : original(path, options);
   });
-  await page.locator('[data-db-view="general"]').click();
+  await page.locator('[data-db-tab="server"]').click();
   await expect
     .poll(() => page.evaluate(() => typeof window.finishOldStats))
     .toBe("function");
   await page.locator('[data-nav="dashboard"]').click();
   await database(page);
-  await page.locator('[data-db-view="general"]').click();
+  await page.locator('[data-db-tab="server"]').click();
   await expect(page.locator("#db-general-content")).toContainText(
     "Аккаунты и активность",
   );
