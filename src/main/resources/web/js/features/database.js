@@ -1,15 +1,10 @@
 import { trustScoreCard } from "../core/trust-score.js";
 import { renderServerStatistics } from "../core/server-statistics.js";
+import { createPeriodPicker, resolveRange } from "../core/period-picker.js";
 import { drawChart, formatNumber, heatmap, sparkline, topList } from "../core/charts.js";
 import { api, esc, fmtDuration, fmtTime, playerAvatarUrl } from "./ui.js";
 // Информация: вкладки статистики в стиле Cloudflare Analytics. Период — справа в полосе вкладок.
 
-const PERIODS = [
-  ["1d", "24 часа", 1],
-  ["7d", "7 дней", 7],
-  ["30d", "30 дней", 30],
-  ["90d", "90 дней", 90],
-];
 const TABS = [
   ["online", "Онлайн"],
   ["players", "Игроки"],
@@ -31,7 +26,7 @@ export async function renderDatabaseView() {
   const lifetime = {};
   area.databaseOwner = lifetime;
   let tab = "online";
-  let period = "1d";
+  let period = { preset: "24h" };
   let generation = 0;
   area.innerHTML = `
     <div class="view-header"><div class="view-title-block"><h2>Информация</h2><p>Онлайн, игроки, производительность и активность сервера</p></div></div>
@@ -39,17 +34,11 @@ export async function renderDatabaseView() {
       <div class="ui-tabs" id="db-tabs" role="tablist" aria-label="Разделы статистики" data-activate-manual>
         ${TABS.map(([id, label]) => `<button type="button" class="${id === tab ? "active" : ""}" role="tab" id="db-tab-${id}" aria-controls="db-body" data-db-tab="${id}">${esc(label)}</button>`).join("")}
       </div>
-      <div class="ui-tabs-actions filter-tags" id="db-periods" role="group" aria-label="Период">
-        ${PERIODS.map(([id, label]) => `<button type="button" class="ui-chip${id === period ? " active" : ""}" data-db-period="${id}">${esc(label)}</button>`).join("")}
-      </div>
+      <div class="ui-tabs-actions" id="db-periods"></div>
     </div>
     <div id="db-body" role="tabpanel" aria-labelledby="db-tab-online" class="ui-stats-body"></div>`;
   const body = area.querySelector("#db-body");
-  const range = () => {
-    const days = PERIODS.find(([id]) => id === period)[2];
-    const to = Math.floor(Date.now() / 1000);
-    return { from: to - days * 86400, to };
-  };
+  const range = () => resolveRange(period);
   const fetchSeries = (metric) => {
     const { from, to } = range();
     return api("GET", `/api/analytics/series?metric=${metric}&from=${from}&to=${to}`);
@@ -183,12 +172,13 @@ export async function renderDatabaseView() {
     area.querySelector("#db-periods").hidden = tab === "server";
     load();
   });
-  area.querySelector("#db-periods").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-db-period]");
-    if (!button || button.dataset.dbPeriod === period) return;
-    period = button.dataset.dbPeriod;
-    area.querySelectorAll("[data-db-period]").forEach((item) => item.classList.toggle("active", item === button));
-    load();
+  createPeriodPicker({
+    host: area.querySelector("#db-periods"),
+    value: period,
+    onChange: (next) => {
+      period = next;
+      load();
+    },
   });
 
   let inspectorGeneration = 0;

@@ -1,5 +1,6 @@
-import { api, esc, fmtTime, hasPerm, openModal } from "./ui.js";
+import { api, esc, fmtTime, hasPerm, openModal, renderSvgIcon } from "./ui.js";
 import { state } from "../state.js";
+import { createFilterDrawer } from "../core/filterbar.js";
 import { confirmDialog } from "../core/dialogs.js";
 import {
   openRestrictionForm,
@@ -41,7 +42,12 @@ export async function renderPunishments(area, historyOnly = false) {
   if (!kinds.includes(memory.kind)) memory.kind = kinds[0];
   if (historyOnly) memory.stage = "history";
   const lifetime = state.requestGeneration;
-  area.innerHTML = `<section class="punishments-workspace reference-penalties"><header class="view-header"><div class="view-title-block"><h2>${historyOnly ? "История наказаний" : "Наказания"}</h2><p>${historyOnly ? "Завершённые баны и муты." : "Выдача и завершение наказаний."}</p></div><div class="view-actions"><button type="button" class="primary" data-create-punishment></button></div></header><div class="reference-case-layout punishment-layout"><section class="reference-panel punishment-list-panel"><div class="reference-panel-head punishment-panel-head"><div class="punishment-head-left"><nav class="workspace-primary-tabs punishment-kind-tabs" aria-label="Тип наказания">${kinds.map((kind) => `<button type="button" data-punishment-kind="${kind}">${names[kind]}</button>`).join("")}</nav><h3 data-list-title>Список наказаний</h3></div><nav class="filter-tags" data-stages aria-label="Раздел наказаний"></nav></div><div class="reference-search punishment-filters" ${historyOnly ? "" : "hidden"}><label>Игрок или причина<input type="search" data-query maxlength="128" value="${esc(memory.query)}" placeholder="Ник или текст причины"></label><label>Сотрудник<input type="search" data-actor maxlength="128" value="${esc(memory.actor)}" placeholder="Кто выдал"></label><label>С даты<input type="date" data-from value="${esc(memory.from)}"></label><label>По дату<input type="date" data-to value="${esc(memory.to)}"></label></div><p data-description class="muted"></p><p data-error role="alert" class="form-error"></p><div data-punishment-results class="punishment-records" aria-live="polite"></div><div class="reference-case-pager punishment-pagination" data-pager hidden><button type="button" class="secondary" data-page="-1">Предыдущая</button><span data-count></span><button type="button" class="secondary" data-page="1">Следующая</button></div></section><aside class="reference-panel reference-case-preview punishment-preview" data-punishment-preview aria-label="Карточка наказания" hidden></aside></div></section>`;
+  area.innerHTML = `<section class="punishments-workspace reference-penalties"><header class="view-header"><div class="view-title-block"><h2>${historyOnly ? "История наказаний" : "Наказания"}</h2><p>${historyOnly ? "Завершённые баны и муты." : "Выдача и завершение наказаний."}</p></div><div class="view-actions"><button type="button" class="primary" data-create-punishment></button></div></header>
+    <div class="ui-tabs-bar"><nav class="ui-tabs punishment-kind-tabs" aria-label="Тип наказания">${kinds.map((kind) => `<button type="button" data-punishment-kind="${kind}">${names[kind]}</button>`).join("")}</nav><div class="ui-tabs-actions filter-tags" data-stages role="group" aria-label="Раздел наказаний"></div></div>
+    <div class="ui-filterbar punishment-filters" ${historyOnly ? "" : "hidden"}><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" data-query maxlength="128" value="${esc(memory.query)}" placeholder="Ник или текст причины" aria-label="Игрок или причина"></div>
+      <div data-punishment-filter-fields hidden><div class="form-group"><label>Сотрудник<input type="search" data-actor maxlength="128" value="${esc(memory.actor)}" placeholder="Кто выдал"></label></div><div class="form-group"><label>Период</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input type="date" data-from value="${esc(memory.from)}" aria-label="С даты"><input type="date" data-to value="${esc(memory.to)}" aria-label="По дату"></div></div></div></div>
+    <div class="ui-filter-chips" data-punishment-chips hidden></div>
+    <div class="reference-case-layout punishment-layout"><section class="reference-panel punishment-list-panel"><p class="muted punishment-list-title" data-list-title></p><p data-description class="muted"></p><p data-error role="alert" class="form-error"></p><div data-punishment-results class="punishment-records" aria-live="polite"></div><div class="reference-case-pager punishment-pagination" data-pager hidden><button type="button" class="secondary" data-page="-1">Предыдущая</button><span data-count></span><button type="button" class="secondary" data-page="1">Следующая</button></div></section><aside class="reference-panel reference-case-preview punishment-preview" data-punishment-preview aria-label="Карточка наказания" hidden></aside></div></section>`;
   const host = area.firstElementChild,
     results = host.querySelector("[data-punishment-results]"),
     pager = host.querySelector("[data-pager]"),
@@ -400,6 +406,28 @@ export async function renderPunishments(area, historyOnly = false) {
       clearTimeout(timer);
       timer = setTimeout(load, 250);
     });
+  if (historyOnly) {
+    const inputOf = (selector) => host.querySelector(selector) || document.querySelector(selector);
+    createFilterDrawer({
+      fields: host.querySelector("[data-punishment-filter-fields]"),
+      anchor: host.querySelector(".punishment-filters .ui-filterbar-search"),
+      chipsHost: host.querySelector("[data-punishment-chips]"),
+      summary: () => {
+        const items = [];
+        for (const [selector, label, key] of [["[data-actor]", "Сотрудник", "actor"], ["[data-from]", "С", "from"], ["[data-to]", "По", "to"]]) {
+          const input = inputOf(selector);
+          if (input?.value) items.push({ label: `${label}: ${input.value}`, clear: () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); } });
+        }
+        return items;
+      },
+      onReset: () => {
+        for (const selector of ["[data-actor]", "[data-from]", "[data-to]"]) {
+          const input = inputOf(selector);
+          if (input) { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+      },
+    });
+  }
   header();
   await load();
   clearInterval(state.pollers.punishment_workspace);

@@ -122,22 +122,13 @@ export async function renderPunishmentsView(
             </div>
 
             <!-- Subtabs Navigation -->
-            <div class="segmented-nav-tabs" id="punishments-subtabs-bar" style="margin-bottom:20px;">
-                <button type="button" class="segmented-nav-tab ${state.currentPunishmentsSubtab === "reports" ? "active" : ""}" data-subtab="reports">
-                    <span>${renderSvgIcon("fileText", "violet", 15)}</span>
-                    <span>ЖАЛОБЫ И РЕПОРТЫ</span>
-                    <span class="badge yellow" id="punishments-pending-badge-tab" style="margin-left:4px; font-size:10px;">0</span>
-                </button>
-                <button type="button" class="segmented-nav-tab ${state.currentPunishmentsSubtab === "bans" ? "active" : ""}" data-subtab="bans">
-                    <span>${renderSvgIcon("shield", "red", 15)}</span>
-                    <span>БАНЫ СЕРВЕРА</span>
-                </button>
-                <button type="button" class="segmented-nav-tab ${state.currentPunishmentsSubtab === "appeals" ? "active" : ""}" data-subtab="appeals">
-                    <span>${renderSvgIcon("scales", "violet", 15)}</span>
-                    <span>АПЕЛЛЯЦИИ (DISCORD)</span>
-                </button>
-                <button type="button" class="segmented-nav-tab ${state.currentPunishmentsSubtab === "support" ? "active" : ""}" data-subtab="support">ПОДДЕРЖКА</button>
-
+            <div class="ui-tabs-bar">
+                <div class="ui-tabs" id="punishments-subtabs-bar" role="tablist" aria-label="Разделы наказаний">
+                    <button type="button" class="${state.currentPunishmentsSubtab === "reports" ? "active" : ""}" data-subtab="reports">Жалобы <span class="badge yellow" id="punishments-pending-badge-tab">0</span></button>
+                    <button type="button" class="${state.currentPunishmentsSubtab === "bans" ? "active" : ""}" data-subtab="bans">Баны</button>
+                    <button type="button" class="${state.currentPunishmentsSubtab === "appeals" ? "active" : ""}" data-subtab="appeals">Апелляции</button>
+                    <button type="button" class="${state.currentPunishmentsSubtab === "support" ? "active" : ""}" data-subtab="support">Поддержка</button>
+                </div>
             </div>
 
             <!-- Subtab Content Area -->
@@ -174,11 +165,11 @@ export async function renderPunishmentsView(
 
   // Wire subtab buttons
   document
-    .querySelectorAll("#punishments-subtabs-bar .segmented-nav-tab")
+    .querySelectorAll("#punishments-subtabs-bar [data-subtab]")
     .forEach((btn) => {
       btn.addEventListener("click", () => {
         document
-          .querySelectorAll("#punishments-subtabs-bar .segmented-nav-tab")
+          .querySelectorAll("#punishments-subtabs-bar [data-subtab]")
           .forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.currentPunishmentsSubtab = btn.dataset.subtab;
@@ -588,9 +579,10 @@ export async function renderPunishmentsView(
     if (!container) return;
     container.innerHTML = `
                 <!-- Search and Reason Filters -->
-                <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px; margin-bottom:18px; display:flex; gap:12px; flex-wrap:wrap;">
-                    <div style="flex:1; min-width:240px;">
-                        <input type="text" id="bans-search-input" placeholder="Поиск по нику игрока или администратору...">
+                <div class="ui-filterbar" style="flex-wrap:wrap;">
+                    <div class="ui-filterbar-search">
+                        <span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span>
+                        <input type="text" id="bans-search-input" placeholder="Ник игрока или администратор" aria-label="Поиск по нику игрока или администратору">
                     </div>
                     <div style="width:240px;">
                         <select id="bans-filter-reason">

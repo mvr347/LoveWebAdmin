@@ -17,8 +17,9 @@ test("the whole database switches tabs, keeps the period and the inspector", asy
 }) => {
   await ready(page);
   await database(page);
-  await page.locator('[data-db-period="7d"]').click();
-  await expect(page.locator('[data-db-period="7d"]')).toHaveClass(/active/);
+  await page.locator(".ui-period-trigger").click();
+  await page.locator('[data-period-preset="7d"]').click();
+  await expect(page.locator("[data-period-label]")).toContainText("7 дней");
   await page.locator('[data-db-tab="server"]').click();
   await expect(page.locator("#db-general-content")).toContainText(
     "Аккаунты и активность",
@@ -29,7 +30,7 @@ test("the whole database switches tabs, keeps the period and the inspector", asy
       page.locator('[data-stat-section="' + id + '"]').first(),
     ).toBeVisible();
   await page.locator('[data-db-tab="players"]').click();
-  await expect(page.locator('[data-db-period="7d"]')).toHaveClass(/active/);
+  await expect(page.locator("[data-period-label]")).toContainText("7 дней");
   await page.locator("#inspect-player-name").fill("Ada123");
   await page.locator("#btn-inspect-player").click();
   await expect(page.locator("#inspector-card-result")).toContainText("Ada123");
@@ -183,4 +184,19 @@ test("dashboard summary exposes provisional bans and leaves no polling in anothe
       return state.pollers.work_summary;
     }),
   ).toBeUndefined();
+});
+test("an absolute period is applied and an inverted one is refused", async ({ page }) => {
+  await ready(page);
+  await database(page);
+  await page.locator(".ui-period-trigger").click();
+  const from = page.locator('.ui-period-range [name="from"]');
+  const to = page.locator('.ui-period-range [name="to"]');
+  await from.fill("2026-12-10T10:00");
+  await to.fill("2026-12-09T10:00");
+  await page.getByRole("button", { name: "Применить" }).click();
+  await expect(page.locator(".ui-period-error")).toContainText("позже начала");
+  await to.fill("2026-12-12T10:00");
+  await page.getByRole("button", { name: "Применить" }).click();
+  await expect(page.locator("[data-period-label]")).toContainText("дек");
+  await expect(page.locator(".ui-chart svg").first()).toBeVisible();
 });
