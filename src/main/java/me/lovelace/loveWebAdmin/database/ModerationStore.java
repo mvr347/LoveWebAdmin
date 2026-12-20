@@ -107,6 +107,10 @@ public final class ModerationStore implements AutoCloseable {
           "CREATE TABLE IF NOT EXISTS support_cases(id INTEGER PRIMARY KEY AUTOINCREMENT,discord_id"
               + " TEXT NOT NULL,nick TEXT NOT NULL,topic TEXT NOT NULL,body TEXT NOT NULL,status"
               + " TEXT NOT NULL DEFAULT 'OPEN',created_at INTEGER NOT NULL)");
+      addColumn(s, "support_cases", "resolution", "TEXT");
+      // The sent direct message, so that it can be removed when read or after its lifetime.
+      addColumn(s, "delivery_outbox", "message_id", "TEXT");
+      addColumn(s, "delivery_outbox", "sent_at", "INTEGER");
       s.execute("CREATE INDEX IF NOT EXISTS idx_delivery_due ON delivery_outbox(state,next_at,id)");
       s.execute(
           "CREATE INDEX IF NOT EXISTS idx_delivery_ticket ON delivery_outbox(recipient,id,state)");
@@ -161,6 +165,7 @@ public final class ModerationStore implements AutoCloseable {
                 "topic", r.getString("topic"),
                 "body", r.getString("body"),
                 "status", r.getString("status"),
+                "resolution", Objects.toString(r.getString("resolution"), ""),
                 "createdAt", r.getLong("created_at")));
       }
     }
@@ -215,6 +220,7 @@ public final class ModerationStore implements AutoCloseable {
                   "topic", r.getString("topic"),
                   "body", r.getString("body"),
                   "status", r.getString("status"),
+                  "resolution", Objects.toString(r.getString("resolution"), ""),
                   "createdAt", r.getLong("created_at")));
       }
     }
@@ -233,11 +239,41 @@ public final class ModerationStore implements AutoCloseable {
     }
   }
 
+  /** How a support request ended; a request closed without a verdict has none. */
+  public static final Set<String> SUPPORT_RESOLUTIONS = Set.of("SOLVED", "UNSOLVED", "ESCALATED");
+
   public synchronized boolean closeSupport(int id) throws SQLException {
-    try (var q = db.prepareStatement("UPDATE support_cases SET status='CLOSED' WHERE id=?")) {
-      q.setInt(1, id);
+    return closeSupport(id, null);
+  }
+
+  public synchronized boolean closeSupport(int id, String resolution) throws SQLException {
+    if (resolution != null && !SUPPORT_RESOLUTIONS.contains(resolution))
+      throw new IllegalArgumentException("Неизвестный итог обращения");
+    try (var q =
+        db.prepareStatement(
+            "UPDATE support_cases SET status='CLOSED',resolution=COALESCE(?,resolution) WHERE id=?")) {
+      q.setString(1, resolution);
+      q.setInt(2, id);
       return q.executeUpdate() == 1;
     }
+  }
+
+  public synchronized String supportResolution(int id) throws SQLException {
+    try (var q = db.prepareStatement("SELECT resolution FROM support_cases WHERE id=?")) {
+      q.setInt(1, id);
+      try (var r = q.executeQuery()) {
+        return r.next() ? Objects.toString(r.getString(1), "") : "";
+      }
+    }
+  }
+
+  /** Adds a column when an older database lacks it; the new column is nullable. */
+  private static void addColumn(java.sql.Statement s, String table, String column, String type)
+      throws SQLException {
+    try (var rows = s.executeQuery("PRAGMA table_info(" + table + ")")) {
+      while (rows.next()) if (column.equalsIgnoreCase(rows.getString("name"))) return;
+    }
+    s.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
   }
 
   /** Only the requested list page is exposed; notes and transcript never leave here. */
@@ -615,6 +651,50 @@ public final class ModerationStore implements AutoCloseable {
           3, System.currentTimeMillis() / 1000 + Math.min(3600, 30L << Math.min(attempts, 6)));
       q.setString(4, error);
       q.setInt(5, id);
+      q.executeUpdate();
+    }
+  }
+
+  /** Remembers the Discord message of a delivered direct message for later removal. */
+  public synchronized void recordSentMessage(int id, String messageId, long sentAtEpochSeconds)
+      throws SQLException {
+    if (messageId == null || messageId.isBlank() || messageId.length() > 64) return;
+    try (var q =
+        db.prepareStatement(
+            "UPDATE delivery_outbox SET message_id=?,sent_at=? WHERE id=? AND state='DELIVERED'")) {
+      q.setString(1, messageId);
+      q.setLong(2, sentAtEpochSeconds);
+      q.setInt(3, id);
+      q.executeUpdate();
+    }
+  }
+
+  /** A delivered direct message that may still sit in the player's chat. */
+  public record SentMessage(int id, String eventKey, String recipient, String messageId, long sentAt) {}
+
+  /** Messages sent at or before {@code newestEpochSeconds}; the caller applies each one's own lifetime. */
+  public synchronized List<SentMessage> sentMessages(long newestEpochSeconds, int limit)
+      throws SQLException {
+    var rows = new ArrayList<SentMessage>();
+    try (var q =
+        db.prepareStatement(
+            "SELECT id,event_key,recipient,message_id,sent_at FROM delivery_outbox WHERE"
+                + " message_id IS NOT NULL AND sent_at<=? ORDER BY sent_at LIMIT ?")) {
+      q.setLong(1, newestEpochSeconds);
+      q.setInt(2, Math.clamp(limit, 1, 500));
+      try (var r = q.executeQuery()) {
+        while (r.next())
+          rows.add(
+              new SentMessage(
+                  r.getInt(1), r.getString(2), r.getString(3), r.getString(4), r.getLong(5)));
+      }
+    }
+    return rows;
+  }
+
+  public synchronized void forgetSentMessage(int id) throws SQLException {
+    try (var q = db.prepareStatement("UPDATE delivery_outbox SET message_id=NULL WHERE id=?")) {
+      q.setInt(1, id);
       q.executeUpdate();
     }
   }

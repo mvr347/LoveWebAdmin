@@ -94,6 +94,8 @@ public final class ApiPreviewHandler extends ApiHandlerSupport {
       Object result;
       if (route.equals("/api/discord-lab") && req.getMethod().equals("GET"))
         result = plugin.preview().discordStatus(session);
+      else if (route.equals("/api/discord-lab/messages") && req.getMethod().equals("GET"))
+        result = me.lovelace.loveWebAdmin.preview.DiscordMessageSamples.all();
       else if (route.equals("/api/discord-lab/run") && req.getMethod().equals("POST"))
         result = plugin.preview().discordCheck(session, Objects.toString(body.get("action"), ""));
       else

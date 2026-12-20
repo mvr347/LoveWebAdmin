@@ -24,6 +24,35 @@ class ModerationStoreTest {
   }
 
   @Test
+  void aSupportRequestKeepsHowItEnded() throws Exception {
+    int id = store.createSupport("1", "Steve", "Вход", "Не могу зайти");
+    assertEquals("", store.supportResolution(id));
+    assertThrows(IllegalArgumentException.class, () -> store.closeSupport(id, "WHATEVER"));
+    assertTrue(store.closeSupport(id, "UNSOLVED"));
+    assertEquals("UNSOLVED", store.supportResolution(id));
+    // Closing again without a verdict does not erase the recorded one.
+    assertTrue(store.closeSupport(id));
+    assertEquals("UNSOLVED", store.supportResolution(id));
+  }
+
+  @Test
+  void anOldSupportTableGainsTheResolutionColumn() throws Exception {
+    Path old = dir.resolve("old.db");
+    try (var c = DriverManager.getConnection("jdbc:sqlite:" + old);
+        var s = c.createStatement()) {
+      s.execute(
+          "CREATE TABLE support_cases(id INTEGER PRIMARY KEY AUTOINCREMENT,discord_id TEXT NOT NULL,"
+              + "nick TEXT NOT NULL,topic TEXT NOT NULL,body TEXT NOT NULL,status TEXT NOT NULL "
+              + "DEFAULT 'OPEN',created_at INTEGER NOT NULL)");
+    }
+    try (var migrated = new ModerationStore(old)) {
+      int id = migrated.createSupport("1", "Alex", "Тема", "Текст");
+      assertTrue(migrated.closeSupport(id, "SOLVED"));
+      assertEquals("SOLVED", migrated.supportResolution(id));
+    }
+  }
+
+  @Test
   void assignmentsAreBoundedToTheRequestedKindAndPage() throws Exception {
     store.claim("report", 1, "Moderator");
     store.claim("report", 2, "Chief");

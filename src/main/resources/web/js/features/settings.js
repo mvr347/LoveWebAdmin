@@ -113,7 +113,7 @@ export async function openAdminSettingsModal(
     },
     {
       id: "preview",
-      label: "Preview и тесты",
+      label: "Центр проверок",
       icon: renderSvgIcon("server", "violet", 16),
     },
     {

@@ -61,7 +61,103 @@ export function installDiscordLab(host, { server, request, fail }) {
     };
     section.querySelector("[data-actions]").append(button);
   }
+  installMessagePreview(section, { server, request, fail, config });
   config.textContent = server()
     ? "Обновите результаты для проверки настроек. Публикация и ЛС запускаются отдельными кнопками."
     : "Сейчас локальный режим. Для проверок транспорта и настоящего Discord создайте серверную песочницу.";
+}
+
+// The bot's messages as Discord draws them, built by the server from the same code as the real
+// ones and never sent. Only text nodes are written: nothing from a message is parsed as HTML.
+function installMessagePreview(section, { server, request, fail, config }) {
+  const box = document.createElement("div");
+  box.className = "dl-preview";
+  const open = document.createElement("button");
+  open.type = "button";
+  open.textContent = "Показать сообщения бота";
+  open.onclick = async () => {
+    if (!server()) {
+      config.textContent =
+        "Предпросмотр сообщений строит сервер: переключитесь в «Серверный Preview».";
+      return;
+    }
+    open.disabled = true;
+    try {
+      const items = await request("GET", "/api/discord-lab/messages");
+      box.replaceChildren(...items.map(renderSample));
+    } catch (error) {
+      config.textContent = error.message;
+      fail(error);
+    } finally {
+      open.disabled = false;
+    }
+  };
+  section.querySelector("[data-actions]").append(open);
+  section.append(box);
+}
+
+function richText(parent, text) {
+  text.split("\n").forEach((line, index, lines) => {
+    line.split("**").forEach((part, i) => {
+      if (!part) return;
+      const node = document.createElement(i % 2 ? "strong" : "span");
+      node.textContent = part;
+      parent.append(node);
+    });
+    if (index < lines.length - 1) parent.append(document.createElement("br"));
+  });
+}
+
+function renderSample(sample) {
+  const card = document.createElement("article");
+  card.className = "dl-sample";
+  const title = document.createElement("h4");
+  title.textContent = sample.title;
+  const message = document.createElement("div");
+  message.className = "dl-message";
+  const body = sample.message || {};
+  if (body.content) {
+    const content = document.createElement("p");
+    richText(content, String(body.content));
+    message.append(content);
+  }
+  for (const embed of body.embeds || []) {
+    const box = document.createElement("div");
+    box.className = "dl-embed";
+    box.style.borderLeftColor = `#${Number(embed.color || 0x5865f2).toString(16).padStart(6, "0")}`;
+    if (embed.title) {
+      const heading = document.createElement("strong");
+      heading.textContent = embed.title;
+      box.append(heading);
+    }
+    if (embed.description) {
+      const text = document.createElement("p");
+      richText(text, String(embed.description));
+      box.append(text);
+    }
+    message.append(box);
+  }
+  for (const row of body.components || []) {
+    const line = document.createElement("div");
+    line.className = "dl-buttons";
+    for (const component of row.components || []) {
+      const button = document.createElement("span");
+      button.className = `dl-button dl-style-${component.style || 1}`;
+      button.textContent = component.label || component.custom_id || "";
+      line.append(button);
+    }
+    message.append(line);
+  }
+  const raw = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "Сырой JSON";
+  const code = document.createElement("pre");
+  try {
+    code.textContent = JSON.stringify(JSON.parse(sample.json), null, 2);
+  } catch {
+    code.textContent = String(sample.json);
+  }
+  raw.append(summary, code);
+  card.append(title, message, raw);
+  return card;
 }

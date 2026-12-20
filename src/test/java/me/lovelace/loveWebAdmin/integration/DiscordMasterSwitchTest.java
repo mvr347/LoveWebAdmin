@@ -22,6 +22,6 @@ class DiscordMasterSwitchTest {
     var shipped = YamlConfiguration.loadConfiguration(new File("src/main/resources/config.yml"));
     assertTrue(shipped.contains("discord.enabled"));
     assertTrue(LoveCoreDiscordBridge.discordEnabled(shipped));
-    assertTrue(Files.readString(new File("src/main/resources/config.yml").toPath()).contains("2026-11-07"));
+    assertTrue(Files.readString(new File("src/main/resources/config.yml").toPath()).contains("Главный переключатель Discord-функций"));
   }
 }
