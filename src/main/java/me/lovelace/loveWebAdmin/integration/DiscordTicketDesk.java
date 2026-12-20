@@ -949,7 +949,13 @@ public final class DiscordTicketDesk {
     if (isSupport(ticket.kind()))
       return List.of(
           row(first),
-          row(List.of(button("Закрыть / отозвать", "lwa:desk:form:close:" + key, 2))));
+          row(
+              List.of(
+                  button("Решено", "lwa:desk:form:solved:" + key, 3),
+                  button("Не решено", "lwa:desk:form:unsolved:" + key, 4),
+                  button("Передано руководству", "lwa:desk:form:handoff:" + key, 2),
+                  button("Добавить администратора", "lwa:desk:form:addadmin:" + key, 1))),
+          row(List.of(button("Закрыть без итога", "lwa:desk:form:close:" + key, 2))));
     var second =
         new ArrayList<Map<String, Object>>(
             List.of(
@@ -1054,6 +1060,15 @@ public final class DiscordTicketDesk {
   }
 
   public boolean onInteraction(DiscordInteraction interaction) {
+    if (interaction.name().equals("lwa:dm:read") && service != null) {
+      // Collapses the notice in place: no ids of the message are needed for that.
+      service.respond(
+          interaction,
+          JsonUtils.toJson(
+              Map.of(
+                  "type", 7, "data", Map.of("content", "✓ Прочитано", "embeds", List.of(), "components", List.of()))));
+      return true;
+    }
     if (enabled() && caseWorkflowActions.onInteraction(interaction, service, actions)) return true;
     String name = interaction.name();
     if (!name.startsWith("lwa:desk:")
@@ -1078,7 +1093,7 @@ public final class DiscordTicketDesk {
         return true;
       }
       var fields = new ArrayList<Map<String, Object>>();
-      if (parts[3].equals("transfer"))
+      if (parts[3].equals("transfer") || parts[3].equals("addadmin"))
         fields.add(field("staff", "Логин сотрудника в панели", 24, true));
       if (parts[3].equals("reduce"))
         fields.add(field("minutes", "Оставшийся срок в минутах", 10, true));
@@ -1099,7 +1114,7 @@ public final class DiscordTicketDesk {
                       "custom_id",
                       name.replace(":form:", ":submit:"),
                       "title",
-                      parts[3].equals("close")
+                      CLOSE_RESOLUTIONS.containsKey(parts[3]) || parts[3].equals("close")
                           ? "Подтвердить закрытие / отзыв"
                           : "Действие по обращению",
                       "components",
@@ -1210,8 +1225,13 @@ public final class DiscordTicketDesk {
     String[] parts = name.split(":");
     if (parts.length < 5) throw new IllegalArgumentException("Кнопка недоступна");
     boolean submit = parts[2].equals("submit");
-    String action = submit ? parts[3] : parts[2], kind = submit ? parts[4] : parts[3];
+    String rawAction = submit ? parts[3] : parts[2], kind = submit ? parts[4] : parts[3];
     int id = Integer.parseInt(submit ? parts[5] : parts[4]);
+    // "Решено / Не решено / Передано руководству" close a support request with a result.
+    String resolution = CLOSE_RESOLUTIONS.get(rawAction);
+    if (resolution != null && !kind.equals("support"))
+      throw new IllegalArgumentException("Итог доступен только для обращений в поддержку");
+    String action = resolution == null ? rawAction : "close";
     if (!Set.of("report", "appeal", "support").contains(kind))
       throw new IllegalArgumentException("Неизвестное обращение");
     var ticket =
@@ -1226,7 +1246,7 @@ public final class DiscordTicketDesk {
         && !(action.equals("close") && ticket.owner().equals(i.userId()) && i.guildId().isBlank())
         && !(action.equals("claim") && queueChannel.equals(channel)))
       throw new IllegalArgumentException("Используйте кнопку в соответствующем канале обращения");
-    if (action.equals("close") && ticket.owner().equals(i.userId())) {
+    if (rawAction.equals("close") && ticket.owner().equals(i.userId())) {
       requestClose(ticket, "Автор обращения", reason(i));
       return body(
           "Обращение отозвано. История сохраняется, затем канал будет удалён."
@@ -1345,7 +1365,8 @@ public final class DiscordTicketDesk {
                     + reason);
           }
         }
-        case "close" -> requestClose(ticket, admin.username(), reason);
+        case "close" -> requestClose(ticket, admin.username(), reason, resolution);
+        case "addadmin" -> addAdministrator(ticket, admin.username(), i.values().getOrDefault("staff", "").trim());
         default -> throw new IllegalArgumentException("Неизвестное действие");
       }
       if (Set.of("approve", "reject", "reduce").contains(action))
@@ -1637,10 +1658,57 @@ public final class DiscordTicketDesk {
 
   private void requestClose(TicketDeskStore.Ticket ticket, String actor, String reason)
       throws Exception {
+    requestClose(ticket, actor, reason, null);
+  }
+
+  private static final Map<String, String> CLOSE_RESOLUTIONS =
+      Map.of("solved", "SOLVED", "unsolved", "UNSOLVED", "handoff", "ESCALATED");
+
+  private static String resolutionLabel(String resolution) {
+    return switch (resolution == null ? "" : resolution) {
+      case "SOLVED" -> "Решено";
+      case "UNSOLVED" -> "Не решено";
+      case "ESCALATED" -> "Передано руководству";
+      default -> "";
+    };
+  }
+
+  /**
+   * Gives one more staff member access to the private channel of a request, for a request the
+   * first handler could not solve. The bot's channel API must offer it; an older LoveCore does
+   * not, and then nothing changes.
+   */
+  private void addAdministrator(TicketDeskStore.Ticket ticket, String actor, String login)
+      throws Exception {
+    var next =
+        plugin
+            .getDatabaseManager()
+            .getAdminByUsername(login)
+            .filter(a -> a.status().equals("ACTIVE") && allowed(a, permission(ticket.kind())))
+            .orElseThrow(
+                () ->
+                    new IllegalArgumentException("Сотрудник не найден или у него нет нужных прав"));
+    String discordId =
+        linked(next.username())
+            .orElseThrow(() -> new IllegalArgumentException("У сотрудника не привязан Discord"));
+    Boolean ok =
+        this.<Boolean>call(
+            "addTicketChannelMember",
+            new Class<?>[] {String.class, String.class},
+            ticket.channel(),
+            discordId);
+    if (!Boolean.TRUE.equals(ok))
+      throw new IllegalStateException("Discord не подтвердил добавление");
+    plugin.moderation().note(ticket.kind(), ticket.id(), actor, "Добавлен администратор: " + next.username());
+  }
+
+  private void requestClose(
+      TicketDeskStore.Ticket ticket, String actor, String reason, String resolution)
+      throws Exception {
     if (reason == null || reason.trim().length() < 5 || reason.length() > 4000)
       throw new IllegalArgumentException("Объяснение: от 5 до 4000 символов");
     if (isSupport(ticket.kind())) {
-      plugin.moderation().closeSupport(ticket.id());
+      plugin.moderation().closeSupport(ticket.id(), resolution);
     } else if (ticket.kind().equals("appeal")) {
       plugin.getDatabaseManager().closeAppealConversation(ticket.id());
       if (plugin
@@ -1657,7 +1725,12 @@ public final class DiscordTicketDesk {
               ticket.kind(),
               ticket.id(),
               actor,
-              "Закрытие переписки: " + reason + "." + punishmentNote(ticket.kind()));
+              "Закрытие переписки"
+                  + (resolution == null ? "" : " (" + resolutionLabel(resolution) + ")")
+                  + ": "
+                  + reason
+                  + "."
+                  + punishmentNote(ticket.kind()));
       audit(actor, ticket, "Закрытие: " + reason);
 
     }

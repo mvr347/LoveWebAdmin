@@ -151,6 +151,7 @@ public class LoveCoreDiscordBridge implements Listener {
                               }
                             }
                             deliver(service);
+                            if (++cleanupTicks % 120 == 0) cleanupDirectMessages(service);
                             ticketDesk.tick();
                           });
                 },
@@ -355,6 +356,70 @@ public class LoveCoreDiscordBridge implements Listener {
             });
   }
 
+  private int cleanupTicks;
+  private boolean cleanupUnsupportedLogged;
+
+  /** Deletes direct messages the player did not mark as read, once their lifetime is over. */
+  private void cleanupDirectMessages(DiscordService service) {
+    io.run(
+        () -> {
+          try {
+            DirectMessageCleanup.run(
+                store,
+                (recipient, messageId) -> {
+                  try {
+                    Boolean ok =
+                        CoreDiscordExtensions.<Boolean>managed(
+                                service,
+                                "deleteDirectMessage",
+                                new Class<?>[] {String.class, String.class},
+                                recipient,
+                                messageId)
+                            .get(30, java.util.concurrent.TimeUnit.SECONDS);
+                    return Boolean.TRUE.equals(ok);
+                  } catch (java.util.concurrent.ExecutionException error) {
+                    if (error.getCause() instanceof ReflectiveOperationException
+                        || String.valueOf(error.getCause().getMessage()).startsWith("Обновите")) {
+                      if (!cleanupUnsupportedLogged) {
+                        cleanupUnsupportedLogged = true;
+                        plugin
+                            .getLogger()
+                            .info("LoveCore не умеет удалять личные сообщения: очистка отключена");
+                      }
+                      throw error;
+                    }
+                    // The message or the dialogue is already gone: nothing is left to delete.
+                    return true;
+                  }
+                },
+                System.currentTimeMillis() / 1000);
+          } catch (Exception error) {
+            plugin.getLogger().fine("Очистка личных сообщений: " + error.getClass().getSimpleName());
+          }
+        });
+  }
+
+  /** The player closes a notice with one button; Discord removes nothing by itself. */
+  static String withReadButton(String payload) {
+    try {
+      var message = new java.util.LinkedHashMap<String, Object>(JsonUtils.parseObject(payload));
+      if (message.containsKey("components")
+          || !(message.containsKey("content") || message.containsKey("embeds"))) return payload;
+      message.put(
+          "components",
+          List.of(
+              Map.of(
+                  "type",
+                  1,
+                  "components",
+                  List.of(
+                      Map.of("type", 2, "style", 2, "label", "Прочитано", "custom_id", "lwa:dm:read")))));
+      return JsonUtils.toJson(message);
+    } catch (RuntimeException notJson) {
+      return payload;
+    }
+  }
+
   private void deliver(DiscordService service) {
     if (closed) return;
     if (!delivering.compareAndSet(false, true)) return;
@@ -369,6 +434,8 @@ public class LoveCoreDiscordBridge implements Listener {
                   try {
                     Map<String, Object> payload =
                         JsonUtils.parseObject(item.get("payload").toString());
+                    final boolean directMessage =
+                        payload.get("type") == null || "STAFF_DM".equals(payload.get("type"));
                     if ("STAFF_DM".equals(payload.get("type"))) {
                       int adminId = ((Number) payload.get("adminId")).intValue();
                       var admin = database.getAdminById(adminId);
@@ -586,7 +653,8 @@ public class LoveCoreDiscordBridge implements Listener {
                     } else
                       sent =
                           service.directMessage(
-                              item.get("recipient").toString(), item.get("payload").toString());
+                              item.get("recipient").toString(),
+                              withReadButton(item.get("payload").toString()));
                     pending.add(
                         sent.handle(
                                 (message, error) ->
@@ -596,8 +664,12 @@ public class LoveCoreDiscordBridge implements Listener {
                                             int attempts =
                                                 ((Number) item.get("attempts")).intValue() + 1;
                                             switch (outcome(message, error)) {
-                                              case DELIVERED ->
-                                                  store.delivered(id, true, attempts, null);
+                                              case DELIVERED -> {
+                                                store.delivered(id, true, attempts, null);
+                                                if (directMessage)
+                                                  store.recordSentMessage(
+                                                      id, message, System.currentTimeMillis() / 1000);
+                                              }
                                               case RETRY ->
                                                   store.delivered(
                                                       id,

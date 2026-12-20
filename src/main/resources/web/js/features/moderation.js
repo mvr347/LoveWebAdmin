@@ -222,7 +222,10 @@ export async function renderPunishmentsView(
                 </div>
                 <div id="support-pager" style="display:flex; gap:8px; align-items:center; margin-top:12px;"></div>`;
     const stateText = (item) => {
-      if (item.status === "CLOSED") return "Закрыто";
+      if (item.status === "CLOSED") {
+        const result = { SOLVED: "Решено", UNSOLVED: "Не решено", ESCALATED: "Передано руководству" }[item.resolution];
+        return result ? `Закрыто · ${result}` : "Закрыто";
+      }
       if (item.deskState === "CLOSING") return "Закрывается";
       if (!item.hasChannel) return "Канал создаётся";
       return "Открыто";
