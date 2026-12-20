@@ -13,19 +13,17 @@ public final class DiscordPanelMessages {
   /** {@code support} adds the fourth button; the test panel never offers it. */
   public static Map<String, Object> body(String prefix, boolean preview, boolean support) {
     var buttons = new ArrayList<Map<String, Object>>();
-    buttons.add(button("Пожаловаться на игрока", preview ? prefix + "report" : prefix + "new:report"));
-    buttons.add(button("Обжаловать наказание", preview ? prefix + "appeal" : prefix + "new:appeal"));
+    buttons.add(button("Жалоба", preview ? prefix + "report" : prefix + "new:report"));
+    buttons.add(button("Обжалование", preview ? prefix + "appeal" : prefix + "new:appeal"));
     if (support && !preview) buttons.add(button("Поддержка", prefix + "new:support"));
-    buttons.add(button("Мои обращения", prefix + "mine"));
     var body =
         new LinkedHashMap<String, Object>(
             Map.of(
                 "content",
                 (preview ? "**[ТЕСТ] Обращения**" : "**Обращения**")
                     + "\n"
-                    + "Сообщите о нарушении, обжалуйте наказание или откройте свои обращения. Формы"
-                    + " видны только вам."
-                    + (preview ? "" : " «Мои обращения» открываются в личных сообщениях бота.")
+                    + "Сообщите о нарушении или обжалуйте наказание. Короткая форма видна только вам,"
+                    + " дальше разговор идёт в отдельном закрытом канале."
                     + (preview ? "\nДействия изменяют только эту песочницу." : ""),
                 "components",
                 List.of(Map.of("type", 1, "components", buttons)),
@@ -43,9 +41,8 @@ public final class DiscordPanelMessages {
                     + (support && !preview
                         ? "**Поддержка** — вопрос, ошибка или помощь, не связанные с наказанием.\n"
                         : "")
-                    + "**Мои обращения** — история и ответы сотрудников.\n\n"
-                    + "Ваши формы не публикуются в общем канале. Закрытую переписку видят только"
-                    + " участники и допущенные сотрудники.",
+                    + "\nВаши формы не публикуются в общем канале. Закрытую переписку видят только"
+                    + " участники и допущенные сотрудники. Ответы приходят вам в личные сообщения.",
                 "color",
                 DiscordCards.BLUE)));
     return body;
@@ -56,7 +53,7 @@ public final class DiscordPanelMessages {
         "type",
         2,
         "style",
-        text.equals("Мои обращения") || text.equals("Поддержка") ? 2 : 1,
+        text.equals("Поддержка") ? 2 : 1,
         "label",
         text,
         "custom_id",
@@ -64,8 +61,6 @@ public final class DiscordPanelMessages {
         "emoji",
         Map.of(
             "name",
-            text.equals("Мои обращения")
-                ? "📬"
-                : text.equals("Поддержка") ? "🛟" : text.contains("Пожаловаться") ? "📝" : "⚖️"));
+            text.equals("Поддержка") ? "🛟" : text.equals("Жалоба") ? "📝" : "⚖️"));
   }
 }

@@ -563,7 +563,7 @@ export function openGlobalSearchModal() {
           const card = document.createElement("article");
           card.className = "search-result-card";
           const title = document.createElement("strong");
-          title.textContent = `Раздел · ${s.label}`;
+          title.textContent = s.label;
           const btn = document.createElement("button");
           btn.className = "secondary";
           btn.type = "button";
@@ -572,6 +572,11 @@ export function openGlobalSearchModal() {
             closeAllModals();
             window.navigateTo(s.id);
           };
+          card.classList.add("search-result-section");
+          card.addEventListener("click", (event) => {
+            if (event.target.closest("button")) return;
+            btn.click();
+          });
           card.append(title, btn);
           nodes.push(card);
         }

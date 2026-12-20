@@ -154,6 +154,5 @@ installWorkspace();
       e.submitter.disabled = false;
     }
   };
-  $("refresh").onclick = () => refresh().catch(fail);
   if (id && access) refresh().catch(fail);
 })();

@@ -31,6 +31,7 @@ class DiscordTicketDeskTest {
     config.set("discord.tickets.queue-channel-id", "80000");
     config.set("discord.tickets.supervisor-role-ids", List.of("60000"));
     config.set("discord.tickets.support.enabled", true);
+    config.set("discord.private-menu.legacy-items", true);
     config.set(
         "discord.tickets.support.topics",
         List.of(
@@ -308,9 +309,9 @@ class DiscordTicketDeskTest {
     int offered = buttonCount(DiscordPanelMessages.body("lwa:desk:", false, true));
     int withheld = buttonCount(DiscordPanelMessages.body("lwa:desk:", false, false));
     int preview = buttonCount(DiscordPanelMessages.body("test:", true, true));
-    assertEquals(4, offered);
-    assertEquals(3, withheld);
-    assertEquals(3, preview, "the test panel never offers support");
+    assertEquals(3, offered);
+    assertEquals(2, withheld);
+    assertEquals(2, preview, "the test panel never offers support");
   }
 
   @SuppressWarnings("unchecked")
@@ -820,7 +821,7 @@ class DiscordTicketDeskTest {
     await(() -> discord.messages.containsKey("70000"));
     var first = discord.messages.get("70000");
     assertEquals(
-        4,
+        3,
         ((List<?>) ((Map<?, ?>) ((List<?>) first.get("components")).getFirst()).get("components"))
             .size());
     assertTrue(JsonUtils.toJson(first).contains("lwa:desk:new:support"));
@@ -831,7 +832,7 @@ class DiscordTicketDeskTest {
     assertEquals(1, discord.panelCreates.get());
     assertTrue(JsonUtils.toJson(first).contains("lwa:desk:new:report"));
     assertTrue(JsonUtils.toJson(first).contains("lwa:desk:new:appeal"));
-    assertTrue(JsonUtils.toJson(first).contains("lwa:desk:mine"));
+    assertFalse(JsonUtils.toJson(first).contains("lwa:desk:mine"));
     assertFalse(JsonUtils.toJson(first).contains("lwa:preview:"));
     assertFalse(JsonUtils.toJson(discord.messages).contains("LoveWebAdmin"));
     assertFalse(JsonUtils.toJson(discord.messages).contains("LoveCore"));
@@ -1135,5 +1136,32 @@ class DiscordTicketDeskTest {
                     }
                   };
                 });
+  }
+
+  @Test
+  void privateMenuKeepsOnlyLoginHelpUnlessLegacyItemsAreEnabled() {
+    plugin.getConfig().set("discord.private-menu.legacy-items", false);
+    new PrivateDiscordMenus(plugin, discord.service, new DiscordActions(plugin, discord.service))
+        .register();
+    assertTrue(discord.renderers.containsKey("loginhelp"));
+    for (var removed : List.of("appeals", "newcase", "penalties", "waiting", "staffcases"))
+      assertFalse(discord.renderers.containsKey(removed), removed);
+  }
+
+  @Test
+  void panelWithoutMineButtonStillAnswersOldMineButtons() throws Exception {
+    assertFalse(JsonUtils.toJson(DiscordPanelMessages.body("lwa:desk:", false, true)).contains(":mine"));
+    assertTrue(click("10000", "70000", "lwa:desk:mine", Map.of()).toString().length() > 0);
+  }
+
+  @Test
+  void panelInAPreviousChannelIsReportedAsOrphan() throws Exception {
+    desk.tick();
+    await(() -> discord.messages.containsKey("70000"));
+    plugin.getDiscordBridge().ticketDeskStore().sending("panel:12345", "12345");
+    plugin.getDiscordBridge().ticketDeskStore().sent("panel:12345", "99999");
+    var orphans = (List<?>) desk.panelStatus().get("orphans");
+    assertEquals(1, orphans.size());
+    assertTrue(orphans.getFirst().toString().contains("99999"));
   }
 }

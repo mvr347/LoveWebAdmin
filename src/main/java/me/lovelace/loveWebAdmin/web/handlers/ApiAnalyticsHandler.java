@@ -15,6 +15,7 @@ import java.util.Optional;
  * SteamDB-style аналитика сервера:
  * GET /api/analytics/summary   — сводка посещений за месяц, новых игроков, среднее время, пиковый онлайн, график
  * GET /api/analytics/commands  — рейтинг самых популярных команд сервера
+ * GET /api/analytics/series    — временной ряд для вкладки статистики (metric, from, to, bucket)
  */
 public class ApiAnalyticsHandler extends ApiHandlerSupport {
     private record Snapshot(long at,Map<String,Object> data) {}
@@ -60,6 +61,20 @@ public class ApiAnalyticsHandler extends ApiHandlerSupport {
             return;
         }
 
+        if ("/series".equals(pathInfo)) {
+            String metric = req.getParameter("metric");
+            long now = System.currentTimeMillis() / 1000;
+            long to = parseLongOrDefault(req.getParameter("to"), now);
+            long from = parseLongOrDefault(req.getParameter("from"), to - 86400L);
+            long bucket = parseLongOrDefault(req.getParameter("bucket"), 0);
+            try {
+                sendSuccess(resp, plugin.getDatabaseManager().analyticsSeries(metric == null ? "" : metric, from, to, bucket));
+            } catch (IllegalArgumentException e) {
+                sendError(resp, 400, e.getMessage());
+            }
+            return;
+        }
+
         if ("/commands".equals(pathInfo)) {
             int limit = parseIntOrDefault(req.getParameter("limit"), 15);
             var commands = plugin.getDatabaseManager().getTopCommands(limit);
@@ -75,5 +90,10 @@ public class ApiAnalyticsHandler extends ApiHandlerSupport {
         }
 
         sendError(resp, 404, "Не найдено");
+    }
+
+    private static long parseLongOrDefault(String value, long fallback) {
+        if (value == null || value.isBlank()) return fallback;
+        try { return Long.parseLong(value.trim()); } catch (NumberFormatException e) { return fallback; }
     }
 }

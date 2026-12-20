@@ -406,6 +406,8 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
                     """);
                 statement.execute("CREATE INDEX IF NOT EXISTS idx_appeal_messages_appeal ON appeal_messages(appeal_id)");
                 statement.execute("CREATE TABLE IF NOT EXISTS server_online_samples(at INTEGER PRIMARY KEY,online INTEGER NOT NULL)");
+                statement.execute("CREATE TABLE IF NOT EXISTS server_command_stats(command_name TEXT PRIMARY KEY,execution_count INTEGER NOT NULL DEFAULT 0)");
+                statement.execute("CREATE TABLE IF NOT EXISTS server_perf_samples(at INTEGER PRIMARY KEY,tps REAL NOT NULL,mspt REAL NOT NULL,mem_used_mb INTEGER NOT NULL)");
                 statement.execute("CREATE TABLE IF NOT EXISTS report_merges(source_id INTEGER PRIMARY KEY,target_id INTEGER NOT NULL,actor TEXT NOT NULL,created_at INTEGER NOT NULL)");
                 statement.execute("CREATE TABLE IF NOT EXISTS report_discussion(id INTEGER PRIMARY KEY,report_id INTEGER NOT NULL,author TEXT NOT NULL,is_staff INTEGER NOT NULL,body TEXT NOT NULL,event_id TEXT UNIQUE,created_at INTEGER NOT NULL)");
                 statement.execute("CREATE TABLE IF NOT EXISTS discord_appeal_messages(message_id TEXT PRIMARY KEY, appeal_id INTEGER NOT NULL)");
@@ -3084,6 +3086,21 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
         }catch(SQLException e){throw new IllegalStateException("Измерение онлайна не сохранено",e);}
         try(var q=connection.prepareStatement("DELETE FROM server_online_samples WHERE at<?")){q.setLong(1,epoch-90L*86400);q.executeUpdate();}
         catch(SQLException e){throw new IllegalStateException(e);}
+    }
+
+    /** Замер производительности сервера; хранится 30 дней. */
+    public synchronized void recordPerfSample(long epoch,double tps,double mspt,int memUsedMb) {
+        try(var q=connection.prepareStatement("INSERT OR REPLACE INTO server_perf_samples(at,tps,mspt,mem_used_mb) VALUES(?,?,?,?)")){
+            q.setLong(1,epoch);q.setDouble(2,Math.max(0,Math.min(20,tps)));q.setDouble(3,Math.max(0,mspt));q.setInt(4,Math.max(0,memUsedMb));q.executeUpdate();
+        }catch(SQLException e){throw new IllegalStateException("Замер производительности не сохранён",e);}
+        try(var q=connection.prepareStatement("DELETE FROM server_perf_samples WHERE at<?")){q.setLong(1,epoch-30L*86400);q.executeUpdate();}
+        catch(SQLException e){throw new IllegalStateException(e);}
+    }
+
+    /** Временной ряд для вкладок статистики; секунды Unix, период не длиннее года. */
+    public synchronized Map<String,Object> analyticsSeries(String metric,long from,long to,long bucketSeconds) {
+        try{return new AnalyticsSeries(connection).query(metric,AnalyticsSeries.toSeconds(from),AnalyticsSeries.toSeconds(to),bucketSeconds);}
+        catch(SQLException e){throw new IllegalStateException("Ряд статистики не прочитан",e);}
     }
 
     public synchronized Map<String,Object> onlineSamples(long from,long to) {

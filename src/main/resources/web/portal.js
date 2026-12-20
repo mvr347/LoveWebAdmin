@@ -135,7 +135,6 @@ $("reply-form").onsubmit = async (event) => {
     fail(e);
   }
 };
-$("refresh").onclick = () => load().catch(fail);
 $("logout").onclick = async () => {
   try {
     await api("POST", "/logout", {});

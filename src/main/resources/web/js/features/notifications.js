@@ -61,15 +61,12 @@ export async function openNotificationsModal() {
                     <button type="button" class="filter-tag-btn" data-notification-filter="all">Все</button>
                 </nav>
                 <div class="notif-modal-actions">
-                    <button type="button" class="primary btn-sm" id="btn-create-notif">+ Создать объявление</button>
+                    <button type="button" class="primary btn-sm" id="btn-create-notif">Создать объявление</button>
                     <button type="button" class="secondary btn-sm" id="btn-read-all-notifs">Прочитать все</button>
                 </div>
             </div>
             <div class="modal-body" id="notifs-modal-body" style="max-height:60vh; overflow-y:auto;">
                 <div style="text-align:center; padding:24px; color:var(--text-muted);">Загрузка уведомлений...</div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
             </div>
         `,
     async () => {
@@ -139,7 +136,7 @@ export async function openNotificationsModal() {
                                       !n.read
                                         ? `
                                         <button type="button" class="secondary btn-sm" onclick="window.markNotifRead(${n.id})" style="font-size:10px; padding:2px 6px; display:inline-flex; align-items:center; gap:4px;">
-                                            ${renderSvgIcon("check", "gray", 11)} Прочитано
+                                            Прочитано
                                         </button>
                                     `
                                         : '<span style="color:var(--text-dim);">Прочитано</span>'

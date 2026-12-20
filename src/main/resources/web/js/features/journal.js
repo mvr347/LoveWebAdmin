@@ -1,3 +1,4 @@
+import { createFilterDrawer } from "../core/filterbar.js";
 import {plainLogText} from "../core/log-text.js";
 import { state } from "../state.js";
 import { api, esc, fmtTime, hasPerm, openModal, renderSvgIcon } from "./ui.js";
@@ -61,22 +62,26 @@ export async function renderJournalView(mode = "server") {
                 </button>
             </div>
 
-            <!-- Toolbar & Subfilters -->
-            <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px; margin-bottom:18px; display:flex; flex-direction:column; gap:12px;">
-                <div class="filter-tags" id="journal-subfilters">
-                    <!-- Dynamic subfilter buttons inserted by renderSubfilters() -->
+            <!-- Поиск и фильтры: остальные условия лежат в выезжающей панели -->
+            <div class="ui-filterbar" id="journal-filterbar">
+                <div class="ui-filterbar-search">
+                    <span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span>
+                    <input type="text" id="journal-search-input" placeholder="Поиск по содержанию лога…" aria-label="Поиск по содержанию лога">
                 </div>
-
-                <!-- Audit Log Filters: Staff, Action, Date Range -->
-                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                    <div style="flex:1; min-width:200px; position:relative;">
-                        <input type="text" id="journal-search-input" placeholder="Поиск по содержанию лога..." style="padding-left:34px;">
-                        <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); display:inline-flex; align-items:center;">${renderSvgIcon("search", "gray", 14)}</span>
-                    </div>
-
-                    <input type="text" id="journal-filter-staff" placeholder="Сотрудник (ник)..." style="width:160px;">
-
-                    <select id="journal-filter-action" style="width:170px;">
+            </div>
+            <div class="ui-filter-chips" id="journal-filter-chips" hidden></div>
+            <div id="journal-filter-fields" hidden>
+                <div class="form-group">
+                    <label>Категория</label>
+                    <div class="filter-tags" id="journal-subfilters"></div>
+                </div>
+                <div class="form-group">
+                    <label for="journal-filter-staff">Сотрудник</label>
+                    <input type="text" id="journal-filter-staff" placeholder="Ник сотрудника">
+                </div>
+                <div class="form-group">
+                    <label for="journal-filter-action">Тип действия</label>
+                    <select id="journal-filter-action">
                         <option value="ALL">Все типы действий</option>
                         <option value="AUTH">Авторизация / Сессии</option>
                         <option value="PUNISHMENTS">Баны / Наказания</option>
@@ -84,21 +89,19 @@ export async function renderJournalView(mode = "server") {
                         <option value="ROLES">Роли и персонал</option>
                         <option value="MAINTENANCE">Технические работы</option>
                     </select>
-
-                    <label id="journal-routine-wrap" style="display:none; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer; white-space:nowrap;">
-                        <input type="checkbox" id="journal-show-routine" style="width:15px; height:15px; accent-color:var(--accent);">
-                        <span>Показать бытовые команды</span>
-                    </label>
-
-                    <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-size:12px; color:var(--text-dim);">С:</span>
-                        <input type="date" id="journal-filter-from" style="width:130px; font-size:12px; padding:6px;">
-                        <span style="font-size:12px; color:var(--text-dim);">По:</span>
-                        <input type="date" id="journal-filter-to" style="width:130px; font-size:12px; padding:6px;">
-                    </div>
-
-                    <button type="button" class="secondary btn-sm" id="journal-reset-filters">СБРОС</button>
                 </div>
+                <label id="journal-routine-wrap" class="form-group" style="display:none; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="journal-show-routine" style="width:auto;">
+                    <span>Показать бытовые команды</span>
+                </label>
+                <div class="form-group">
+                    <label for="journal-filter-from">Период</label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <input type="date" id="journal-filter-from" aria-label="С даты">
+                        <input type="date" id="journal-filter-to" aria-label="По дату">
+                    </div>
+                </div>
+                <button type="button" class="secondary" id="journal-reset-filters" hidden>Сбросить</button>
             </div>
 
             <!-- Logs Table Container -->
@@ -699,6 +702,41 @@ export async function renderJournalView(mode = "server") {
       renderTableRows();
     });
   renderSubfilters();
+  const journalDrawer = createFilterDrawer({
+    fields: document.getElementById("journal-filter-fields"),
+    anchor: document.querySelector("#journal-filterbar .ui-filterbar-search"),
+    chipsHost: document.getElementById("journal-filter-chips"),
+    summary: () => {
+      const items = [];
+      const sub = primaryMode === "web" ? webSubfilter : serverSubfilter;
+      if (sub !== "ALL") {
+        const active = document.querySelector("#journal-subfilters .ui-chip[aria-pressed=true],#journal-subfilters .filter-tag-btn.active");
+        items.push({
+          label: active?.textContent.trim() || sub,
+          clear: () => document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click(),
+        });
+      }
+      const staff = document.getElementById("journal-filter-staff");
+      if (staff?.value.trim())
+        items.push({ label: `Сотрудник: ${staff.value.trim()}`, clear: () => { staff.value = ""; staff.dispatchEvent(new Event("input", { bubbles: true })); } });
+      const action = document.getElementById("journal-filter-action");
+      if (primaryMode === "web" && action && action.value !== "ALL")
+        items.push({ label: action.selectedOptions[0]?.textContent.trim() || action.value, clear: () => { action.value = "ALL"; action.dispatchEvent(new Event("change", { bubbles: true })); } });
+      for (const [id, text] of [["journal-filter-from", "С"], ["journal-filter-to", "По"]]) {
+        const input = document.getElementById(id);
+        if (input?.value) items.push({ label: `${text} ${input.value}`, clear: () => { input.value = ""; input.dispatchEvent(new Event("change", { bubbles: true })); } });
+      }
+      const routine = document.getElementById("journal-show-routine");
+      if (primaryMode === "server" && serverSubfilter === "COMMANDS" && routine?.checked)
+        items.push({ label: "Бытовые команды", clear: () => { routine.checked = false; routine.dispatchEvent(new Event("change", { bubbles: true })); } });
+      return items;
+    },
+    onReset: () => {
+      document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click();
+      document.getElementById("journal-reset-filters")?.click();
+    },
+  });
+  state.journalDrawer = journalDrawer;
   area.querySelector(".segmented-nav-tabs").hidden = true;
   area.querySelector("h2").textContent =
     primaryMode === "web" ? "ВЕБ-ЖУРНАЛ" : "ИГРОВОЙ ЖУРНАЛ";

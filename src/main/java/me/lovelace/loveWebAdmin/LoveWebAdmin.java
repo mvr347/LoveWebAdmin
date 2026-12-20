@@ -219,6 +219,20 @@ public class LoveWebAdmin extends JavaPlugin {
             },
             1L,
             1200L);
+    getServer()
+        .getScheduler()
+        .runTaskTimer(
+            this,
+            () -> {
+              long epoch = System.currentTimeMillis() / 1000;
+              double tps = getServer().getTPS()[0];
+              double mspt = getServer().getAverageTickTime();
+              var runtime = Runtime.getRuntime();
+              int usedMb = (int) ((runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024));
+              io.run(() -> databaseManager.recordPerfSample(epoch, tps, mspt, usedMb));
+            },
+            200L,
+            1200L);
 
     this.logManager = new LogManager(this);
     this.logManager.startCapture();

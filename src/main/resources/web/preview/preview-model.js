@@ -2182,6 +2182,34 @@
         }
 
         requirePermission("VIEW_ANALYTICS");
+        if (n === "series") {
+          // Детерминированные тестовые ряды: превью не пишет и не читает настоящую статистику.
+          const metric = url.searchParams.get("metric") || "online";
+          const to = Number(url.searchParams.get("to")) || Math.floor(Date.now() / 1000);
+          const from = Number(url.searchParams.get("from")) || to - 86400;
+          const span = to - from;
+          const bucket = span <= 36 * 3600 ? 3600 : span <= 8 * 86400 ? 6 * 3600 : 86400;
+          const first = Math.ceil(from / bucket) * bucket;
+          const points = [];
+          for (let t = first, i = 0; t <= to; t += bucket, i++) {
+            const wave = (Math.sin(i / 3) + 1) / 2;
+            if (metric === "online") points.push({ t, avg: Math.round((3 + wave * 8) * 10) / 10, max: Math.round(5 + wave * 10) });
+            else if (metric === "players") points.push({ t, logins: Math.round(20 + wave * 30), newPlayers: Math.round(2 + wave * 6), peak: 8, playtimeMinutes: 900, sessions: 30 });
+            else if (metric === "performance") points.push({ t, tps: Math.round((19 + wave) * 10) / 10, tpsMin: Math.round((16 + wave * 3) * 10) / 10, mspt: Math.round((12 + wave * 20) * 10) / 10, memoryMb: Math.round(1800 + wave * 600) });
+            else if (metric === "moderation") points.push({ t, bans: Math.round(wave * 4), reports: Math.round(1 + wave * 5) });
+            else if (metric === "chat") points.push({ t, messages: Math.round(40 + wave * 120) });
+            else points.push({ t, events: Math.round(5 + wave * 25), auth: Math.round(2 + wave * 8) });
+          }
+          const sum = (key) => points.reduce((acc, p) => acc + (p[key] || 0), 0);
+          const top = (rows) => rows.map(([label, count]) => ({ label, count }));
+          const base = { metric, from, to, bucket, points };
+          if (metric === "online") return { ...base, summary: { samples: points.length * 60, peak: 15, average: 7.4 }, heatmap: Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => Math.round((2 + ((d + h) % 9)) * 10) / 10)) };
+          if (metric === "players") return { ...base, summary: { logins: sum("logins"), newPlayers: sum("newPlayers"), sessions: sum("sessions"), avgSessionMinutes: 30, activePlayers: state.players.length }, distribution: top([["до 1 ч", 14], ["1–5 ч", 9], ["5–20 ч", 6], ["20–100 ч", 3], ["100 ч и больше", 1]]) };
+          if (metric === "performance") return { ...base, summary: { samples: points.length * 60, tpsAverage: 19.6, tpsMin: 16.2, msptAverage: 21.5, memoryPeakMb: 2400, collectingSince: from } };
+          if (metric === "moderation") return { ...base, summary: { bans: sum("bans"), reports: sum("reports") }, top: top([["Читы", 9], ["Оскорбления", 6], ["Реклама", 3]]) };
+          if (metric === "chat") return { ...base, summary: { messages: sum("messages") }, top: top([["Player1", 120], ["Player2", 80]]), commands: top([["/spawn", 40], ["/home", 22]]) };
+          return { ...base, summary: { events: sum("events"), auth: sum("auth") }, top: top([["Admin", 60], ["Moderator", 31]]) };
+        }
         if (n === "top-players") return clone(state.players);
         if (n === "commands") return [{ command: "spawn", count: 12 }];
         return {

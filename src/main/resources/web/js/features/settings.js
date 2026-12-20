@@ -163,10 +163,11 @@ export async function openAdminSettingsModal(
     ],
     ["Discord и тестирование", ["discord", "preview"]],
   ];
-  const sidebarDriven = Boolean(embeddedHost && !personal && state.sidebarCategory === "settings");
+  // Меню разделов настроек живёт только в боковой панели: на странице второго списка нет.
+  const sidebarDriven = Boolean(embeddedHost && !personal);
   const layoutHtml = `
                 <div class="settings-modal-layout ${embeddedHost ? "settings-page-layout" : ""} ${sidebarDriven ? "sidebar-driven" : ""} ${personal ? "personal-settings-layout" : ""}" style="${embeddedHost ? "" : "flex:1; min-height:480px; "}display:flex; width:100%;">
-                    <!-- Left Navigation Sidebar -->
+                    ${sidebarDriven ? "" : `                    <!-- Left Navigation Sidebar -->
                     <aside class="settings-nav-sidebar">
                         ${groups
                           .map(([label, ids]) => {
@@ -178,6 +179,8 @@ export async function openAdminSettingsModal(
                           })
                           .join("")}
                     </aside>
+
+`}
 
                     <!-- Right Tab Pane -->
                     <section class="settings-content-area settings-tab-pane active" id="settings-tab-content">
@@ -197,7 +200,7 @@ export async function openAdminSettingsModal(
         <div class="view-header">
           <div class="view-title-block">
             <h2>${esc(pageTitle)}</h2>
-            <p>${personal ? "Профиль, безопасность аккаунта и личные уведомления" : "Конфигурация веб-сервера, политики входа, интеграции Discord и обслуживания"}</p>
+            ${personal ? "<p>Профиль, безопасность аккаунта и личные уведомления</p>" : ""}
           </div>
         </div>
         ${layoutHtml}
@@ -213,9 +216,6 @@ export async function openAdminSettingsModal(
             </div>
             <div class="modal-body" style="padding:0; max-height:82vh; overflow:hidden; display:flex; flex-direction:column;">
                 ${layoutHtml}
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
             </div>
         `,
       mountedRoot,
@@ -237,8 +237,9 @@ export async function openAdminSettingsModal(
         (contentPane.closest(".modal, .settings-workspace") || mountedRoot)
           .querySelector(`.settings-tab-btn[data-tab="${tabId}"]`)
           ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-        contentPane.style.cssText =
-          "display:block!important;visibility:visible!important;opacity:1!important;flex:1;min-width:0;min-height:360px;padding:20px 24px;overflow-y:auto;color:var(--text-heading);background:var(--card-bg);";
+        contentPane.style.cssText = embeddedHost && !personal
+          ? "display:block;flex:1;min-width:0;padding:0;color:var(--text-heading);background:transparent;"
+          : "display:block!important;visibility:visible!important;opacity:1!important;flex:1;min-width:0;min-height:360px;padding:20px 24px;overflow-y:auto;color:var(--text-heading);background:var(--card-bg);";
         try {
           if (tabId === "general") {
             // TAB 1: ОБЩИЕ
@@ -302,7 +303,7 @@ export async function openAdminSettingsModal(
                             "",
                           )}</select></label><label><input type="checkbox" id="personal-compact" ${userPrefs.compactRows ? "checked" : ""}> Компактные строки списков</label><label><input type="checkbox" id="personal-remember-filters" ${userPrefs.rememberFilters !== false ? "checked" : ""}> Запоминать фильтры списков в браузере</label><label><input type="checkbox" id="personal-reduced-motion" ${userPrefs.reduceMotion ? "checked" : ""}> Уменьшить анимации интерфейса</label></fieldset>
                         <button type="button" class="primary btn-sm" id="btn-save-general-settings" style="width:100%; margin-top:6px; display:flex; align-items:center; justify-content:center; gap:6px;">
-                            ${renderSvgIcon("save", "white", 14)} СОХРАНИТЬ ОБЩИЕ НАСТРОЙКИ
+                            Сохранить
                         </button>
                     `;
             document
@@ -412,14 +413,14 @@ export async function openAdminSettingsModal(
                                     <div style="font-size:11.5px; color:var(--text-muted);">Завершите активные сессии на всех остальных смартфонах и ПК</div>
                                 </div>
                                 <button type="button" class="danger btn-sm" id="btn-sec-terminate-other" style="display:flex; align-items:center; gap:6px;">
-                                    ${renderSvgIcon("ban", "white", 12)} ЗАВЕРШИТЬ ДРУГИЕ
+                                    Завершить другие сессии
                                 </button>
                             </div>
                             ${
                               state.me.totpEnabled
                                 ? `
                                 <button type="button" class="secondary btn-sm" id="btn-sec-regen-codes" style="width:100%; font-size:11px; margin-top:10px; display:flex; align-items:center; justify-content:center; gap:6px;">
-                                    ${renderSvgIcon("refresh", "gray", 12)} СГЕНЕРИРОВАТЬ НОВЫЕ РЕЗЕРВНЫЕ КОДЫ 2FA
+                                    Сгенерировать новые резервные коды 2FA
                                 </button>
                             `
                                 : ""

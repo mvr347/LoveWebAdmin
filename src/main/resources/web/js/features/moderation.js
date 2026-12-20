@@ -117,7 +117,7 @@ export async function renderPunishmentsView(
                     <p>Единый центр обработки жалоб игроков, управления банами и работы с апелляциями</p>
                 </div>
                 <div class="view-actions" id="punishments-top-actions">
-                    <button type="button" class="primary" id="btn-ban-archive" class="secondary">Архив</button><button type="button" class="primary" id="btn-create-ban-top">+ ВЫДАТЬ БАН</button>
+                    <button type="button" class="secondary" id="btn-ban-archive">Архив</button><button type="button" class="primary" id="btn-create-ban-top">ВЫДАТЬ БАН</button>
                 </div>
             </div>
 
@@ -210,7 +210,6 @@ export async function renderPunishmentsView(
                         <button type="button" class="filter-tag-btn" data-status="closed">Закрытые</button>
                         <button type="button" class="filter-tag-btn" data-status="all">Все</button>
                     </div>
-                    <button type="button" class="secondary btn-sm" id="support-refresh">Обновить</button>
                 </div>
                 <div class="table-wrap">
                     <table>
@@ -539,13 +538,13 @@ export async function renderPunishmentsView(
                                     ${
                                       isPending
                                         ? `
-                                        <button type="button" class="primary btn-sm" onclick="window.handleAcceptReport(${r.id}, '${esc(r.targetName)}')" title="Принять и наказать (начислить репутацию заявителю)">${renderSvgIcon("check", "white", 12)}</button>
+                                        <button type="button" class="primary btn-sm" onclick="window.handleAcceptReport(${r.id}, '${esc(r.targetName)}')" title="Принять и наказать (начислить репутацию заявителю)" aria-label="Принять жалобу">Принять</button>
                                         <button type="button" class="secondary btn-sm" onclick="window.handleRejectReport(${r.id}, '${esc(r.targetName)}')" title="Пометить как ложную (вернуть репутацию цели)">ЛОЖЬ</button>
                                         <button type="button" class="danger btn-sm" onclick="window.handleBanFromReportRow(${r.id})" title="Выдать бан по жалобе #${r.id}">БАН</button>
                                     `
                                         : ""
                                     }
-                                    <button type="button" class="danger btn-sm" onclick="window.handleDeleteReport(${r.id})" title="Удалить запись жалобы">${renderSvgIcon("close", "white", 12)}</button>
+                                    <button type="button" class="danger btn-sm" onclick="window.handleDeleteReport(${r.id})" title="Удалить запись жалобы" aria-label="Удалить жалобу">Удалить</button>
                                 </div>
                             </td>
                         </tr>
@@ -914,7 +913,7 @@ export async function renderPunishmentsView(
                                         <button type="button" class="primary btn-sm" id="btn-send-appeal-reply" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("message", "white", 12)} Отправить ответ в Discord</button>
                                         <div style="display:flex; gap:8px;">
                                             <button type="button" class="danger btn-sm" id="btn-reject-appeal-modal" style="display:inline-flex; align-items:center; gap:4px;">${renderSvgIcon("ban", "white", 12)} Отклонить</button>
-                                            <button type="button" class="success btn-sm" id="btn-approve-appeal-modal" style="display:inline-flex; align-items:center; gap:4px;">${renderSvgIcon("check", "white", 12)} Одобрить и разбанить</button>
+                                            <button type="button" class="success btn-sm" id="btn-approve-appeal-modal" >Одобрить и разбанить</button>
                                         </div>
                                     </div>
                                 </div>
@@ -993,9 +992,6 @@ export async function renderPunishmentsView(
         showToast("Ошибка загрузки апелляции", e.message, "error");
       }
     }
-    document
-      .getElementById("btn-refresh-appeals-list")
-      ?.addEventListener("click", renderLiveAppealsList);
     document
       .getElementById("appeals-status-filter")
       ?.addEventListener("change", renderLiveAppealsList);

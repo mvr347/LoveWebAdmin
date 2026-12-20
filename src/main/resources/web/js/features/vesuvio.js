@@ -1,3 +1,4 @@
+import { createFilterDrawer } from "../core/filterbar.js";
 import { openTrainingWindows } from "./training-windows.js";
 import { openBanReviews } from "./ban-reviews.js";
 import { drawViolations, openLearningReviews } from "./violation-reviews.js";
@@ -41,13 +42,19 @@ export async function renderAnticheatView() {
                 </div>
 
                 <div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">
-                    <select id="anticheat-filter-category">
-                        <option value="">Все категории</option>
-                        <option value="Movement">Передвижение</option>
-                        <option value="Combat">Бой</option>
-                        <option value="World">Взаимодействие с миром</option>
-                        <option value="Timer">Скорость действий</option>
-                    </select>
+                    <span id="anticheat-filter-anchor" hidden></span>
+                    <div id="anticheat-filter-fields" hidden>
+                        <div class="form-group">
+                            <label for="anticheat-filter-category">Категория проверки</label>
+                            <select id="anticheat-filter-category">
+                                <option value="">Все категории</option>
+                                <option value="Movement">Передвижение</option>
+                                <option value="Combat">Бой</option>
+                                <option value="World">Взаимодействие с миром</option>
+                                <option value="Timer">Скорость действий</option>
+                            </select>
+                        </div>
+                    </div>
                     ${hasPerm("MANAGE_VESUVIO") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-training-windows">Обучающие данные</button><button type="button" class="secondary" id="open-learning-reviews">Пограничные образцы</button>' : ""}
                     ${hasPerm("VIEW_BANS") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-ban-reviews">Баны для разбора</button>' : ""}
                 </div>
@@ -57,6 +64,18 @@ export async function renderAnticheatView() {
                 <!-- Содержимое выбранного раздела -->
             </div>
         `;
+  {
+    const category = area.querySelector("#anticheat-filter-category");
+    createFilterDrawer({
+      fields: area.querySelector("#anticheat-filter-fields"),
+      anchor: area.querySelector("#anticheat-filter-anchor"),
+      summary: () =>
+        category.value
+          ? [{ label: `Категория: ${category.selectedOptions[0].textContent.trim()}`, clear: () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); } }]
+          : [],
+      onReset: () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); },
+    });
+  }
   area.querySelector("#open-learning-reviews")?.addEventListener("click", openLearningReviews);
   area.querySelector("#open-training-windows")?.addEventListener("click", openTrainingWindows);
   area.querySelector("#open-ban-reviews")?.addEventListener("click", openBanReviews);

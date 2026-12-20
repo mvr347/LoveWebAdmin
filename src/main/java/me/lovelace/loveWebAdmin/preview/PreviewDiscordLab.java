@@ -135,8 +135,8 @@ final class PreviewDiscordLab implements AutoCloseable {
           String id =
               DiscordMessagePublisher.publish(
                   store, service, "panel", channel, DiscordPanelMessages.body(prefix(), true));
-          record("panel", "Публикация трёх кнопок", "PASS", "Discord подтвердил сообщение " + id);
-          for (String kind : List.of("report", "appeal", "mine"))
+          record("panel", "Публикация кнопок", "PASS", "Discord подтвердил сообщение " + id);
+          for (String kind : List.of("report", "appeal"))
             if (!hasResult("click:" + kind))
               record(
                   "click:" + kind,

@@ -546,6 +546,24 @@ public final class TicketDeskStore implements AutoCloseable {
     }
   }
 
+  /** Сообщения панелей во всех каналах: нужны, чтобы заметить панель в прежнем канале. */
+  public synchronized List<Map<String, String>> panelMessages() throws SQLException {
+    var result = new ArrayList<Map<String, String>>();
+    try (var q =
+            db.prepareStatement(
+                "SELECT slot,channel,message FROM desk_messages WHERE slot LIKE 'panel:%' AND"
+                    + " message IS NOT NULL AND message<>''");
+        var r = q.executeQuery()) {
+      while (r.next())
+        result.add(
+            Map.of(
+                "slot", r.getString("slot"),
+                "channel", r.getString("channel"),
+                "message", r.getString("message")));
+    }
+    return result;
+  }
+
   public synchronized Optional<Map<String, String>> message(String slot) throws SQLException {
     try (var q = db.prepareStatement("SELECT * FROM desk_messages WHERE slot=?")) {
       q.setString(1, slot);
