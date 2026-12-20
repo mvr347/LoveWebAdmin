@@ -108,12 +108,9 @@ public class StaffAuditManager {
         boolean isSuspicious = isCritical || SUSPICIOUS_PATTERN.matcher(clean).find();
         String riskLevel = isCritical ? "CRITICAL" : (isSuspicious ? "SUSPICIOUS" : "INFO");
 
+        // Команды в игре пишутся только в журнал администраторов (staff_command_logs). Журнал сайта
+        // хранит лишь действия сотрудников в веб-панели, поэтому сюда они не дублируются.
         plugin.getDatabaseManager().recordStaffCommand(username, clean, isSuspicious, riskLevel);
-
-        if (isSuspicious) {
-            String alert = String.format("ПОДОЗРИТЕЛЬНАЯ КОМАНДА [%s]: сотрудник %s выполнил: /%s", riskLevel, username, clean);
-            plugin.getLogManager().logWebAction(username, alert);
-        }
     }
 
     public List<StaffCommandLog> getLogs(int limit, int offset, boolean suspiciousOnly, String staffFilter) {

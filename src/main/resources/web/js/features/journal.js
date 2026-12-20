@@ -26,13 +26,13 @@ export async function renderJournalView(mode = "server") {
 
   const pageTitle =
     primaryMode === "web"
-      ? "Веб-журнал"
+      ? "Журнал сайта"
       : isAdminMode
-        ? "Административные логи"
-        : "Игровой журнал";
+        ? "Журнал сервера · Администраторы"
+        : "Журнал сервера · Игроки";
   const pageSubtitle =
     primaryMode === "web"
-      ? "Аудит действий в веб-панели"
+      ? "Действия сотрудников на сайте. Команды и действия в игре пишутся в журнал сервера"
       : isAdminMode
         ? "Команды администраторов и модераторов на сервере"
         : "Серверные события, чат и команды игроков";
@@ -702,7 +702,20 @@ export async function renderJournalView(mode = "server") {
       renderTableRows();
     });
   renderSubfilters();
-  const journalDrawer = createFilterDrawer({
+  // Журнал сервера (игроки, администраторы) — только категории, без панели фильтров.
+  // Панель с сотрудником, типом действия и датами нужна только журналу сайта.
+  if (primaryMode !== "web") {
+    const categories = document.getElementById("journal-subfilters");
+    const bar = document.getElementById("journal-filterbar");
+    bar.after(categories);
+    categories.classList.add("journal-categories");
+    categories.setAttribute("aria-label", "Категория");
+    categories.after(document.getElementById("journal-routine-wrap"));
+    document.getElementById("journal-filter-chips")?.remove();
+  }
+  const journalDrawer =
+    primaryMode === "web"
+      ? createFilterDrawer({
     fields: document.getElementById("journal-filter-fields"),
     anchor: document.querySelector("#journal-filterbar .ui-filterbar-search"),
     chipsHost: document.getElementById("journal-filter-chips"),
@@ -735,11 +748,9 @@ export async function renderJournalView(mode = "server") {
       document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click();
       document.getElementById("journal-reset-filters")?.click();
     },
-  });
+  }) : null;
   state.journalDrawer = journalDrawer;
   area.querySelector(".segmented-nav-tabs").hidden = true;
-  area.querySelector("h2").textContent =
-    primaryMode === "web" ? "ВЕБ-ЖУРНАЛ" : "ИГРОВОЙ ЖУРНАЛ";
   renderTableHead();
   await loadLogs();
 

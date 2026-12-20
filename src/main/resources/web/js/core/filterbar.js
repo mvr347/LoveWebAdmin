@@ -17,9 +17,11 @@ export function createFilterDrawer({
   const id = `filter-drawer-${++counter}`;
   const trigger = document.createElement("button");
   trigger.type = "button";
-  trigger.className = "secondary ui-filter-trigger";
+  trigger.className = "ui-icon-button ui-filter-trigger";
   trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.innerHTML = `<span>${title}</span><span class="ui-filter-count" hidden>0</span>`;
+  trigger.setAttribute("aria-label", title);
+  trigger.dataset.tooltip = title;
+  trigger.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span class="ui-filter-count" hidden>0</span>`;
   anchor.after(trigger);
 
   // Поля остаются в странице (скрытыми), пока панель закрыта: так закрытая панель
