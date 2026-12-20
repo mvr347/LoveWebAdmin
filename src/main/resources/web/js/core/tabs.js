@@ -24,7 +24,9 @@ export function isActive(tab) {
 export function syncTabs(container) {
   const tabs = tabsOf(container);
   if (!tabs.length) return;
-  let selected = tabs.find(isActive) || null;
+  // Класс .active — источник правды: aria-selected выставляем мы сами и он может отстать на кадр,
+  // поэтому старая вкладка с aria-selected="true" не должна перебивать новую активную.
+  const selected = tabs.find((tab) => tab.classList.contains("active")) || tabs.find(isActive) || null;
   for (const tab of tabs) {
     tab.classList.add("ui-tab");
     tab.setAttribute("role", "tab");

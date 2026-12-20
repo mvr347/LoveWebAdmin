@@ -34,8 +34,8 @@ export async function renderStaffView() {
                 </div>
             </div>
             <div class="workspace-primary-tabs" id="staff-sub-tabs" style="margin-bottom:18px;">
-                <button type="button" class="filter-tag-btn active" data-sub="personnel">Персонал</button>
-                <button type="button" class="filter-tag-btn" data-sub="roles">Роли</button>
+                <button type="button" class="filter-tag-btn ${sub === "roles" ? "" : "active"}" data-sub="personnel">Персонал</button>
+                <button type="button" class="filter-tag-btn ${sub === "roles" ? "active" : ""}" data-sub="roles">Роли</button>
             </div>
             <div id="staff-tab-body"></div>
         `;

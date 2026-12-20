@@ -123,9 +123,12 @@ export async function renderAnticheatView() {
     panel.className = "anticheat-panel";
     body.replaceChildren(panel);
     activePanel = panel;
-    area.querySelector(".radar-stream-header").hidden = selected !== "stream";
-    area.querySelector(".anticheat-stream-tools").hidden =
-      selected !== "stream";
+    // Панели потока прячем без изменения высоты: страница не должна прыгать между вкладками.
+    for (const node of area.querySelectorAll(".radar-stream-header, .anticheat-stream-tools")) {
+      const visible = selected === "stream";
+      node.style.visibility = visible ? "" : "hidden";
+      node.inert = !visible;
+    }
     for (const button of area.querySelectorAll("#anticheat-tabs button")) {
       button.classList.toggle("active", button.dataset.tab === selected);
       button.setAttribute(
@@ -169,10 +172,10 @@ export async function renderAnticheatView() {
       container.innerHTML = `
                     <div style="color:var(--text-muted); padding:28px; text-align:center; background:var(--card-bg); border-radius:var(--radius-md); border:1px solid var(--border);">
                         <div style="font-size:15px; font-weight:600; color:var(--text-heading); margin-bottom:8px;">
-                            ${isMissing ? "Интеграция с Vesuvio не активна" : "Модуль античита временно недоступен"}
+                            ${isMissing ? "Античит не подключён" : "Модуль античита временно недоступен"}
                         </div>
                         <div style="font-size:12.5px; line-height:1.5; max-width:420px; margin:0 auto;">
-                            ${isMissing ? "Убедитесь, что плагин <b>Vesuvio</b> установлен и запущен. LoveWebAdmin использует soft-depend — API появится автоматически после загрузки античита." : "Ошибка запроса к API. Проверьте логи сервера и права <code>VIEW_VESUVIO</code>."}
+                            ${isMissing ? "Убедитесь, что античит установлен и запущен: данные появятся автоматически после его загрузки." : "Ошибка запроса к API. Проверьте журнал сервера и права просмотра античита."}
                         </div>
                         ${msg ? `<div style="margin-top:10px; font-size:11px; color:var(--text-dim); font-family:monospace;">${esc(msg).slice(0, 180)}</div>` : ""}
                     </div>`;
@@ -424,7 +427,7 @@ export function exposeOpenObservationView() {
       });
     const reset = document.getElementById("btn-obs-reset");
     reset.disabled = !hasPerm("MANAGE_VESUVIO");
-    reset.title = reset.disabled ? "Нужно право управления Vesuvio" : "";
+    reset.title = reset.disabled ? "Нужно право управления античитом" : "";
     reset.onclick = async () => {
       if (
         !playerUuid ||
@@ -440,15 +443,15 @@ export function exposeOpenObservationView() {
           "/api/vesuvio/player/" + encodeURIComponent(playerUuid) + "/reset-vl",
           { reduceRisk: true },
         );
-        showToast("Vesuvio", "Показатели сброшены", "success");
+        showToast("Античит", "Показатели сброшены", "success");
       } catch (e) {
-        showToast("Vesuvio", e.message, "error");
+        showToast("Античит", e.message, "error");
       }
     };
     const toggleSuspectBtn = document.getElementById("btn-obs-toggle-suspect");
     toggleSuspectBtn.disabled = !hasPerm("MANAGE_VESUVIO");
     toggleSuspectBtn.title = toggleSuspectBtn.disabled
-      ? "Нужно право управления Vesuvio"
+      ? "Нужно право управления античитом"
       : "";
     toggleSuspectBtn?.addEventListener("click", async () => {
       if (!playerUuid) return;

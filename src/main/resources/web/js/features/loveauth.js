@@ -213,7 +213,6 @@ export async function renderAuthView(mode = "web") {
                     <h3 style="font-size:14px; margin-bottom:10px; color:var(--text-main);">АККАУНТ ИГРОКА</h3>
                     <div style="display:flex; gap:10px; margin-bottom:14px;">
                         <input type="text" id="loveauth-search-input" placeholder="Начните вводить ник игрока…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="account-suggestions" style="flex:1;">
-                        <button type="button" class="primary" id="btn-loveauth-search">НАЙТИ АККАУНТ</button>
                     </div>
 
                     <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-dim); flex-wrap:wrap;">
@@ -241,11 +240,10 @@ export async function renderAuthView(mode = "web") {
                 <div id="loveauth-player-result">
                     <div style="background:var(--card-bg); border:1px dashed var(--border); border-radius:var(--radius-md); padding:40px 20px; text-align:center; color:var(--text-dim);">
                         <div style="margin-bottom:8px; display:inline-flex; align-items:center;">${renderSvgIcon("search", "violet", 28)}</div>
-                        <div>Введите никнейм или нажмите на игрока онлайн выше, чтобы загрузить данные авторизации</div>
+                        <div>Начните вводить ник и выберите игрока из списка или нажмите на игрока онлайн выше, чтобы загрузить данные авторизации</div>
                     </div>
                 </div>
             `;
-    const searchBtn = document.getElementById("btn-loveauth-search");
     const searchInput = document.getElementById("loveauth-search-input");
     const suggestions = document.createElement("div");
     suggestions.id = "account-suggestions";
@@ -278,7 +276,14 @@ export async function renderAuthView(mode = "web") {
           );
           if (version !== searchVersion || !searchInput.isConnected) return;
           suggestions.replaceChildren();
-          for (const entry of entries) {
+          const seen = new Set();
+          const unique = entries.filter((entry) => {
+            const key = String(entry.name).toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+          for (const entry of unique) {
             const option = document.createElement("button");
             option.type = "button";
             option.role = "option";
@@ -290,8 +295,8 @@ export async function renderAuthView(mode = "web") {
             };
             suggestions.append(option);
           }
-          suggestions.hidden = !entries.length;
-          searchInput.setAttribute("aria-expanded", String(!!entries.length));
+          suggestions.hidden = !unique.length;
+          searchInput.setAttribute("aria-expanded", String(!!unique.length));
         } catch {
           if (version === searchVersion) dismiss();
         }
@@ -335,7 +340,6 @@ export async function renderAuthView(mode = "web") {
       const name = searchInput?.value.trim();
       if (name) window.inspectLoveAuthPlayer(name);
     };
-    searchBtn?.addEventListener("click", doSearch);
     searchInput?.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         if (e.isComposing || e.keyCode === 229) return;

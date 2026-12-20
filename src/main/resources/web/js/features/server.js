@@ -303,7 +303,7 @@ export function exposeViewPlayerProfile() {
                     `;
           };
           const renderBehavior = async () => {
-            dossierContainer.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">Загрузка данных LoveBehavior…</div>`;
+            dossierContainer.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">Загрузка данных о поведении…</div>`;
             let data;
             try {
               data = await api("GET", `/api/players/${encodeURIComponent(p.name)}/behavior`);
@@ -318,7 +318,7 @@ export function exposeViewPlayerProfile() {
               const b = payload.behavior || {};
               p.behavior = b;
               if (!b.available) {
-                dossierContainer.innerHTML = `<div class="stat-card"><div class="stat-label">LoveBehavior недоступен</div><p style="margin:6px 0 0; color:var(--text-muted); font-size:13px;">Плагин LoveBehavior не установлен или ещё не загрузился на сервере.</p></div>`;
+                dossierContainer.innerHTML = `<div class="stat-card"><div class="stat-label">Данные о поведении недоступны</div><p style="margin:6px 0 0; color:var(--text-muted); font-size:13px;">Модуль поведения не установлен или ещё не загрузился на сервере.</p></div>`;
                 return;
               }
               const maxPts = Math.max(1, Number(b.maxPoints || 7000));
@@ -451,7 +451,7 @@ export function exposeViewPlayerProfile() {
               document.getElementById("behavior-unmute-btn")?.addEventListener("click", () => {
                 confirmAction(
                   "Снятие авто-мута порядочности",
-                  `Восстановить очки вежливости игрока ${p.name} и выполнить размут LoveBehavior?`,
+                  `Восстановить очки вежливости игрока ${p.name} и выполнить размут?`,
                   async () => {
                     try {
                       const updated = await api(
