@@ -525,6 +525,28 @@ export function renderSettingsSection(
   savebar.append(status, actions);
   form.append(savebar);
   host.append(form);
+  // Справа — переход по группам этой страницы (на узких экранах скрыт).
+  const groupCards = [...form.querySelectorAll(".settings-group")];
+  if (groupCards.length > 1) {
+    const toc = document.createElement("nav");
+    toc.className = "settings-toc";
+    toc.setAttribute("aria-label", "Разделы страницы");
+    groupCards.forEach((card, index) => {
+      card.id = `settings-group-${kind}-${index}`;
+      const link = document.createElement("a");
+      link.href = "#" + card.id;
+      link.textContent = card.querySelector(".settings-group-title")?.textContent || `Раздел ${index + 1}`;
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+        toc.querySelectorAll("a").forEach((item) => item.removeAttribute("aria-current"));
+        link.setAttribute("aria-current", "true");
+      });
+      toc.append(link);
+    });
+    toc.firstElementChild.setAttribute("aria-current", "true");
+    host.append(toc);
+  }
   if (drafts[kind]) {
     status.textContent = "Есть несохранённые изменения.";
     savebar.hidden = false;

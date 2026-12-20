@@ -3,7 +3,7 @@ import { state } from "../state.js";
 
 // Bounded recent events. The full ban history lives in the punishment workspace.
 export function mountAnticheatJournal(host) {
-  host.innerHTML = `<section class="anticheat-journal"><header class="view-header"><div><h3>Журнал автоматических наказаний</h3><p class="muted">Последние 100 событий. Полная история банов доступна в разделе «Наказания».</p></div>${hasPerm("VIEW_BANS") ? '<button class="secondary" type="button" data-open-history>История банов</button>' : ""}</header><div class="journal-filters"><label>Игрок или причина<input type="search" data-event-search placeholder="Ник или текст причины" maxlength="128"></label><label>Действие<select data-event-action><option value="">Все действия</option></select></label></div><p role="alert" data-journal-error></p><div data-events aria-live="polite"></div><div class="pagination punishment-pagination" data-event-pager hidden><button class="secondary" type="button" data-prev>Предыдущая</button><span data-event-count></span><button class="secondary" type="button" data-next>Следующая</button></div></section>`;
+  host.innerHTML = `<section class="anticheat-journal"><div class="ui-filterbar"><div class="ui-filterbar-search"><input type="search" data-event-search placeholder="Игрок или причина" aria-label="Игрок или причина" maxlength="128"></div><select data-event-action aria-label="Действие"><option value="">Все действия</option></select>${hasPerm("VIEW_BANS") ? '<button class="secondary" type="button" data-open-history>История банов</button>' : ""}</div><p role="alert" data-journal-error></p><div data-events aria-live="polite"></div><div class="pagination punishment-pagination" data-event-pager hidden><button class="secondary" type="button" data-prev>Предыдущая</button><span data-event-count></span><button class="secondary" type="button" data-next>Следующая</button></div></section>`;
   let entries = [],
     busy = false,
     page = 0,
@@ -39,7 +39,16 @@ export function mountAnticheatJournal(host) {
         "",
       );
     }
-    return text.replace(/<\/?[a-zA-Z0-9_#:-]+>/g, "").trim();
+    return text
+      .replace(/<\/?[a-zA-Z0-9_#:-]+>/g, "")
+      .replace(/^\[[^\]]{1,40}\]\s*/, "")
+      .trim();
+  };
+  // Источник вместо названия плагина в квадратных скобках: «Античит», «Безопасность», «Администратор».
+  const SOURCES = { vesuvio: "Античит", anticheat: "Античит", loveauth: "Безопасность", auth: "Безопасность", admin: "Администратор", staff: "Администратор" };
+  const sourceName = (reason) => {
+    const tag = String(reason || "").match(/^\s*\[([^\]]{1,40})\]/);
+    return tag ? SOURCES[tag[1].trim().toLowerCase()] || "Администратор" : "Античит";
   };
   function draw() {
     const query = input.value.trim().toLowerCase();
@@ -55,7 +64,7 @@ export function mountAnticheatJournal(host) {
     page = Math.min(page, Math.max(0, Math.ceil(filtered.length / 25) - 1));
     const rows = filtered.slice(page * 25, page * 25 + 25);
     const next = rows.length
-      ? `<div class="table-wrap"><table><thead><tr><th>Игрок</th><th>Действие</th><th>Причина</th><th>Время</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.name)}</td><td><span class="badge gray">${esc(actionName(row.action))}</span></td><td>${esc(cleanReason(row.reason, row.name))}</td><td>${esc(fmtTime(row.timestamp))}</td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="table-wrap"><table><thead><tr><th>Игрок</th><th>Действие</th><th>Причина</th><th>Время</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.name)}</td><td><span class="badge gray">${esc(actionName(row.action))}</span> <span class="muted">· ${esc(sourceName(row.reason))}</span></td><td>${esc(cleanReason(row.reason, row.name))}</td><td>${esc(fmtTime(row.timestamp))}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="reference-empty-state"><h3>${query || select.value ? "Событий по выбранным фильтрам нет" : "Журнал наказаний пуст"}</h3><p>Новые события появляются автоматически.</p></div>`;
     if (next !== markup) {
       markup = next;

@@ -11,12 +11,6 @@ const KINDS = [
 ];
 let viewLoad = 0;
 let wordLoad = 0;
-const TYPES = [
-  ["profanity", "Мат"],
-  ["spam", "Спам"],
-  ["caps", "Капс"],
-  ["ads", "Реклама"],
-];
 
 export async function renderChatFilterView() {
   const visit = ++viewLoad;
@@ -26,14 +20,13 @@ export async function renderChatFilterView() {
     <div class="view-header">
       <div class="view-title-block">
         <h2>Фильтр чата</h2>
-        <p>Слова, настройки и статистика LoveChatFilter</p>
+        <p>Слова, проверка текста и настройки фильтра</p>
       </div>
     </div>
     <div class="workspace-primary-tabs" id="cf-tabs" role="tablist" aria-label="Разделы фильтра чата">
       <button type="button" class="sub-tab-btn active" role="tab" aria-selected="true" data-tab="words">Слова</button>
       <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="check">Проверка текста</button>
       <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="settings">Настройки</button>
-      <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="stats">Статистика</button>
     </div>
     <div id="cf-content"></div>`;
   const content = area.querySelector("#cf-content");
@@ -48,10 +41,10 @@ export async function renderChatFilterView() {
   if (visit !== viewLoad || !area.querySelector("#cf-content")) return;
   if (!status.available) {
     area.querySelector("#cf-tabs").hidden = true;
-    content.innerHTML = `<div class="stat-card"><div class="stat-label">LoveChatFilter недоступен</div><p>Плагин не установлен или ещё не загрузился. Установите LoveChatFilter и откройте раздел снова.</p></div>`;
+    content.innerHTML = `<div class="stat-card"><div class="stat-label">Фильтр чата недоступен</div><p>Модуль фильтра не установлен или ещё не загрузился. Откройте раздел позже.</p></div>`;
     return;
   }
-  const tabs = { words: wordsTab, check: checkTab, settings: settingsTab, stats: statsTab };
+  const tabs = { words: wordsTab, check: checkTab, settings: settingsTab };
   const open = async (name) => {
     ++wordLoad;
     area.querySelectorAll("#cf-tabs .sub-tab-btn").forEach((b) => {
@@ -180,11 +173,11 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
 // ---------------------------------------------------------------- проверка текста
 
 async function checkTab(content, canManage) {
-  content.innerHTML = `
+  content.innerHTML = `<section class="ui-panel cf-check"><header><h3>Проверка текста</h3><p>Ничего не отправляется в чат: показывает, как фильтр обработает фразу.</p></header>
     <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0 0 12px;">Проверка ничего не отправляет в чат: показывается, что сделает фильтр с текстом.</p>
     <div class="form-group"><textarea id="cf-text" rows="4" maxlength="500" placeholder="Введите фразу для проверки"></textarea></div>
     <div style="margin-bottom:16px;"><button class="primary" type="button" id="cf-run">Проверить</button></div>
-    <div id="cf-result"></div>`;
+    <div id="cf-result"></div></section>`;
   const text = content.querySelector("#cf-text");
   const result = content.querySelector("#cf-result");
   const run = async () => {
@@ -240,31 +233,60 @@ async function settingsTab(content, canManage) {
   const rows = await api("GET", "/api/chatfilter/settings");
   const groups = [...new Set(rows.map((r) => r.group))];
   content.innerHTML = `
-    <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0 0 16px;">Значения, изменённые здесь, хранятся поверх config.yml (сам файл не переписывается). «Вернуть» возвращает значение из файла.</p>
-    ${groups
-      .map(
-        (group, idx) => `<h3 style="margin:${idx === 0 ? "0" : "20px"} 0 10px;font-size:14px;font-weight:700;">${esc(group)}</h3><div class="table-wrap"><table><tbody>
+    <div class="settings-page-grid">
+      <div class="settings-cards">
+        <p class="settings-help">Значения, изменённые здесь, хранятся поверх config.yml (сам файл не переписывается). «Вернуть» возвращает значение из файла.</p>
+        ${groups
+          .map(
+            (group, index) => `<section class="settings-group" id="cf-group-${index}"><h5 class="settings-group-title">${esc(group)}</h5>
           ${rows
             .filter((r) => r.group === group)
-            .map((r) => `<tr data-key="${esc(r.key)}"><td>${esc(r.label)}${r.overridden ? ` <span class="badge purple">из панели</span>` : ""}<br><span class="muted font-mono" style="color:var(--text-muted);font-size:11.5px;display:inline-block;margin-top:3px;">${esc(r.key)}</span></td><td style="width:360px;max-width:50%;">${control(r, canManage)}</td></tr>`)
-            .join("")}
-        </tbody></table></div>`,
-      )
-      .join("")}`;
-  content.querySelectorAll("tr[data-key]").forEach((row) => {
+            .map(
+              (r) => `<div class="settings-row" data-key="${esc(r.key)}">
+                <div class="settings-row-text"><label>${esc(r.label)}${r.overridden ? ` <span class="badge purple">из панели</span>` : ""}</label>
+                  <p class="settings-meta"><code>${esc(r.key)}</code></p></div>
+                <div class="settings-row-control">${control(r, canManage)}</div></div>`,
+            )
+            .join("")}</section>`,
+          )
+          .join("")}
+      </div>
+      ${
+        groups.length > 1
+          ? `<nav class="settings-toc" aria-label="Разделы настроек">${groups.map((group, index) => `<a href="#cf-group-${index}"${index === 0 ? ' aria-current="true"' : ""}>${esc(group)}</a>`).join("")}</nav>`
+          : ""
+      }
+    </div>`;
+  content.querySelectorAll(".settings-toc a").forEach((link) =>
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      content.querySelector(link.getAttribute("href"))?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      content.querySelectorAll(".settings-toc a").forEach((item) => item.removeAttribute("aria-current"));
+      link.setAttribute("aria-current", "true");
+    }),
+  );
+  content.querySelectorAll(".settings-row[data-key]").forEach((row) => {
     const key = row.dataset.key;
     const input = row.querySelector("[data-value]");
-    const save = async (value) => {
+    const value = () => (input.type === "checkbox" ? input.checked : input.value);
+    const save = async () => {
       try {
-        await api("POST", "/api/chatfilter/settings", { key, value: String(value) });
+        await api("POST", "/api/chatfilter/settings", { key, value: String(value()) });
         showToast("Настройка сохранена", key, "success");
         await settingsTab(content, canManage);
       } catch (error) {
         showToast("Не сохранено", error.message, "error");
+        await settingsTab(content, canManage);
       }
     };
-    if (input?.tagName === "SELECT") input.addEventListener("change", () => save(input.value));
-    row.querySelector("[data-save]")?.addEventListener("click", () => save(input.value));
+    if (input?.type === "checkbox") input.addEventListener("change", save);
+    row.querySelector("[data-save]")?.addEventListener("click", save);
+    input?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && input.type !== "checkbox") {
+        event.preventDefault();
+        save();
+      }
+    });
     row.querySelector("[data-reset]")?.addEventListener("click", async () => {
       try {
         await api("POST", "/api/chatfilter/settings/reset", { key });
@@ -279,29 +301,9 @@ async function settingsTab(content, canManage) {
 
 function control(row, canManage) {
   const disabled = canManage ? "" : "disabled";
-  const reset = canManage && row.overridden ? `<button type="button" class="secondary btn-sm" style="flex-shrink:0;white-space:nowrap;" data-reset>Вернуть</button>` : "";
+  const reset = canManage && row.overridden ? `<button type="button" class="secondary btn-sm" data-reset>Вернуть</button>` : "";
   if (row.type === "bool")
-    return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><select data-value ${disabled} style="flex:1 1 140px;min-width:120px;max-width:220px;width:auto;"><option value="true" ${row.value === true ? "selected" : ""}>Включено</option><option value="false" ${row.value === false ? "selected" : ""}>Выключено</option></select>${reset}</div>`;
+    return `<div class="cf-control"><input type="checkbox" switch role="switch" data-value aria-label="${esc(row.label)}" ${row.value === true ? "checked" : ""} ${disabled}>${reset}</div>`;
   const attrs = row.type === "int" ? `type="number" min="${Number(row.min)}" max="${Number(row.max)}"` : `type="text" maxlength="${Number(row.max)}"`;
-  return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;"><input data-value ${attrs} value="${esc(String(row.value ?? ""))}" ${disabled} style="flex:1 1 140px;min-width:100px;max-width:220px;width:auto;">${canManage ? `<button type="button" class="primary btn-sm" style="flex-shrink:0;white-space:nowrap;" data-save>Сохранить</button>` : ""}${reset}</div>`;
-}
-
-// ---------------------------------------------------------------- статистика
-
-async function statsTab(content, canManage, days = 30) {
-  const data = await api("GET", "/api/chatfilter/stats?days=" + days);
-  const peak = Math.max(1, ...data.perDay.map((d) => d.total));
-  content.innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;"><label for="cf-days" style="margin:0;white-space:nowrap;">За период</label><select id="cf-days" style="width:auto;min-width:110px;">${[7, 14, 30, 90].map((d) => `<option value="${d}" ${d === days ? "selected" : ""}>${d} дн.</option>`).join("")}</select></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:18px;">${TYPES.map(([key, label]) => `<div class="stat-card"><div class="stat-label">${esc(label)}</div><div class="stat-value">${Number(data.totals[key] || 0)}</div><div class="stat-sub">за ${Number(data.days)} дн.</div></div>`).join("")}</div>
-    <div class="table-wrap"><table><thead><tr><th>День</th>${TYPES.map(([, label]) => `<th>${esc(label)}</th>`).join("")}<th>Всего</th><th style="width:140px;"></th></tr></thead><tbody>
-      ${data.perDay
-        .toReversed()
-        .map(
-          (d) => `<tr><td>${esc(d.day)}</td>${TYPES.map(([key]) => `<td>${Number(d[key])}</td>`).join("")}<td>${Number(d.total)}</td><td><div style="height:8px;border-radius:4px;background:var(--accent,#8b5cf6);width:${Math.round((100 * d.total) / peak)}%"></div></td></tr>`,
-        )
-        .join("")}
-    </tbody></table></div>
-    <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:12px 0 0;">Счётчики ведутся плагином и сохраняются между перезапусками; в статистику попадает каждое сработавшее нарушение.</p>`;
-  content.querySelector("#cf-days").addEventListener("change", (event) => statsTab(content, canManage, Number(event.target.value)));
+  return `<div class="cf-control"><input data-value ${attrs} aria-label="${esc(row.label)}" value="${esc(String(row.value ?? ""))}" ${disabled}>${canManage ? `<button type="button" class="primary btn-sm" data-save>Сохранить</button>` : ""}${reset}</div>`;
 }
