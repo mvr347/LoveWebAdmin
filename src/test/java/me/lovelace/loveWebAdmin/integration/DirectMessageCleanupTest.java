@@ -65,6 +65,15 @@ class DirectMessageCleanupTest {
   }
 
   @Test
+  void lifetimesComeFromTheArguments() throws Exception {
+    long now = 1_000_000_000L;
+    delivered("notice:11", "m5", now - 2 * 3600);
+    var removed = new ArrayList<String>();
+    // A one-hour lifetime removes it; the default of a day would not.
+    assertEquals(1, DirectMessageCleanup.run(store, (r, m) -> removed.add(m), now, 3600, 7200));
+  }
+
+  @Test
   void theReadButtonIsAddedOnceAndOnlyToMessages() {
     String withButton = LoveCoreDiscordBridge.withReadButton("{\"content\":\"hi\"}");
     assertTrue(withButton.contains("lwa:dm:read"));

@@ -23,18 +23,34 @@ final class DirectMessageCleanup {
   private DirectMessageCleanup() {}
 
   /** Lifetime of the message a delivery with this key produced. */
-  static long lifetime(String eventKey) {
+  static long lifetime(String eventKey, long infoSeconds, long decisionSeconds) {
     String key = eventKey == null ? "" : eventKey.toLowerCase(Locale.ROOT);
-    for (String mark : DECISION_MARKS) if (key.contains(mark)) return DECISION_SECONDS;
-    return INFO_SECONDS;
+    for (String mark : DECISION_MARKS) if (key.contains(mark)) return decisionSeconds;
+    return infoSeconds;
+  }
+
+  static long lifetime(String eventKey) {
+    return lifetime(eventKey, INFO_SECONDS, DECISION_SECONDS);
   }
 
   /** @return how many messages were removed; stops at the first failure of the bot itself. */
   static int run(ModerationStore store, Remover remover, long nowEpochSeconds) throws Exception {
+    return run(store, remover, nowEpochSeconds, INFO_SECONDS, DECISION_SECONDS);
+  }
+
+  static int run(
+      ModerationStore store,
+      Remover remover,
+      long nowEpochSeconds,
+      long infoSeconds,
+      long decisionSeconds)
+      throws Exception {
     int removed = 0;
     // The shortest lifetime bounds the search; each row is then checked against its own.
-    for (var message : store.sentMessages(nowEpochSeconds - INFO_SECONDS, 100)) {
-      if (nowEpochSeconds - message.sentAt() < lifetime(message.eventKey())) continue;
+    long shortest = Math.min(infoSeconds, decisionSeconds);
+    for (var message : store.sentMessages(nowEpochSeconds - shortest, 100)) {
+      if (nowEpochSeconds - message.sentAt()
+          < lifetime(message.eventKey(), infoSeconds, decisionSeconds)) continue;
       if (remover.remove(message.recipient(), message.messageId())) {
         store.forgetSentMessage(message.id());
         removed++;

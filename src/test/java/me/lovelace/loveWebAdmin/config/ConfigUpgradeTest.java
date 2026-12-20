@@ -202,4 +202,27 @@ class ConfigUpgradeTest {
     assertTrue(config.getStringList("preview.discord.allowed-user-ids").isEmpty());
     assertEquals(3, config.getInt("config-version"));
   }
+
+  @Test
+  void savingFromThePanelKeepsTheCommentsOfTheFile() throws Exception {
+    var config = new YamlConfiguration();
+    config.loadFromString(template());
+    config.set("web.port", 9191);
+    String saved = config.saveToString();
+    assertTrue(saved.contains("port: 9191"));
+    assertTrue(saved.contains("Адрес и порт сайта"), "section comment is lost on save");
+    assertTrue(saved.contains("Часовой пояс тихих часов"), "key comment is lost on save");
+  }
+
+  @Test
+  void theShippedConfigHasNoDatedNotesAndKeepsTheCleanupDefaults() throws Exception {
+    String text = template();
+    assertFalse(text.matches("(?s).*#[^\\n]*2026-\\d\\d-\\d\\d.*"), "dated note inside the config");
+    var config = new YamlConfiguration();
+    config.loadFromString(text);
+    assertTrue(config.getBoolean("discord.notifications.cleanup.enabled"));
+    assertEquals(24, config.getInt("discord.notifications.cleanup.info-hours"));
+    assertEquals(72, config.getInt("discord.notifications.cleanup.decision-hours"));
+    assertFalse(config.getStringList("logs.staff-command-ignore").isEmpty());
+  }
 }

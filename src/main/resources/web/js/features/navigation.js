@@ -434,7 +434,7 @@ function getVisibleSettingsSubitems() {
     { id: "settings:panel-security", tab: "panel-security", label: "Правила входа", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("shield", "green", 16) },
     { id: "settings:blacklist", tab: "blacklist", label: "Команды веб-консоли", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("ban", "red", 16) },
     { id: "settings:discord", tab: "discord", label: "Бот и обращения", perm: "MANAGE_INTEGRATIONS", icon: renderSvgIcon("bell", "violet", 16) },
-    { id: "settings:preview", tab: "preview", label: "Preview и тесты", perm: "MANAGE_PREVIEW", icon: renderSvgIcon("zap", "violet", 16) },
+    { id: "settings:preview", tab: "preview", label: "Центр проверок", perm: "MANAGE_PREVIEW", icon: renderSvgIcon("zap", "violet", 16) },
     { id: "settings:maintenance", tab: "maintenance", label: "Обслуживание панели", perm: "MANAGE_MAINTENANCE", icon: renderSvgIcon("wrench", "gray", 16) },
     { id: "settings:danger", tab: "danger", label: "Служебные действия", ownerOnly: true, icon: renderSvgIcon("alert", "red", 16) },
   ];

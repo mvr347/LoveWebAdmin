@@ -113,3 +113,25 @@ body.love-preview .modal-overlay {
     grid-template-columns: 1fr;
   }
 }
+
+#love-preview-tools .dl-preview { display: grid; gap: 12px; margin-top: 12px; }
+#love-preview-tools .dl-sample h4 { margin: 0 0 6px; font-size: 13px; }
+#love-preview-tools .dl-message {
+  background: #313338; color: #dbdee1; border-radius: 8px; padding: 12px 14px;
+  font: 14px/1.4 system-ui, sans-serif; display: grid; gap: 8px;
+}
+#love-preview-tools .dl-message p { margin: 0; }
+#love-preview-tools .dl-embed {
+  background: #2b2d31; border-left: 4px solid #5865f2; border-radius: 4px; padding: 8px 12px;
+  display: grid; gap: 4px; max-width: 480px;
+}
+#love-preview-tools .dl-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+#love-preview-tools .dl-button {
+  border-radius: 4px; padding: 6px 14px; font-size: 13px; font-weight: 500; color: #fff;
+  background: #4e5058;
+}
+#love-preview-tools .dl-style-1 { background: #5865f2; }
+#love-preview-tools .dl-style-3 { background: #248046; }
+#love-preview-tools .dl-style-4 { background: #da373c; }
+#love-preview-tools .dl-sample details { margin-top: 6px; font-size: 12px; }
+#love-preview-tools .dl-sample pre { max-height: 220px; overflow: auto; white-space: pre-wrap; }

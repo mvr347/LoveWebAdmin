@@ -361,6 +361,13 @@ public class LoveCoreDiscordBridge implements Listener {
 
   /** Deletes direct messages the player did not mark as read, once their lifetime is over. */
   private void cleanupDirectMessages(DiscordService service) {
+    var config = plugin.getConfig();
+    if (!config.getBoolean("discord.notifications.cleanup.enabled", true)) return;
+    long info =
+        Math.clamp(config.getLong("discord.notifications.cleanup.info-hours", 24), 1, 720) * 3600L;
+    long decision =
+        Math.clamp(config.getLong("discord.notifications.cleanup.decision-hours", 72), 1, 720)
+            * 3600L;
     io.run(
         () -> {
           try {
@@ -392,7 +399,9 @@ public class LoveCoreDiscordBridge implements Listener {
                     return true;
                   }
                 },
-                System.currentTimeMillis() / 1000);
+                System.currentTimeMillis() / 1000,
+                info,
+                decision);
           } catch (Exception error) {
             plugin.getLogger().fine("Очистка личных сообщений: " + error.getClass().getSimpleName());
           }
@@ -400,7 +409,7 @@ public class LoveCoreDiscordBridge implements Listener {
   }
 
   /** The player closes a notice with one button; Discord removes nothing by itself. */
-  static String withReadButton(String payload) {
+  public static String withReadButton(String payload) {
     try {
       var message = new java.util.LinkedHashMap<String, Object>(JsonUtils.parseObject(payload));
       if (message.containsKey("components")
