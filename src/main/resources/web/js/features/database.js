@@ -1,3 +1,4 @@
+import { swapContent } from "../core/transition.js";
 import { trustScoreCard } from "../core/trust-score.js";
 import { renderServerStatistics } from "../core/server-statistics.js";
 import { createPeriodPicker, resolveRange } from "../core/period-picker.js";
@@ -170,7 +171,7 @@ export async function renderDatabaseView() {
     });
     body.setAttribute("aria-labelledby", button.id);
     area.querySelector("#db-periods").hidden = tab === "server";
-    load();
+    swapContent(load);
   });
   createPeriodPicker({
     host: area.querySelector("#db-periods"),

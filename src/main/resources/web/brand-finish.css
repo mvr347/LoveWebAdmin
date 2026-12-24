@@ -329,4 +329,3 @@ input:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
   .page-enter,.page-enter>*{animation:none!important}
   *{scroll-behavior:auto!important}
 }
-.table-columns{padding-inline:16px}

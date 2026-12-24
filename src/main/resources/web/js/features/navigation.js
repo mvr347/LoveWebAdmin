@@ -1,3 +1,4 @@
+import { swapContent } from "../core/transition.js";
 import {renderPunishments} from "./punishments.js";
 import { renderSeparatedCases, renderSeparatedPenalties } from "./separated-workspace.js";
 import { captureView, restoreView } from "../core/view-state.js";
@@ -527,16 +528,6 @@ function renderKumoAccordion(id, label, iconHtml, itemsHtml, defaultOpen = true,
   </div>`;
 }
 
-let pageEnterTimer = 0;
-/** Запускает мягкое появление вкладки; повторный вызов при быстром переключении не накладывает анимации. */
-function playPageEnter(area) {
-  clearTimeout(pageEnterTimer);
-  area.classList.remove("page-enter");
-  void area.offsetWidth;
-  area.classList.add("page-enter");
-  pageEnterTimer = setTimeout(() => area.classList.remove("page-enter"), 340);
-}
-
 export function renderSidebarNav(force = false) {
   const nav = document.getElementById("sidebar-nav");
   if (!nav) return;
@@ -784,11 +775,12 @@ export async function navigateTo(sectionId, recordHistory = true) {
   }
   const area = document.getElementById("content-area");
   if (!area) return;
+  // Скелетон нужен только пока показывать нечего; иначе прежний экран остаётся до готовности нового.
+  const empty = !area.firstElementChild;
+  if (empty) showSkeleton(area, sectionId === "dashboard" ? "cards" : "page");
+  const render = async () => {
   // Новая вкладка всегда открывается сверху: иначе остаётся прокрутка прошлой и контент «прыгает».
   area.scrollTop = 0;
-  // Каркас появляется сразу; раздел заменяет его своим содержимым, как только готов.
-  showSkeleton(area, sectionId === "dashboard" ? "cards" : "page");
-  const rendering = (async () => {
   switch (sectionId) {
     case "dashboard":
       await renderDashboardView();
@@ -864,7 +856,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
     }
     case "settings": {
       const { renderSettingsHome } = await import("./settings-home.js");
-      renderSettingsHome(state.activeSettingsTab);
+      await renderSettingsHome(state.activeSettingsTab);
       break;
     }
     case "content": {
@@ -881,17 +873,14 @@ export async function navigateTo(sectionId, recordHistory = true) {
       await renderDashboardView();
       break;
   }
-  })();
-  // Синхронная часть отрисовки уже заменила содержимое — запускаем появление нового, а не старого экрана.
-  playPageEnter(area);
+  };
   try {
-    await rendering;
+    // На пустом экране переходить не из чего: view transition лишь отложил бы отрисовку и спрятал скелетон.
+    await (empty ? render() : swapContent(render));
   } catch (error) {
     console.error("Не удалось открыть раздел", sectionId, error);
-    if (area.querySelector(".ui-skeleton")) {
-      area.innerHTML = `<div class="reference-error" role="alert">Не удалось открыть раздел: ${esc(error?.message || "ошибка загрузки")}. <button type="button" class="secondary btn-sm" id="section-retry">Повторить</button></div>`;
-      area.querySelector("#section-retry")?.addEventListener("click", () => navigateTo(sectionId, false));
-    }
+    area.innerHTML = `<div class="reference-error" role="alert">Не удалось открыть раздел: ${esc(error?.message || "ошибка загрузки")}. <button type="button" class="secondary btn-sm" id="section-retry">Повторить</button></div>`;
+    area.querySelector("#section-retry")?.addEventListener("click", () => navigateTo(sectionId, false));
   } finally {
     hideSkeleton(area);
   }

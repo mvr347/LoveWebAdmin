@@ -1131,23 +1131,11 @@ code, pre, .font-mono {
     position: relative;
 }
 
-/* Smooth page transition: container only fades, children rise a few px.
-   The scroll container itself never moves, so the scrollbar and text don't jitter. */
-.page-enter {
-    animation: pageFadeIn 0.2s var(--ease-out) both;
-}
-.page-enter > * {
-    animation: pageRiseIn 0.26s var(--ease-out) both;
-}
-
-@keyframes pageFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes pageRiseIn {
-    from { transform: translate3d(0, 4px, 0); }
-    to { transform: none; }
+/* Section change: one short cross-fade of the finished screen (js/core/transition.js). */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.14s; }
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
 
 .cf-breadcrumbs {

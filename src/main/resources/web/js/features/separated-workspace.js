@@ -151,7 +151,11 @@ export async function renderSeparatedCases(area, kind = "report") {
     if (!row) {
       return;
     }
-    preview.innerHTML = '<p class="muted">Загружается карточка…</p>';
+    // Re-reading the same card must not blank it: only a different card shows the placeholder.
+    if (preview.dataset.caseId !== String(id) || preview.querySelector(".muted:only-child")) {
+      preview.dataset.caseId = String(id);
+      preview.innerHTML = '<p class="muted">Загружается карточка…</p>';
+    }
     try {
       const details = await api("GET", `/api/cases/${kind}/${id}`);
       if (!alive() || request !== selectedGeneration) return;

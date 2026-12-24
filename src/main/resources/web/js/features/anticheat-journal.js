@@ -137,7 +137,7 @@ export function mountAnticheatJournal(host) {
       const { navigateTo } = await import("./navigation.js");
       await navigateTo("restrictions");
     };
-  refresh();
+  const first = refresh();
   clearInterval(state.pollers.anticheat_journal);
   const timer = setInterval(() => {
     if (!host.isConnected) {
@@ -147,4 +147,5 @@ export function mountAnticheatJournal(host) {
     refresh();
   }, 8000);
   state.pollers.anticheat_journal = timer;
+  return first;
 }

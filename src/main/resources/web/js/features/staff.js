@@ -1,3 +1,4 @@
+import { swapContent } from "../core/transition.js";
 import {permissionEditor} from "../core/permission-editor.js";
 import { bindValidation } from "../core/form-validation.js";
 import { noticeDialog } from "../core/dialogs.js";
@@ -58,11 +59,7 @@ export async function renderStaffView() {
           ?.addEventListener("click", openCreateRoleModal);
       }
     }
-    if (sub === "personnel") {
-      renderPersonnelTab();
-    } else {
-      renderRolesTab();
-    }
+    return sub === "personnel" ? renderPersonnelTab() : renderRolesTab();
   };
   document.getElementById("staff-sub-tabs")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-sub]");
@@ -71,7 +68,7 @@ export async function renderStaffView() {
     document
       .querySelectorAll("#staff-sub-tabs .filter-tag-btn")
       .forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
-    mount();
+    swapContent(mount);
   });
 
   // ---------------- Personnel Tab ----------------
