@@ -776,8 +776,8 @@ export async function navigateTo(sectionId, recordHistory = true) {
   const area = document.getElementById("content-area");
   if (!area) return;
   // Скелетон нужен только пока показывать нечего; иначе прежний экран остаётся до готовности нового.
-  if (!area.firstElementChild)
-    showSkeleton(area, sectionId === "dashboard" ? "cards" : "page");
+  const empty = !area.firstElementChild;
+  if (empty) showSkeleton(area, sectionId === "dashboard" ? "cards" : "page");
   const render = async () => {
   // Новая вкладка всегда открывается сверху: иначе остаётся прокрутка прошлой и контент «прыгает».
   area.scrollTop = 0;
@@ -875,7 +875,8 @@ export async function navigateTo(sectionId, recordHistory = true) {
   }
   };
   try {
-    await swapContent(render);
+    // На пустом экране переходить не из чего: view transition лишь отложил бы отрисовку и спрятал скелетон.
+    await (empty ? render() : swapContent(render));
   } catch (error) {
     console.error("Не удалось открыть раздел", sectionId, error);
     area.innerHTML = `<div class="reference-error" role="alert">Не удалось открыть раздел: ${esc(error?.message || "ошибка загрузки")}. <button type="button" class="secondary btn-sm" id="section-retry">Повторить</button></div>`;
