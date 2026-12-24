@@ -1,3 +1,4 @@
+import { setMarkup } from "../core/transition.js";
 import { mountWorkSummary } from "../core/work-summary.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
@@ -451,7 +452,7 @@ export async function mountTileLogic(key) {
           percent: 25,
         };
         const mspt = s.mspt != null ? s.mspt : 20.0;
-        body.innerHTML = `
+        setMarkup(body, `
                         <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-bottom:16px;">
                             <div class="stat-card" style="padding:12px;">
                                 <div class="stat-label">TPS (1 МИН)</div>
@@ -482,7 +483,7 @@ export async function mountTileLogic(key) {
                                 </div>
                             </div>
                         </div>
-                    `;
+                    `);
       } catch (e) {
         if (body)
           body.innerHTML = `<div style="color:var(--red);">Ошибка получения телеметрии</div>`;

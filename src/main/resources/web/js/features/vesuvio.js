@@ -1,3 +1,4 @@
+import { swapContent, setMarkup } from "../core/transition.js";
 import { createFilterDrawer } from "../core/filterbar.js";
 import { openTrainingWindows } from "./training-windows.js";
 import { openBanReviews } from "./ban-reviews.js";
@@ -45,13 +46,9 @@ export async function renderAnticheatView() {
                     <span id="anticheat-filter-anchor" hidden></span>
                     <div id="anticheat-filter-fields" hidden>
                         <div class="form-group">
-                            <label for="anticheat-filter-category">Категория проверки</label>
+                            <label for="anticheat-filter-category">Проверка</label>
                             <select id="anticheat-filter-category">
-                                <option value="">Все категории</option>
-                                <option value="Movement">Передвижение</option>
-                                <option value="Combat">Бой</option>
-                                <option value="World">Взаимодействие с миром</option>
-                                <option value="Timer">Скорость действий</option>
+                                <option value="">Все проверки</option>
                             </select>
                         </div>
                     </div>
@@ -71,7 +68,7 @@ export async function renderAnticheatView() {
       anchor: area.querySelector("#anticheat-filter-anchor"),
       summary: () =>
         category.value
-          ? [{ label: `Категория: ${category.selectedOptions[0].textContent.trim()}`, clear: () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); } }]
+          ? [{ label: `Проверка: ${category.selectedOptions[0].textContent.trim()}`, clear: () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); } }]
           : [],
       onReset: () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); },
     });
@@ -106,13 +103,14 @@ export async function renderAnticheatView() {
     btn.classList.add("active");
     btn.setAttribute("aria-selected", "true");
     activeTab = btn.dataset.tab;
-    renderAnticheatTab();
+    swapContent(renderAnticheatTab);
   });
   document
     .getElementById("anticheat-filter-category")
     ?.addEventListener("change", (e) => {
       currentCheckFilter = e.target.value;
-      renderAnticheatTab();
+      // Filtering redraws the list in place: the tab itself is not rebuilt.
+      if (activeTab === "stream" && activePanel) renderStream(activePanel);
     });
   let activePanel;
   const renderAnticheatTab = async () => {
@@ -139,7 +137,17 @@ export async function renderAnticheatView() {
     if (selected === "wave") await renderWave(panel);
     else if (selected === "stream") await renderStream(panel);
     else if (selected === "suspects") await renderSuspects(panel);
-    else if (selected === "punishments") mountAnticheatJournal(panel);
+    else if (selected === "punishments") await mountAnticheatJournal(panel);
+  };
+  const checkNameOf = (v) => v.checkName || v.check || v.type || "";
+  // The options are the check names the anticheat actually sends; fixed categories matched none of them.
+  const offerCheckNames = (list) => {
+    const select = document.getElementById("anticheat-filter-category");
+    if (!select) return;
+    const known = new Set([...select.options].map((option) => option.value));
+    for (const name of [...new Set(list.map(checkNameOf))].sort()) {
+      if (name && !known.has(name)) select.add(new Option(name, name));
+    }
   };
   const renderStream = async (container) => {
     if (container.streamLoading) return;
@@ -148,17 +156,16 @@ export async function renderAnticheatView() {
       const res = await api("GET", "/api/vesuvio/violations?limit=50");
       if (!container.isConnected) return;
       const list = Array.isArray(res) ? res : res.violations || [];
-      let filtered = list;
-      if (currentCheckFilter) {
-        filtered = filtered.filter((v) =>
-          (v.checkName || v.check || v.type || "")
-            .toLowerCase()
-            .includes(currentCheckFilter.toLowerCase()),
-        );
-      }
+      offerCheckNames(list);
+      const filtered = currentCheckFilter
+        ? list.filter((v) => checkNameOf(v) === currentCheckFilter)
+        : list;
       if (!filtered.length) {
-        delete container.streamMarkup;
-        container.innerHTML = `<div style="text-align:center; padding:36px; color:var(--text-dim); background:var(--card-bg); border-radius:var(--radius-md); border:1px solid var(--border);">Новых срабатываний пока нет.</div>`;
+        const empty = currentCheckFilter ? "По этой проверке срабатываний нет." : "Новых срабатываний пока нет.";
+        if (container.streamMarkup !== empty) {
+          container.innerHTML = `<div style="text-align:center; padding:36px; color:var(--text-dim); background:var(--card-bg); border-radius:var(--radius-md); border:1px solid var(--border);">${empty}</div>`;
+          container.streamMarkup = empty;
+        }
         return;
       }
       drawViolations(container, filtered, () => renderStream(container));
@@ -602,14 +609,14 @@ export function exposeOpenObservationView() {
         });
         if (vlEl) vlEl.textContent = "MAX VL: " + (maxVl || 0);
         if (!playerViolations.length) {
-          streamEl.innerHTML = `
+          setMarkup(streamEl, `
                         <div style="text-align:center; padding:30px; color:var(--text-dim); background:var(--card-inner-bg, rgba(255,255,255,0.02)); border-radius:6px; border:1px dashed var(--border);">
                             Нет активных флагов античита за последнее время
                         </div>
-                    `;
+                    `);
           return;
         }
-        streamEl.innerHTML = playerViolations
+        setMarkup(streamEl, playerViolations
           .map((v) => {
             const check = v.checkName || v.check || v.type || "Movement";
             const vl = v.vl ?? v.vlScore ?? 0;
@@ -631,7 +638,7 @@ export function exposeOpenObservationView() {
                         </div>
                     `;
           })
-          .join("");
+          .join(""));
       } catch (_) {}
     }
     await fetchPlayerViolations();

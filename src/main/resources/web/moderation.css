@@ -188,19 +188,6 @@ button[aria-busy="true"] {
   }
 }
 
-.table-columns {
-  margin: 8px 0;
-  color: var(--text-muted);
-}
-.table-columns summary {
-  cursor: pointer;
-}
-.table-columns label {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  margin: 8px 12px 8px 0;
-}
 
 .operation-status {
   position: fixed;

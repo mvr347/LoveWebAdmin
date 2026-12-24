@@ -1,3 +1,4 @@
+import { swapContent } from "../core/transition.js";
 import { api, esc, fmtTime, hasPerm, showToast } from "./ui.js";
 
 // ==========================================================================
@@ -59,7 +60,7 @@ export async function renderChatFilterView() {
       content.innerHTML = `<p class="error">${esc(error.message)}</p>`;
     }
   };
-  area.querySelectorAll("#cf-tabs .sub-tab-btn").forEach((b) => b.addEventListener("click", () => open(b.dataset.tab)));
+  area.querySelectorAll("#cf-tabs .sub-tab-btn").forEach((b) => b.addEventListener("click", () => swapContent(() => open(b.dataset.tab))));
   await open("words");
 }
 

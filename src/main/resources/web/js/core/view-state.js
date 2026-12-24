@@ -38,7 +38,6 @@ export function captureView() {
   if(!rememberFilters()){try{sessionStorage.removeItem(key(current));}catch{}return;}
   try {
     const previous = JSON.parse(sessionStorage.getItem(key(current)) || "{}");
-    previous.scroll = document.scrollingElement.scrollTop;
     previous.fields = Object.fromEntries(
       fields().map((el) => [
         el.id,
@@ -61,16 +60,21 @@ export async function restoreView(section) {
     for (const el of fields()) {
       if (!(el.id in snapshot.fields)) continue;
       const value = snapshot.fields[el.id];
-      if (el.type === "checkbox") el.checked = !!value;
-      else el.value = value;
+      // Re-dispatching an unchanged value would render the section a second time.
+      if (el.type === "checkbox") {
+        if (el.checked === !!value) continue;
+        el.checked = !!value;
+      } else {
+        if (el.value === value) continue;
+        el.value = value;
+        if (el.value !== value) continue; // the option no longer exists
+      }
       el.dispatchEvent(
         new Event(el.tagName === "SELECT" ? "change" : "input", {
           bubbles: true,
         }),
       );
     }
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    window.scrollTo({ top: snapshot.scroll || 0 });
   } finally {
     restoring = false;
   }

@@ -1,3 +1,4 @@
+import { swapContent, setMarkup } from "../core/transition.js";
 import {trustScoreCard} from "../core/trust-score.js";
 import { renderGameAccess } from "./server-access.js";
 import { noticeDialog } from "../core/dialogs.js";
@@ -62,7 +63,7 @@ export async function renderServerView(initialTab = "players") {
     btn.classList.add("active");
     btn.setAttribute("aria-selected", "true");
     subTab = btn.dataset.sub;
-    mountSubTab();
+    swapContent(mountSubTab);
   });
 
   // Server auto-refresh
@@ -77,11 +78,11 @@ export async function renderServerView(initialTab = "players") {
     delete container.refreshPlayers;
     clearInterval(state.pollers.console_logs_poller);
     delete state.pollers.console_logs_poller;
-    if (subTab === "players") renderServerPlayersTab(container);
-    else if (subTab === "console") renderServerConsoleTab(container);
-    else if (subTab === "whitelist") renderServerWhitelistTab(container);
+    if (subTab === "players") return renderServerPlayersTab(container);
+    if (subTab === "console") return renderServerConsoleTab(container);
+    if (subTab === "whitelist") return renderServerWhitelistTab(container);
   };
-  mountSubTab();
+  await mountSubTab();
 }
 export async function renderServerPlayersTab(container) {
   container.innerHTML = `
@@ -150,10 +151,10 @@ export async function renderServerPlayersTab(container) {
       if(!tbody?.isConnected||version!==loadVersion)return;
       if(onlyOnline&&q)playerList=playerList.filter(player=>player.name.toLowerCase().includes(q.toLowerCase()));
       if (!playerList.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-dim); padding:24px;">Игроки не найдены</td></tr>`;
+        setMarkup(tbody, `<tr><td colspan="6" style="text-align:center; color:var(--text-dim); padding:24px;">Игроки не найдены</td></tr>`);
         return;
       }
-      tbody.innerHTML = playerList
+      setMarkup(tbody, playerList
         .map((p) => {
           const isOnline = onlineNames.has(p.name.toLowerCase()) || p.isOnline;
           return `
@@ -179,7 +180,7 @@ export async function renderServerPlayersTab(container) {
                         </tr>
                     `;
         })
-        .join("");
+        .join(""));
     } catch (e) {
       if(tbody?.isConnected&&version===loadVersion)tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--red); padding:20px;">Ошибка загрузки списка</td></tr>`;
     }
@@ -658,7 +659,7 @@ export function exposeDeleteStaffNote() {
 
   // Server Console Tab
 }
-export function renderServerConsoleTab(container) {
+export async function renderServerConsoleTab(container) {
   container.innerHTML = `
             <div class="terminal-window">
                 <div class="terminal-header">
@@ -686,7 +687,7 @@ export function renderServerConsoleTab(container) {
       if (!logBody?.isConnected) return;
       const wasBottom =
         logBody.scrollHeight - logBody.scrollTop <= logBody.clientHeight + 40;
-      logBody.innerHTML = logs
+      const changed = setMarkup(logBody, logs
         .map((l) => {
           const msg = l.action || l.message || "";
           let cls = "info";
@@ -694,11 +695,12 @@ export function renderServerConsoleTab(container) {
           if (msg.includes("ERROR") || msg.includes("Exception")) cls = "error";
           return `<div class="terminal-log-line ${cls}">[${fmtTime(l.timestamp)}] ${esc(msg)}</div>`;
         })
-        .join("");
-      if (wasBottom) logBody.scrollTop = logBody.scrollHeight;
+        .join(""));
+      if (changed && wasBottom) logBody.scrollTop = logBody.scrollHeight;
     } catch (e) {}
   };
-  refreshConsoleLogs();
+  await refreshConsoleLogs();
+  if (!logBody.isConnected) return;
   if (hasPerm("VIEW_SERVER_LOGS")) state.pollers["console_logs_poller"] = setInterval(refreshConsoleLogs, 3000);
   const sendCmd = async () => {
     const cmd = cmdInput.value.trim();
