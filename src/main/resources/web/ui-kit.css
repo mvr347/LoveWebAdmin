@@ -645,3 +645,6 @@ body input[type="checkbox"][switch]:disabled { opacity: 0.5; cursor: not-allowed
 @media (max-width: 560px) { .ui-period-popover:popover-open { grid-template-columns: 1fr; } .ui-period-list { border-inline-end: 0; border-block-end: 1px solid var(--border); max-height: 180px; } }
 .ui-period-list button { font-weight: 400; text-transform: none; letter-spacing: 0; }
 .ui-period-list button.active { font-weight: 600; }
+
+/* Separates the game journal categories from the table. */
+.journal-divider { border: 0; border-top: 1px solid var(--border); margin: 4px 0 16px; }

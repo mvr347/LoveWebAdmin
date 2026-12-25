@@ -12,7 +12,7 @@ export async function renderJournalView(mode = "server") {
   const isAdminMode = mode === "admin";
   let primaryMode = mode === "web" && canViewWebLogs ? "web" : "server"; // 'web' or 'server'
   let webSubfilter = "ALL"; // ALL, AUTH, PUNISHMENTS, REPORTS, ROLES
-  let serverSubfilter = isAdminMode ? "COMMANDS" : "ALL"; // ALL, COMMANDS, GAME, WARNINGS
+  let serverSubfilter = isAdminMode ? "COMMANDS" : "ALL"; // ALL, COMMANDS, GAME
   let filterStaff = "";
   let filterActionType = "ALL";
   let filterDateFrom = "";
@@ -183,7 +183,6 @@ export async function renderJournalView(mode = "server") {
                     <button type="button" class="filter-tag-btn ${serverSubfilter === "ALL" ? "active" : ""}" data-sub="ALL">Все серверные логи</button>
                     <button type="button" class="filter-tag-btn ${serverSubfilter === "COMMANDS" ? "active" : ""}" data-sub="COMMANDS">Команды персонала</button>
                     <button type="button" class="filter-tag-btn ${serverSubfilter === "GAME" ? "active" : ""}" data-sub="GAME">Игровые события</button>
-                    <button type="button" class="filter-tag-btn ${serverSubfilter === "WARNINGS" ? "active" : ""}" data-sub="WARNINGS">Ошибки и предупреждения</button>
                 `;
     }
     syncFilterControlsVisibility();
@@ -522,8 +521,6 @@ export async function renderJournalView(mode = "server") {
         );
       } else if (serverSubfilter === "GAME") {
         source = source.filter((x) => x.type === "СЕРВЕР" || x.type === "ИНФО");
-      } else if (serverSubfilter === "WARNINGS") {
-        source = source.filter((x) => x.type === "WARN" || x.type === "ОШИБКА");
       }
     }
 
@@ -710,7 +707,11 @@ export async function renderJournalView(mode = "server") {
     bar.after(categories);
     categories.classList.add("journal-categories");
     categories.setAttribute("aria-label", "Категория");
-    categories.after(document.getElementById("journal-routine-wrap"));
+    const routineWrap = document.getElementById("journal-routine-wrap");
+    categories.after(routineWrap);
+    const divider = document.createElement("hr");
+    divider.className = "journal-divider";
+    routineWrap.after(divider);
     document.getElementById("journal-filter-chips")?.remove();
   }
   const journalDrawer =
