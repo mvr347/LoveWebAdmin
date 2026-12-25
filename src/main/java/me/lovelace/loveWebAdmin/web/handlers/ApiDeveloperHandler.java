@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import me.lovelace.loveWebAdmin.LoveWebAdmin;
 import me.lovelace.loveWebAdmin.models.ApiKeyRecord;
 import me.lovelace.loveWebAdmin.models.Permission;
-import me.lovelace.loveWebAdmin.models.WebhookRecord;
 import me.lovelace.loveWebAdmin.models.WebSession;
 
 import java.io.IOException;
@@ -56,16 +55,6 @@ public class ApiDeveloperHandler extends ApiHandlerSupport {
                 return m;
             }).toList();
             sendSuccess(resp, result);
-            return;
-        }
-
-        if (path.equals("/webhooks")) {
-      if (!hasPermission(sessionOpt.get(), Permission.MANAGE_API)) {
-                sendError(resp, 403, "Управление вебхуками доступно только руководству");
-                return;
-            }
-            List<WebhookRecord> hooks = plugin.getDatabaseManager().getAllWebhooks();
-      sendSuccess(resp, hooks.stream().map(this::publicHook).toList());
             return;
         }
 
@@ -137,62 +126,6 @@ public class ApiDeveloperHandler extends ApiHandlerSupport {
             return;
         }
 
-        if (path.equals("/webhooks")) {
-            Map<String, Object> body = readJsonBody(req);
-            String name = stringOrNull(body.get("name"));
-            String url = stringOrNull(body.get("url"));
-            String secret = stringOrNull(body.get("secret"));
-
-            if (name == null || name.isBlank() || url == null || !url.startsWith("http")) {
-                sendError(resp, 400, "Укажите корректное имя и URL вебхука (начинающийся с http/https)");
-                return;
-            }
-
-            List<String> events = new ArrayList<>();
-            if (body.get("events") instanceof List<?> list) {
-                for (Object o : list) {
-                    if (o != null) events.add(String.valueOf(o).toUpperCase());
-                }
-            }
-            if (events.isEmpty()) {
-                events.add("*");
-            }
-
-      var uri = java.net.URI.create(url);
-      if (!java.util.Set.of("http", "https").contains(uri.getScheme())
-          || uri.getHost() == null
-          || uri.getUserInfo() != null) {
-        sendError(resp, 400, "Некорректный URL вебхука");
-        return;
-      }
-            WebhookRecord hook = plugin.getDatabaseManager().saveWebhook(name.trim(), url.trim(), events, secret);
-      plugin
-          .getStaffAuditManager()
-          .recordAction(sessionOpt.get().adminUsername(), "Создал вебхук '" + name + "'");
-      sendSuccess(resp, publicHook(hook));
-            return;
-        }
-
-        if (path.startsWith("/webhooks/") && path.endsWith("/test")) {
-            String idStr = path.substring("/webhooks/".length(), path.length() - "/test".length());
-            try {
-                int id = Integer.parseInt(idStr);
-                Optional<WebhookRecord> hookOpt = plugin.getDatabaseManager().getAllWebhooks().stream().filter(h -> h.id() == id).findFirst();
-                if (hookOpt.isEmpty()) {
-                    sendError(resp, 404, "Вебхук не найден");
-                    return;
-                }
-
-                int statusCode = plugin.getWebhookManager().sendTestPing(hookOpt.get()).join();
-                boolean isDelivered = statusCode >= 200 && statusCode < 300;
-                sendSuccess(resp, Map.of("statusCode", statusCode, "delivered", isDelivered, "success", isDelivered));
-                return;
-            } catch (NumberFormatException e) {
-                sendError(resp, 400, "Некорректный ID вебхука");
-                return;
-            }
-        }
-
         sendError(resp, 404, "Эндпоинт не найден");
     }
 
@@ -223,41 +156,8 @@ public class ApiDeveloperHandler extends ApiHandlerSupport {
             }
         }
 
-        if (path.startsWith("/webhooks/")) {
-            try {
-                int id = Integer.parseInt(path.substring("/webhooks/".length()));
-                boolean ok = plugin.getDatabaseManager().deleteWebhook(id);
-                plugin.getStaffAuditManager().recordAction(sessionOpt.get().adminUsername(), "Удалил вебхук #" + id);
-                sendSuccess(resp, Map.of("deleted", ok));
-                return;
-            } catch (NumberFormatException e) {
-                sendError(resp, 400, "Некорректный ID вебхука");
-                return;
-            }
-        }
-
         sendError(resp, 404, "Эндпоинт не найден");
     }
-
-  private Map<String, Object> publicHook(WebhookRecord hook) {
-    String host;
-    try {
-      host = java.net.URI.create(hook.url()).getHost();
-    } catch (IllegalArgumentException error) {
-      host = "Некорректный адрес";
-    }
-    var value = new LinkedHashMap<String, Object>();
-    value.put("id", hook.id());
-    value.put("name", hook.name());
-    value.put("host", host);
-    value.put("urlConfigured", hook.url() != null && !hook.url().isBlank());
-    value.put("secretConfigured", hook.secret() != null && !hook.secret().isBlank());
-    value.put("events", hook.events());
-    value.put("isActive", hook.isActive());
-    value.put("createdAt", hook.createdAt());
-    value.put("lastTriggerAt", hook.lastTriggerAt());
-    return value;
-  }
 
     private Map<String, Object> getApiDocumentation() {
         Map<String, Object> docs = new LinkedHashMap<>();
@@ -296,14 +196,6 @@ public class ApiDeveloperHandler extends ApiHandlerSupport {
             "MANAGE_API",
             null,
             "{\"name\":\"Discord Bot\",\"permissions\":[\"*\"]}"));
-    endpoints.add(
-        createEndpointDoc(
-            "GET",
-            "/api/developer/webhooks",
-            "Список исходящих вебхуков Discord / HTTP",
-            "MANAGE_API",
-            null,
-            "[]"));
 
         docs.put("endpoints", endpoints);
         return docs;

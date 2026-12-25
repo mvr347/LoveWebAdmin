@@ -301,18 +301,6 @@ public class BanManager {
                 + reportNote
                 + (isIpBan ? " (+бан по IP)" : ""));
 
-    // Отправляем исходящий вебхук (Discord / HTTP)
-    if (plugin.getWebhookManager() != null) {
-      Map<String, Object> hookData = new java.util.LinkedHashMap<>();
-      hookData.put("targetName", cleanTarget);
-      hookData.put("creatorName", actorUsername);
-      hookData.put("ruleReason", ruleReason);
-      hookData.put("description", description != null ? description : "");
-      hookData.put("isIpBan", isIpBan);
-      hookData.put("linkedReportId", linkedReportId);
-      plugin.getWebhookManager().dispatch("BAN", hookData);
-    }
-
     return true;
   }
 
@@ -703,15 +691,6 @@ public class BanManager {
         throw e;
       }
       plugin.getLogManager().logWebAction(actorUsername, "Разбанил игрока " + ban.targetName());
-
-      // Отправляем исходящий вебхук (Discord / HTTP)
-      if (plugin.getWebhookManager() != null) {
-        Map<String, Object> hookData = new java.util.LinkedHashMap<>();
-        hookData.put("banId", banId);
-        hookData.put("targetName", ban.targetName());
-        hookData.put("actorUsername", actorUsername);
-        plugin.getWebhookManager().dispatch("UNBAN", hookData);
-      }
     }
     return ok;
   }
@@ -749,12 +728,6 @@ public class BanManager {
 
     if (wasBannedInBukkit) {
       plugin.getLogManager().logWebAction(actorUsername, "Разбанил игрока (Bukkit) " + cleanTarget);
-      if (plugin.getWebhookManager() != null) {
-        Map<String, Object> hookData = new java.util.LinkedHashMap<>();
-        hookData.put("targetName", cleanTarget);
-        hookData.put("actorUsername", actorUsername);
-        plugin.getWebhookManager().dispatch("UNBAN", hookData);
-      }
       return true;
     }
 

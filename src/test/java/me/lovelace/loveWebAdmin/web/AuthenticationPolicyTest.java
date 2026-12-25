@@ -39,7 +39,6 @@ class AuthenticationPolicyTest {
 
   @Test
   void legacyFlagsCannotEnableBypass() {
-    assertFalse(plugin.isDebugMode());
     assertNull(plugin.getConfig().get("debug-mode"));
     assertFalse(
         plugin

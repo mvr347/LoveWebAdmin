@@ -534,9 +534,6 @@ public class ApiAuthHandler extends ApiHandlerSupport {
     long lockedSeconds = attemptTracker.getLockedRemainingSeconds(ipKey, userKey);
     if (lockedSeconds > 0) {
       long minutes = Math.max(1, (lockedSeconds + 59) / 60);
-      if (plugin.getSecurityWebhookService() != null) {
-        plugin.getSecurityWebhookService().sendBruteForceAlert(ip, username, 5);
-      }
       sendError(
           resp, 429, "Слишком много неудачных попыток входа. Повторите через " + minutes + " мин.");
       return;
@@ -549,9 +546,6 @@ public class ApiAuthHandler extends ApiHandlerSupport {
         boolean locked = attemptTracker.recordFailureAndCheckNewlyLocked(ipKey, userKey);
         plugin.getLogManager().logWebAction(username, "Неудачная попытка входа с IP " + ip);
         if (locked) {
-          if (plugin.getSecurityWebhookService() != null) {
-            plugin.getSecurityWebhookService().sendBruteForceAlert(ip, username, 5);
-          }
           if (plugin.getNotificationManager() != null) {
             plugin
                 .getNotificationManager()
@@ -633,9 +627,6 @@ public class ApiAuthHandler extends ApiHandlerSupport {
     long lockedSeconds = attemptTracker.getLockedRemainingSeconds(ipKey, userKey);
     if (lockedSeconds > 0) {
       long minutes = Math.max(1, (lockedSeconds + 59) / 60);
-      if (plugin.getSecurityWebhookService() != null) {
-        plugin.getSecurityWebhookService().sendBruteForceAlert(ip, username, 5);
-      }
       sendError(
           resp, 429, "Слишком много неудачных попыток 2FA. Повторите через " + minutes + " мин.");
       return;

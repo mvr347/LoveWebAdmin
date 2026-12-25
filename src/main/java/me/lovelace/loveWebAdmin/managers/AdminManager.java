@@ -230,12 +230,6 @@ public class AdminManager {
     plugin.getDatabaseManager().saveAdmin(candidate);
     plugin.getLogManager().logWebAction(username.trim(), "Подал заявку на регистрацию в WebAdmin");
 
-    if (plugin.getSecurityWebhookService() != null) {
-      plugin
-          .getSecurityWebhookService()
-          .sendRegistrationAlert(username.trim(), modRole.map(WebRole::name).orElse("Модератор"));
-    }
-
     return new RegisterResult(
         RegisterStatus.PENDING,
         "Заявка успешно отправлена и ожидает утверждения главным администратором",
@@ -365,13 +359,6 @@ public class AdminManager {
     long now = System.currentTimeMillis() / 1000L;
     plugin.getDatabaseManager().updateAdminLastLogin(admin.id(), now);
     plugin.getLogManager().logWebAction(admin.username(), "Вошёл в систему");
-
-    if (plugin.getSecurityWebhookService() != null) {
-      boolean isNewIp =
-          (admin.last2faIp() == null || !admin.last2faIp().equals(ip))
-              && (ip == null || !plugin.getDatabaseManager().isTrusted2faIp(admin.id(), ip));
-      plugin.getSecurityWebhookService().sendLoginAlert(admin.username(), ip, userAgent, isNewIp);
-    }
 
     return new LoginResult(LoginStatus.SUCCESS, session, role, admin);
   }

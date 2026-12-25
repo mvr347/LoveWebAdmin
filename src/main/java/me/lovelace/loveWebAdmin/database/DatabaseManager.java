@@ -13,7 +13,6 @@ import me.lovelace.loveWebAdmin.models.StaffCommandLog;
 import me.lovelace.loveWebAdmin.models.StaffKpiRecord;
 import me.lovelace.loveWebAdmin.models.WebAdmin;
 import me.lovelace.loveWebAdmin.models.WebBan;
-import me.lovelace.loveWebAdmin.models.WebhookRecord;
 import me.lovelace.loveWebAdmin.models.AppealMessage;
 import me.lovelace.loveWebAdmin.models.WebBanAppeal;
 import me.lovelace.loveWebAdmin.models.WebRole;
@@ -3669,95 +3668,6 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
     // =========================================================================
     // OUTGOING WEBHOOKS MANAGEMENT
     // =========================================================================
-
-    public synchronized WebhookRecord saveWebhook(String name, String url, List<String> events, String secret) {
-        String sql = "INSERT INTO webhooks (name, url, events, is_active, secret, created_at) VALUES (?, ?, ?, 1, ?, ?)";
-        long now = System.currentTimeMillis() / 1000L;
-        try (PreparedStatement stmt = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            stmt.setString(1, name);
-            stmt.setString(2, url);
-            stmt.setString(3, JsonUtils.toJson(events));
-            stmt.setString(4, secret);
-            stmt.setLong(5, now);
-            stmt.executeUpdate();
-            try (ResultSet rs = stmt.getGeneratedKeys()) {
-                if (rs.next()) {
-                    int id = rs.getInt(1);
-                    return new WebhookRecord(id, name, url, events, true, secret, now, null);
-                }
-            }
-        } catch (SQLException e) {
-      logger.warning("[DatabaseManager] Ошибка сохранения вебхука: " + e.getMessage());
-        }
-        return null;
-    }
-
-    public synchronized List<WebhookRecord> getAllWebhooks() {
-        List<WebhookRecord> list = new ArrayList<>();
-        String sql = "SELECT * FROM webhooks ORDER BY created_at DESC";
-        try (PreparedStatement stmt = connection.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapWebhook(rs));
-            }
-        } catch (SQLException e) {
-      logger.warning("[DatabaseManager] Ошибка получения списка вебхуков: " + e.getMessage());
-        }
-        return list;
-    }
-
-    public synchronized List<WebhookRecord> getActiveWebhooks() {
-        List<WebhookRecord> list = new ArrayList<>();
-        String sql = "SELECT * FROM webhooks WHERE is_active = 1";
-        try (PreparedStatement stmt = connection.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                list.add(mapWebhook(rs));
-            }
-        } catch (SQLException e) {
-      logger.warning("[DatabaseManager] Ошибка получения активных вебхуков: " + e.getMessage());
-        }
-        return list;
-    }
-
-    public synchronized boolean deleteWebhook(int id) {
-        String sql = "DELETE FROM webhooks WHERE id = ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setInt(1, id);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-      logger.warning("[DatabaseManager] Ошибка удаления вебхука: " + e.getMessage());
-            return false;
-        }
-    }
-
-    public synchronized void updateWebhookLastTrigger(int id, long timestamp) {
-        String sql = "UPDATE webhooks SET last_trigger_at = ? WHERE id = ?";
-        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
-            stmt.setLong(1, timestamp);
-            stmt.setInt(2, id);
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-      logger.warning("[DatabaseManager] Ошибка обновления last_trigger вебхука: " + e.getMessage());
-        }
-    }
-
-    private WebhookRecord mapWebhook(ResultSet rs) throws SQLException {
-        String eventsJson = rs.getString("events");
-        List<String> events = JsonUtils.fromJsonList(eventsJson, String.class);
-        long lastTrigger = rs.getLong("last_trigger_at");
-        Long lastTriggerAt = rs.wasNull() ? null : lastTrigger;
-        return new WebhookRecord(
-            rs.getInt("id"),
-            rs.getString("name"),
-            rs.getString("url"),
-            events,
-            rs.getInt("is_active") == 1,
-            rs.getString("secret"),
-            rs.getLong("created_at"),
-            lastTriggerAt
-        );
-    }
 
     // ==========================================
     // Ban Appeals & Discord Tickets
