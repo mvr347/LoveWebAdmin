@@ -5,9 +5,9 @@
    ========================================================================== */
 
 :root {
-  --control-h: 32px;
-  --control-h-sm: 28px;
-  --control-h-lg: 36px;
+  --control-h: 38px;
+  --control-h-sm: 34px;
+  --control-h-lg: 42px;
   --control-r: 8px;
   --btn-primary: #c43148;
   --btn-primary-hover: #b02a40;
@@ -103,14 +103,14 @@ button.close-btn.ui-icon-button:hover {
   transform: none;
 }
 
-/* ---------- Вкладки: одна полоса с разделителем и подчёркиванием ---------- */
+/* ---------- Вкладки: отдельные кнопки, разделитель ниже с отступом ---------- */
 .ui-tabs {
   display: flex;
   align-items: stretch;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: 8px;
   margin: 0 0 20px;
-  padding: 0;
+  padding: 2px 2px 14px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -129,13 +129,13 @@ button.close-btn.ui-icon-button:hover {
   justify-content: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 40px;
-  min-height: 40px;
+  height: var(--control-h-lg);
+  min-height: var(--control-h-lg);
   margin: 0;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-r);
+  background: var(--card-bg);
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 500;
@@ -144,27 +144,21 @@ button.close-btn.ui-icon-button:hover {
   white-space: nowrap;
   box-shadow: none;
   transform: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .ui-tabs > .ui-tab:hover:not(:disabled) {
   background: var(--card-bg-hover);
   color: var(--text-main);
-  border: 0;
+  border: 1px solid var(--border-light);
 }
 .ui-tabs > .ui-tab[aria-selected="true"] {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
   color: var(--text-heading);
-  border: 0;
-}
-.ui-tabs > .ui-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  border-block-end: 3px solid var(--accent);
+  border: 1px solid var(--accent);
 }
 .ui-tabs > .ui-tab:focus-visible {
   outline: 2px solid var(--accent-light);
-  outline-offset: -2px;
+  outline-offset: -3px;
 }
 /* Слот действий справа от вкладок (период, кнопки) */
 .ui-tabs-bar {
@@ -173,12 +167,14 @@ button.close-btn.ui-icon-button:hover {
   justify-content: space-between;
   gap: 12px;
   margin: 0 0 20px;
+  padding: 0 0 14px;
   border-bottom: 1px solid var(--border);
 }
 .ui-tabs-bar > .ui-tabs {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
+  padding: 2px;
   box-shadow: none;
 }
 .ui-tabs-bar > .ui-tabs-actions {
@@ -186,10 +182,9 @@ button.close-btn.ui-icon-button:hover {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-bottom: 6px;
 }
 @media (forced-colors: active) {
-  .ui-tabs > .ui-tab[aria-selected="true"]::after { border-color: Highlight; }
+  .ui-tabs > .ui-tab[aria-selected="true"] { border-color: Highlight; }
 }
 
 /* ---------- Чипы-фильтры: выбранный чип залит акцентом ---------- */
@@ -654,9 +649,9 @@ body input[type="checkbox"][switch]:disabled { opacity: 0.5; cursor: not-allowed
   display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; padding: 2px;
   border: 1px solid var(--border-light); border-radius: 10px; background: var(--card-bg);
 }
-.ui-filter-group .ui-filter-trigger { flex: 0 0 auto; width: 34px; height: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 8px; }
+.ui-filter-group .ui-filter-trigger { flex: 0 0 auto; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 8px; }
 .ui-filter-group .ui-filter-chips { margin: 0; gap: 4px; }
-.ui-filter-group .ui-filter-chip { height: 32px; border-radius: 8px; border-color: transparent; }
+.ui-filter-group .ui-filter-chip { height: 36px; border-radius: 8px; border-color: transparent; }
 .ui-filterbar { flex-wrap: wrap; }
 .restriction-toolbar .ui-filter-group, .reference-search .ui-filter-group { align-self: flex-end; }
 .reference-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -682,3 +677,112 @@ dialog.ui-filter-menu::backdrop { background: transparent; }
 .ui-filter-menu footer { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
 .ui-filter-menu footer button { width: 100%; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
 .ui-filter-menu footer button:hover { background: var(--card-bg-hover); color: var(--text-heading); }
+
+/* ---------- Замечания владельца 2026-12-26 ---------- */
+/* Боковая панель: всё слева затемняется и размывается */
+.modal-overlay, .modal-overlay:has(.workspace-drawer), .modal-overlay:has(>.case-dialog), dialog.ui-drawer::backdrop {
+  background: rgba(8, 3, 6, 0.66);
+  backdrop-filter: blur(6px);
+}
+/* Поиск: компактный, раскрывается при вводе */
+.reference-search .ui-filterbar-search { flex: 0 1 260px; }
+.reference-search .ui-filterbar-search:focus-within,
+.reference-search .ui-filterbar-search:has(input:not(:placeholder-shown)) { flex: 1 1 480px; }
+.reference-search .ui-filterbar-search > input { width: 100%; }
+.reference-search .ui-filter-group { margin-left: auto; }
+.ui-filterbar-search > input { height: 42px; }
+/* Карточка дела и наказания */
+.reference-preview-close.ui-button, .reference-preview-close {
+  width: var(--control-h-sm); height: var(--control-h-sm); min-height: var(--control-h-sm); padding: 0;
+  display: inline-grid; place-items: center; border: 0; background: transparent; box-shadow: none;
+  color: var(--text-muted); font-size: 20px; line-height: 1; flex-shrink: 0;
+}
+.reference-preview-close:hover { background: var(--card-bg-hover); color: var(--text-main); }
+.reference-preview-player p { font-size: 12px; margin-top: 2px; }
+.case-facts { margin: 16px 0 0; display: grid; gap: 0; }
+.case-facts > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); }
+.case-facts dt { color: var(--text-muted); font-size: 12px; }
+.case-facts dd { margin: 0; color: var(--text-main); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
+.case-reason { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--control-r); background: var(--card-inner-bg); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.reference-preview-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 16px; }
+.reference-preview-actions > button, .reference-preview-actions > a,
+.reference-preview-actions > button.ui-button, .reference-preview-actions > a.ui-button {
+  width: 100%; height: var(--control-h-lg); min-height: var(--control-h-lg); box-sizing: border-box;
+  border-radius: var(--control-r); font-size: 13px; font-weight: 500;
+}
+/* Кнопки в строках таблиц */
+.row-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.row-actions > button { min-width: 84px; text-transform: none; letter-spacing: 0; }
+.row-actions > button.row-danger { background: transparent; border: 1px solid var(--accent); color: var(--text-main); }
+.row-actions > button.row-danger:hover { background: var(--accent); color: #fff; }
+/* Дашборд */
+#tile-body-online_players > div > div:last-child { gap: 16px; }
+.work-summary-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border-radius: 12px; }
+.work-summary-card > button, .work-summary-card > button.ui-button {
+  margin-top: auto; align-self: stretch; height: var(--control-h); min-height: var(--control-h);
+  border: 1px solid var(--accent); border-radius: var(--control-r);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text-main); font-weight: 600;
+}
+.work-summary-card > button:hover { background: var(--accent); color: #fff; }
+/* Кнопки действий в стиле фильтра */
+.tool-button, button.tool-button.ui-button {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--border-light); border-radius: 10px; background: var(--card-bg);
+  color: var(--text-main); font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0;
+}
+.tool-button:hover { border-color: var(--accent); background: var(--card-bg-hover); }
+
+/* Единый макет страниц настроек: заголовок, описание под ним, потом разделитель */
+.settings-head { margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
+.settings-head h4 { margin: 0; font-size: 16px; color: var(--text-heading); }
+.settings-head p { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); }
+.settings-card { margin: 0 0 16px; padding: 4px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-inner-bg); }
+.settings-card > h5 { margin: 0; padding: 14px 0 6px; font-size: 14px; color: var(--text-heading); }
+.settings-card .setting-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0; padding: 14px 0; border-top: 1px solid var(--border); }
+.settings-card .setting-row:first-child { border-top: 0; }
+.setting-row > span:first-child { display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px; min-width: 0; text-align: left; }
+.setting-row > span.setting-person { flex-direction: row; align-items: center; gap: 12px; }
+.setting-person > span:last-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.setting-row b { font-size: 13.5px; color: var(--text-heading); }
+.setting-row small { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+.settings-card .setting-row > input[type="text"], .settings-card .setting-row > select, .settings-card .setting-row > .ui-select { flex: 0 1 260px; width: 260px; max-width: 100%; margin: 0; }
+.setting-segment { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border-light); border-radius: 12px; background: var(--card-bg); }
+.setting-segment button, .setting-segment button.ui-button { display: inline-flex; align-items: center; gap: 8px; height: var(--control-h); min-height: var(--control-h); padding: 0 16px; border: 0; border-radius: var(--control-r); background: transparent; color: var(--text-muted); font-size: 13px; }
+.setting-segment button.active { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text-heading); }
+.settings-card input.setting-switch { appearance: none; -webkit-appearance: none; flex: 0 0 auto; position: relative; width: 44px; height: 24px; margin: 0; border: 1px solid var(--border-light); border-radius: 999px; background: var(--card-bg); cursor: pointer; }
+.settings-card input.setting-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: transform 0.15s ease; }
+.settings-card input.setting-switch:checked { background: var(--accent); border-color: var(--accent); }
+.settings-card input.setting-switch:checked::before { transform: translateX(20px); background: #fff; }
+
+.settings-toc[hidden] { display: none !important; }
+.settings-workspace.settings-page-wrap .settings-section > h4 { margin: 0; }
+.settings-workspace.settings-page-wrap .settings-section > h4 + .settings-help,
+#settings-tab-content > h4 + .settings-intro,
+#settings-tab-content > h4 + .settings-help { margin: 6px 0 18px; max-width: none; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
+
+/* Наказания: один раздел, тип и раздел выбираются в фильтре */
+.punishment-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
+.punishment-toolbar > [data-create-punishment] { margin-left: auto; min-width: 160px; }
+
+.inspect-search { display: flex; gap: 8px; align-items: stretch; }
+.inspect-search .ui-filterbar-search { flex: 1 1 auto; }
+.inspect-search .ui-filterbar-search > input { width: 100%; height: 100%; min-height: 42px; }
+.inspect-search > button, .inspect-search > button.ui-button { height: auto; min-height: 42px; padding: 0 22px; }
+#inspector-card-result:not(:empty) { margin-top: 14px; }
+
+.settings-card .setting-row > button { flex: 0 0 auto; min-width: 200px; justify-content: center; }
+#settings-tab-content button.btn-sm, #settings-tab-content button.ui-button.btn-sm { height: var(--control-h); min-height: var(--control-h); padding: 0 16px; font-size: 13px; }
+
+/* Заголовок, описание и только потом разделитель; без растянутых пустых строк */
+.settings-workspace.settings-page-wrap .settings-page-layout #settings-tab-content { align-content: start; }
+.settings-workspace.settings-page-wrap .view-header:not(:has(p)) { border-bottom: 0; padding-bottom: 0; margin-bottom: 8px; }
+.settings-workspace.settings-page-wrap .settings-section > h4 + .settings-help,
+#settings-tab-content > .settings-help.settings-lead { margin: 0 0 18px; padding: 0 0 14px; max-width: none; border-bottom: 1px solid var(--border); }
+.settings-card .setting-row, .settings-card .setting-row b, .settings-card .setting-row small { text-transform: none; letter-spacing: 0; }
+/* Телефон: поиск и фильтр остаются в одной строке */
+@media (max-width: 600px) {
+  .ui-filterbar-search,
+  .ui-filterbar-search:focus-within,
+  .ui-filterbar-search:has(input:not(:placeholder-shown)),
+  .reference-search .ui-filterbar-search { flex: 1 1 0; min-width: 0; }
+}

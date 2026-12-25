@@ -111,10 +111,7 @@ test("personal notifications do not show or submit global configuration", async 
   await open(page, "notifications");
   await expect(page.locator('[data-tab="discord"]')).toHaveCount(0);
   await expect(page.locator('[data-tab="server"]')).toHaveCount(0);
-  await page.locator('input[name="discordNotifyReports"]').check();
-  await page
-    .getByRole("button", { name: "Сохранить мои уведомления", exact: true })
-    .click();
+  await page.locator('input[name="discordNotifyReports"]').click();
   await expect(page.locator("#settings-tab-content")).toContainText(
     "Личные уведомления сохранены",
   );

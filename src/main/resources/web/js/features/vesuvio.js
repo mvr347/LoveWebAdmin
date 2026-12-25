@@ -52,7 +52,7 @@ export async function renderAnticheatView() {
                             </select>
                         </div>
                     </div>
-                    ${hasPerm("MANAGE_VESUVIO") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-training-windows">Обучающие данные</button><button type="button" class="secondary" id="open-learning-reviews">Пограничные образцы</button>' : ""}
+                    ${hasPerm("MANAGE_VESUVIO") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="tool-button" id="open-training-windows">Обучающие данные</button><button type="button" class="tool-button" id="open-learning-reviews">Пограничные образцы</button>' : ""}
                     ${hasPerm("VIEW_BANS") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-ban-reviews">Баны для разбора</button>' : ""}
                 </div>
             </div>
@@ -360,7 +360,7 @@ export function exposeOpenObservationView() {
             <div class="observation-view-layout">
                 <div style="margin-bottom:8px;">
                     <button type="button" class="secondary btn-sm" id="btn-close-observation" style="display:inline-flex; align-items:center; gap:6px;">
-                        ${renderSvgIcon("arrowLeft", "gray", 14)} ← Выйти из наблюдения
+                        Выйти из наблюдения
                     </button>
                 </div>
 
@@ -410,7 +410,7 @@ export function exposeOpenObservationView() {
                     <div class="observation-dossier-panel">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px;">
                             <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">ДОСЬЕ И АНАЛИТИКА</h4>
-                            <button type="button" class="btn-tag-link" id="btn-obs-full-profile" style="font-size:11.5px;">Открыть полное досье →</button>
+                            <button type="button" class="btn-tag-link" id="btn-obs-full-profile" style="font-size:11.5px;">Открыть полное досье</button>
                         </div>
                         <div id="obs-dossier-body">
                             <div style="text-align:center; padding:30px; color:var(--text-muted);">Загрузка досье игрока...</div>

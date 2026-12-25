@@ -310,21 +310,7 @@ export async function renderJournalView(mode = "server") {
       typeClass: "gray",
     };
   };
-  let loadVersion = 0,
-    pendingLogs = null;
-  const newEvents = document.createElement("button");
-  newEvents.type = "button";
-  newEvents.className = "secondary journal-new-events";
-  newEvents.hidden = true;
-  area.querySelector(".view-header").append(newEvents);
-  newEvents.onclick = () => {
-    if (!pendingLogs) return;
-    cachedWebLogs = pendingLogs.web;
-    cachedServerLogs = pendingLogs.server;
-    pendingLogs = null;
-    newEvents.hidden = true;
-    renderTableRows();
-  };
+  let loadVersion = 0;
   const loadLogs = async (background = false) => {
     const version = ++loadVersion;
     let nextWeb = cachedWebLogs,
@@ -464,32 +450,15 @@ export async function renderJournalView(mode = "server") {
         nextServer = applySort(isAdminMode ? list.filter((row) => !isRoutineCommandRow(row)) : list);
       }
       if (version !== loadVersion || !body?.isConnected) return;
-      if (background) {
-        const before = JSON.stringify(
-            primaryMode === "web" ? cachedWebLogs : cachedServerLogs,
-          ),
-          after = JSON.stringify(primaryMode === "web" ? nextWeb : nextServer);
-        if (before !== after) {
-          pendingLogs = { web: nextWeb, server: nextServer };
-          newEvents.hidden = false;
-          const oldIds = new Set(
-            (primaryMode === "web" ? cachedWebLogs : cachedServerLogs).map(
-              (row) => row.id,
-            ),
-          );
-          const count = (primaryMode === "web" ? nextWeb : nextServer).filter(
-            (row) => !oldIds.has(row.id),
-          ).length;
-          newEvents.textContent = count
-            ? `Новых событий: ${count} — показать`
-            : "События обновились — показать";
-        }
+      // Новые события появляются сами; без изменений таблица не перерисовывается
+      if (
+        background &&
+        JSON.stringify(primaryMode === "web" ? cachedWebLogs : cachedServerLogs) ===
+          JSON.stringify(primaryMode === "web" ? nextWeb : nextServer)
+      )
         return;
-      }
       cachedWebLogs = nextWeb;
       cachedServerLogs = nextServer;
-      pendingLogs = null;
-      newEvents.hidden = true;
       renderTableRows();
     } catch (e) {
       if (body?.isConnected && version === loadVersion && !background)

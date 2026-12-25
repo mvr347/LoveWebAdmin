@@ -1,5 +1,5 @@
 import { filterMenuFromButtons } from "../core/filterbar.js";
-import { api, esc, fmtTime, hasPerm, showToast } from "./ui.js";
+import { api, esc, fmtTime, hasPerm, renderSvgIcon, showToast } from "./ui.js";
 import { state } from "../state.js";
 import { renderRestrictions } from "./restrictions.js";
 import { renderPunishmentsView } from "./moderation.js";
@@ -57,14 +57,14 @@ export async function renderSeparatedCases(area, kind = "report") {
     )
     .join(
       "",
-    )}</div></div><div class="reference-search"><input type="search" aria-label="Поиск обращений" placeholder="Поиск по игроку, причине или заявителю…" maxlength="100" value="${esc(memory.query)}"></div><div class="reference-case-list" aria-live="polite">Загрузка обращений…</div><div class="reference-case-pager"></div></section><aside class="reference-panel reference-case-preview" aria-label="Краткая карточка дела" hidden></aside></div></section>`;
+    )}</div></div><div class="reference-search"><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" aria-label="Поиск обращений" placeholder="Поиск по игроку, причине или заявителю…" maxlength="100" value="${esc(memory.query)}"></div></div><div class="reference-case-list" aria-live="polite">Загрузка обращений…</div><div class="reference-case-pager"></div></section><aside class="reference-panel reference-case-preview" aria-label="Краткая карточка дела" hidden></aside></div></section>`;
   const host = area.firstElementChild,
     generation = state.requestGeneration,
     list = host.querySelector(".reference-case-list"),
     preview = host.querySelector(".reference-case-preview"),
     layout = host.querySelector(".reference-case-layout");
   filterMenuFromButtons(host.querySelector("[data-case-filter]").parentElement, {
-    anchor: host.querySelector('.reference-search input'),
+    anchor: host.querySelector('.reference-search .ui-filterbar-search'),
     title: "Статус обращений",
   });
   const alive = () =>
@@ -166,7 +166,7 @@ export async function renderSeparatedCases(area, kind = "report") {
       if (!alive() || request !== selectedGeneration) return;
       const assignee = details.work?.assignee || "";
       const summaryText = details.summary || details.message || details.description || row.description;
-      preview.innerHTML = `<div class="reference-preview-header"><div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(row.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(row.name)}</h3><p>${definition.singular} №${id} · ${esc(fmtTime(row.created))}</p></div></div><button type="button" class="secondary btn-sm reference-preview-close" data-close-preview aria-label="Свернуть карточку" title="Свернуть">✕</button></div><div class="reference-badges"><span class="badge purple">${definition.singular}</span><span class="badge ${isClosed(row) ? "gray" : assignee ? "purple" : "green"}">${isClosed(row) ? "Закрыто" : assignee ? "В работе" : "Открыто"}</span></div><div class="reference-detail-section"><h4>Суть</h4><p>${esc(summaryText)}</p></div><div class="reference-detail-section"><h4>${kind === "report" ? "От кого" : "Автор обращения"}</h4><p>${esc(row.author)}</p></div><div class="reference-detail-section"><h4>Ответственный</h4><p>${esc(assignee || "Пока не назначен")}</p></div><div class="reference-detail-section"><h4>Материалы</h4><p>${details.evidence?.length || 0} доказательств · ${details.notes?.length || 0} заметок</p></div><div class="reference-preview-actions">${!assignee && !isClosed(row) && hasPerm(kind === "appeal" ? "MANAGE_APPEALS" : "MANAGE_REPORTS") ? '<button type="button" class="primary" data-claim>Взять в работу</button>' : ""}<a class="primary" href="${caseLink(kind, id)}">Открыть дело →</a>${kind === "report" && !isClosed(row) && hasPerm("MANAGE_BANS") ? '<button type="button" class="secondary" data-case-ban>Оформить бан</button>' : ""}</div>`;
+      preview.innerHTML = `<div class="reference-preview-header"><div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(row.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(row.name)}</h3><p>${definition.singular} №${id} · ${esc(fmtTime(row.created))}</p></div></div><button type="button" class="reference-preview-close" data-close-preview aria-label="Свернуть карточку" title="Закрыть">×</button></div><p class="case-reason">${esc(summaryText)}</p><dl class="case-facts"><div><dt>Статус</dt><dd><span class="badge ${isClosed(row) ? "gray" : assignee ? "purple" : "green"}">${isClosed(row) ? "Закрыто" : assignee ? "В работе" : "Открыто"}</span></dd></div><div><dt>${kind === "report" ? "Пожаловался" : "Автор обращения"}</dt><dd>${esc(row.author)}</dd></div><div><dt>Ответственный</dt><dd>${esc(assignee || "Не назначен")}</dd></div><div><dt>Материалы</dt><dd>${details.evidence?.length || 0} доказательств · ${details.notes?.length || 0} заметок</dd></div></dl><div class="reference-preview-actions">${!assignee && !isClosed(row) && hasPerm(kind === "appeal" ? "MANAGE_APPEALS" : "MANAGE_REPORTS") ? '<button type="button" class="primary" data-claim>Взять в работу</button>' : ""}<a class="${!assignee && !isClosed(row) ? "secondary" : "primary"}" href="${caseLink(kind, id)}">Открыть дело</a>${kind === "report" && !isClosed(row) && hasPerm("MANAGE_BANS") ? '<button type="button" class="secondary" data-case-ban>Оформить бан</button>' : ""}</div>`;
       preview
         .querySelector("[data-close-preview]")
         ?.addEventListener("click", () => {

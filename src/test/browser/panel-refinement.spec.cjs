@@ -63,7 +63,7 @@ test("punishment switches retain the workspace and only show real pagination", a
   await page
     .locator(".punishments-workspace")
     .evaluate((e) => (e.dataset.marker = "same"));
-  await page.locator("[data-punishment-kind=mute]").click();
+  await page.locator('.punishment-toolbar .ui-filter-trigger').click();await page.locator('[data-punishment-kind=mute]').click();
   await expect(page.locator("[data-punishment-results]")).toContainText(
     "Ada123",
   );

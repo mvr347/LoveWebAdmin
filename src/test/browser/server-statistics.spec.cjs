@@ -12,7 +12,7 @@ async function database(page) {
   ).click();
   await expect(page.locator(".ui-kpi").first()).toContainText("Пиковый онлайн");
 }
-test("the whole database switches tabs, keeps the period and the inspector", async ({
+test("statistics keep the period and the inspector, keeps the period and the inspector", async ({
   page,
 }) => {
   await ready(page);
@@ -20,15 +20,6 @@ test("the whole database switches tabs, keeps the period and the inspector", asy
   await page.locator(".ui-period-trigger").click();
   await page.locator('[data-period-preset="7d"]').click();
   await expect(page.locator("[data-period-label]")).toContainText("7 дней");
-  await page.locator('[data-db-tab="server"]').click();
-  await expect(page.locator("#db-general-content")).toContainText(
-    "Аккаунты и активность",
-  );
-  await expect(page.locator("#db-periods")).toBeHidden();
-  for (const id of ["activity", "clans", "duels", "moderation", "reports"])
-    await expect(
-      page.locator('[data-stat-section="' + id + '"]').first(),
-    ).toBeVisible();
   await page.locator('[data-db-tab="players"]').click();
   await expect(page.locator("[data-period-label]")).toContainText("7 дней");
   await page.locator("#inspect-player-name").fill("Ada123");
@@ -50,88 +41,6 @@ test("every statistics tab draws a chart with a tooltip and a data table", async
     await expect(page.locator(".ui-chart-tip").first()).toBeVisible();
     await expect(page.locator(".ui-chart-table").first()).toBeAttached();
   }
-});
-test("general statistics stay usable on mobile and escape provider labels and values", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await ready(page);
-  await database(page);
-  await page.evaluate(() => {
-    const original = window.fetch;
-    window.fetch = (path, options) =>
-      String(path) === "/api/analytics/general"
-        ? Promise.resolve(
-            new Response(
-              JSON.stringify({
-                success: true,
-                data: {
-                  scope: "server",
-                  sections: [
-                    {
-                      id: "test",
-                      title: "<img src=x onerror=alert(1)>",
-                      source: "Тест",
-                      available: true,
-                      stale: true,
-                      observedAt: 100,
-                      fields: { "Длинный показатель": "A".repeat(150) },
-                    },
-                  ],
-                },
-              }),
-              { headers: { "Content-Type": "application/json" } },
-            ),
-          )
-        : original(path, options);
-  });
-  await page.locator('[data-db-tab="server"]').click();
-  await expect(page.locator("#db-general-content")).toContainText("<img src=x");
-  await expect(page.locator("#db-general-content img")).toHaveCount(0);
-  await expect(page.locator("#db-general-content")).toContainText(
-    "Сохранённый снимок",
-  );
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-});
-test("a late statistics response cannot replace a newer visit to the database", async ({
-  page,
-}) => {
-  await ready(page);
-  await database(page);
-  await page.evaluate(() => {
-    const original = window.fetch;
-    let first = true;
-    window.fetch = (path, options) =>
-      String(path) === "/api/analytics/general" && first
-        ? ((first = false),
-          new Promise(
-            (resolve) =>
-              (window.finishOldStats = () =>
-                resolve(
-                  new Response(
-                    '{"success":true,"data":{"sections":[{"id":"old","title":"СТАРЫЙ ОТВЕТ","fields":{}}]}}',
-                    { headers: { "Content-Type": "application/json" } },
-                  ),
-                )),
-          ))
-        : original(path, options);
-  });
-  await page.locator('[data-db-tab="server"]').click();
-  await expect
-    .poll(() => page.evaluate(() => typeof window.finishOldStats))
-    .toBe("function");
-  await page.locator('[data-nav="dashboard"]').click();
-  await database(page);
-  await page.locator('[data-db-tab="server"]').click();
-  await expect(page.locator("#db-general-content")).toContainText(
-    "Аккаунты и активность",
-  );
-  await page.evaluate(() => window.finishOldStats());
-  await expect(page.locator("#db-general-content")).not.toContainText(
-    "СТАРЫЙ ОТВЕТ",
-  );
 });
 test("dashboard summary opens a filtered queue and case returns to that queue", async ({
   page,

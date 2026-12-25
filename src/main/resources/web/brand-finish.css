@@ -1,6 +1,6 @@
 /* Shared geometry and controls for the existing red interface. */
 :root {
-  --control-height: 32px;
+  --control-height: 38px;
   --control-radius: 8px;
 }
 .ui-select-trigger,

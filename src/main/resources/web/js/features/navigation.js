@@ -411,7 +411,7 @@ export function startTopbarStatusPoller() {
       const text = document.getElementById("server-status-text");
       if (text && s) {
         const tps = s.tps && s.tps.length ? s.tps[0].toFixed(1) : "20.0";
-        text.textContent = `Онлайн: ${s.onlinePlayers}/${s.maxPlayers} • TPS ${tps}`;
+        text.textContent = `Онлайн: ${s.onlinePlayers}/${s.maxPlayers}`;
         if (dot) {
           dot.className = "status-dot";
           if (parseFloat(tps) < 16) dot.classList.add("danger");

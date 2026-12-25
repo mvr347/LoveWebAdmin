@@ -187,7 +187,7 @@ test("player dossier behavior tab displays scales, adjusts points, unmutes, and 
 }) => {
   const errors = await gotoPreview(page);
   await nav(page, "server");
-  await page.locator('button:has-text("ДОСЬЕ")').first().click();
+  await page.getByRole('button', { name: 'Досье', exact: true }).first().click();
 
   await expect(page.locator('[data-tab="behavior"]')).toBeVisible();
   await page.locator('[data-tab="behavior"]').click();

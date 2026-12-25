@@ -564,20 +564,20 @@ export function openGlobalSearchModal() {
           card.className = "search-result-card";
           const title = document.createElement("strong");
           title.textContent = s.label;
-          const btn = document.createElement("button");
-          btn.className = "secondary";
-          btn.type = "button";
-          btn.textContent = "Перейти";
-          btn.onclick = () => {
+          const open = () => {
             closeAllModals();
             window.navigateTo(s.id);
           };
           card.classList.add("search-result-section");
-          card.addEventListener("click", (event) => {
-            if (event.target.closest("button")) return;
-            btn.click();
+          card.tabIndex = 0;
+          card.setAttribute("role", "button");
+          card.addEventListener("click", open);
+          card.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            open();
           });
-          card.append(title, btn);
+          card.append(title);
           nodes.push(card);
         }
         return nodes;

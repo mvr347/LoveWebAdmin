@@ -3,6 +3,7 @@ for(const width of [1440,390])test(`shared form controls, tabs and empty lists f
  await page.setViewportSize({width,height:950});await page.goto('/preview/');
  if(await page.locator('body').evaluate(e=>e.classList.contains('theme-light')))await page.locator('#topbar-theme-btn').click();
  await page.evaluate(()=>window.navigateTo('restrictions'));
+ await page.locator('.punishment-toolbar .ui-filter-trigger').click();
  await page.locator('[data-stage="pending"]').click();
  await page.getByRole('button',{name:'Выдать бан',exact:true}).click();
  const input=page.locator('#restriction-form input[name=player]');await expect(input).toBeVisible();

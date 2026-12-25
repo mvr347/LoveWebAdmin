@@ -1,3 +1,4 @@
+import { filterMenuFromButtons } from "../core/filterbar.js";
 import { swapContent, setMarkup } from "../core/transition.js";
 import {trustScoreCard} from "../core/trust-score.js";
 import { renderGameAccess } from "./server-access.js";
@@ -91,12 +92,10 @@ export async function renderServerPlayersTab(container) {
                     <h3>Игроки сервера</h3>
                 </div>
                 <div class="reference-search server-players-toolbar">
-                    <input type="search" id="srv-player-search" placeholder="Поиск игрока по нику..." aria-label="Поиск игрока по нику">
-                    <div class="server-players-filter">
-                        <select id="srv-player-status-filter" aria-label="Статус игроков">
-                            <option value="all">Все игроки</option>
-                            <option value="online" selected>Только Онлайн</option>
-                        </select>
+                    <div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" id="srv-player-search" placeholder="Поиск игрока по нику..." aria-label="Поиск игрока по нику"></div>
+                    <div class="filter-tags" id="srv-player-status-filter" role="group" aria-label="Статус игроков">
+                        <button type="button" class="filter-tag-btn active" data-player-status="online">Только онлайн</button>
+                        <button type="button" class="filter-tag-btn" data-player-status="all">Все игроки</button>
                     </div>
                 </div>
                 <div class="table-wrap server-players-table-wrap">
@@ -119,14 +118,15 @@ export async function renderServerPlayersTab(container) {
             </section>
         `;
   let loadVersion=0;
+  let status = "online";
+  const statusRow = container.querySelector("#srv-player-status-filter");
   const loadList = async () => {
     const version=++loadVersion;
     const tbody = document.getElementById("srv-players-tbody");
     const q = (
       document.getElementById("srv-player-search")?.value || ""
     ).trim();
-    const onlyOnline =
-      document.getElementById("srv-player-status-filter")?.value === "online";
+    const onlyOnline = status === "online";
     try {
       const stats = await api("GET", "/api/stats");
       const onlineNames = new Set(
@@ -172,9 +172,9 @@ export async function renderServerPlayersTab(container) {
                             <td class="font-mono" style="font-size:12px; color:var(--text-dim);">${esc(p.lastIp || p.ip || "—")}</td>
                             <td style="color:var(--text-muted);">${fmtDuration(p.totalPlaytimeSeconds || p.playtimeSeconds || 0)}</td>
                             <td style="text-align:right;">
-                                <div style="display:flex; justify-content:flex-end; gap:6px;">
-                                    <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(p.name)}')">ДОСЬЕ</button>
-                                    <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(p.name)}')">БАН</button>
+                                <div class="row-actions">
+                                    <button type="button" class="secondary" onclick="window.viewPlayerProfile('${esc(p.name)}')">Досье</button>
+                                    <button type="button" class="secondary row-danger" onclick="window.openQuickBanModal('${esc(p.name)}')">Бан</button>
                                 </div>
                             </td>
                         </tr>
@@ -188,9 +188,19 @@ export async function renderServerPlayersTab(container) {
   document
     .getElementById("srv-player-search")
     ?.addEventListener("input", loadList);
-  document
-    .getElementById("srv-player-status-filter")
-    ?.addEventListener("change", loadList);
+  statusRow.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-player-status]");
+    if (!button) return;
+    status = button.dataset.playerStatus;
+    statusRow
+      .querySelectorAll("[data-player-status]")
+      .forEach((item) => item.classList.toggle("active", item === button));
+    loadList();
+  });
+  filterMenuFromButtons(statusRow, {
+    anchor: container.querySelector(".server-players-toolbar .ui-filterbar-search"),
+    title: "Статус игроков",
+  });
   container.refreshPlayers=loadList;
   await loadList();
 }
