@@ -111,9 +111,4 @@ public interface LoveWebAdminAPI {
      * Логирует действие сотрудника в журнал аудита LoveWebAdmin.
      */
     void logStaffAction(String actor, String action);
-
-    /**
-     * Отправляет оповещение через систему исходящих вебхуков.
-     */
-    void dispatchWebhook(String event, Map<String, Object> data);
 }

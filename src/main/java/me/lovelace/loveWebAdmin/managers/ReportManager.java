@@ -273,17 +273,6 @@ public class ReportManager {
                     } catch (Exception e) {
                         plugin.getLogger().warning("[ReportManager] Ошибка вызова PlayerReportCreatedEvent: " + e.getMessage());
                     }
-
-                    if (plugin.getWebhookManager() != null) {
-                        Map<String, Object> hookData = new java.util.LinkedHashMap<>();
-                        hookData.put("reportId", reportId);
-                        hookData.put("reporterName", session.getReporterName());
-                        hookData.put("targetName", targetName);
-                        hookData.put("reasons", reasons);
-                        hookData.put("description", description != null ? description : "");
-                        hookData.put("isRecent", isRecent);
-                        plugin.getWebhookManager().dispatch("REPORT", hookData);
-                    }
                 }
 
                 plugin.main().call(() -> {
@@ -337,16 +326,6 @@ public class ReportManager {
                 plugin.getLogger().warning("[ReportManager] Ошибка вызова PlayerReportCreatedEvent: " + e.getMessage());
             }
 
-            if (plugin.getWebhookManager() != null) {
-                Map<String, Object> hookData = new java.util.LinkedHashMap<>();
-                hookData.put("reportId", reportId);
-                hookData.put("reporterName", reporter);
-                hookData.put("targetName", target);
-                hookData.put("reasons", reasons);
-                hookData.put("description", description != null ? description : "");
-                hookData.put("isRecent", isRecent);
-                plugin.getWebhookManager().dispatch("REPORT", hookData);
-            }
             return r;
         }
         return null;
@@ -425,17 +404,6 @@ public class ReportManager {
             plugin.getLogger().warning("[ReportManager] Ошибка вызова PlayerReportResolvedEvent: " + e.getMessage());
         }
 
-        if (plugin.getWebhookManager() != null) {
-            Map<String, Object> hookData = new java.util.LinkedHashMap<>();
-            hookData.put("reportId", reportId);
-            hookData.put("targetName", report.targetName());
-            hookData.put("reporterName", report.reporterName());
-            hookData.put("status", "ACCEPTED");
-            hookData.put("resolvedBy", adminName);
-            hookData.put("linkedBanId", linkedBanId);
-            plugin.getWebhookManager().dispatch("REPORT_RESOLVED", hookData);
-        }
-
         return true;
     }
 
@@ -479,16 +447,6 @@ public class ReportManager {
             Bukkit.getPluginManager().callEvent(resolvedEvent);
         } catch (Exception e) {
             plugin.getLogger().warning("[ReportManager] Ошибка вызова PlayerReportResolvedEvent: " + e.getMessage());
-        }
-
-        if (plugin.getWebhookManager() != null) {
-            Map<String, Object> hookData = new java.util.LinkedHashMap<>();
-            hookData.put("reportId", reportId);
-            hookData.put("targetName", report.targetName());
-            hookData.put("reporterName", report.reporterName());
-            hookData.put("status", "REJECTED");
-            hookData.put("resolvedBy", adminName);
-            plugin.getWebhookManager().dispatch("REPORT_RESOLVED", hookData);
         }
 
         return true;

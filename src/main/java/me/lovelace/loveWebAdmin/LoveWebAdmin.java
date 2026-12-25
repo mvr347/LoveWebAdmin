@@ -22,7 +22,6 @@ import me.lovelace.loveWebAdmin.managers.PlayerInventoryManager;
 import me.lovelace.loveWebAdmin.managers.PlayerProfileManager;
 import me.lovelace.loveWebAdmin.managers.ReportManager;
 import me.lovelace.loveWebAdmin.managers.RoleManager;
-import me.lovelace.loveWebAdmin.services.SecurityWebhookService;
 import me.lovelace.loveWebAdmin.utils.ProofStorage;
 import me.lovelace.loveWebAdmin.web.SessionManager;
 import me.lovelace.loveWebAdmin.web.WebServer;
@@ -111,7 +110,6 @@ public class LoveWebAdmin extends JavaPlugin {
   private PlayerConnectionListener playerConnectionListener;
   private FreezeManager freezeManager;
   private PlayerInventoryManager playerInventoryManager;
-  private SecurityWebhookService securityWebhookService;
   private WebServer webServer;
   private VesuvioBridge vesuvioBridge;
   private me.lovelace.loveWebAdmin.integration.TrainingReviewSync trainingReviewSync;
@@ -122,7 +120,6 @@ public class LoveWebAdmin extends JavaPlugin {
   private me.lovelace.loveWebAdmin.integration.LoveCoreDiscordBridge discordBridge;
   private me.lovelace.loveWebAdmin.managers.LoveEconomyTracker loveEconomyTracker;
   private me.lovelace.loveWebAdmin.managers.ApiKeyManager apiKeyManager;
-  private me.lovelace.loveWebAdmin.managers.WebhookManager webhookManager;
   private me.lovelace.loveWebAdmin.managers.NotificationManager notificationManager;
   private me.lovelace.loveWebAdmin.api.LoveWebAdminAPIImpl loveWebAdminApi;
   private volatile boolean maintenanceMode = false;
@@ -320,10 +317,8 @@ public class LoveWebAdmin extends JavaPlugin {
     getServer().getPluginManager().registerEvents(new ReportMenuListener(this), this);
 
     this.playerInventoryManager = new PlayerInventoryManager(this);
-    this.securityWebhookService = new SecurityWebhookService(this);
 
     this.apiKeyManager = new me.lovelace.loveWebAdmin.managers.ApiKeyManager(this);
-    this.webhookManager = new me.lovelace.loveWebAdmin.managers.WebhookManager(this);
     this.loveWebAdminApi = new me.lovelace.loveWebAdmin.api.LoveWebAdminAPIImpl(this);
     me.lovelace.loveWebAdmin.api.LoveWebAdminAPIProvider.register(this.loveWebAdminApi);
     getServer()
@@ -491,8 +486,6 @@ public class LoveWebAdmin extends JavaPlugin {
   }
 
   /** Retained for binary compatibility; authentication bypass has been removed. */
-  @Deprecated public boolean isDebugMode() {return false;}
-
   public boolean isPreviewEnabled() {
     return previewEnabled;
   }
@@ -572,10 +565,6 @@ public class LoveWebAdmin extends JavaPlugin {
     return playerInventoryManager;
   }
 
-  public SecurityWebhookService getSecurityWebhookService() {
-    return securityWebhookService;
-  }
-
   public me.lovelace.loveWebAdmin.managers.LockdownManager getLockdownManager() {
     return lockdownManager;
   }
@@ -609,10 +598,6 @@ public class LoveWebAdmin extends JavaPlugin {
 
   public me.lovelace.loveWebAdmin.managers.ApiKeyManager getApiKeyManager() {
     return apiKeyManager;
-  }
-
-  public me.lovelace.loveWebAdmin.managers.WebhookManager getWebhookManager() {
-    return webhookManager;
   }
 
   public me.lovelace.loveWebAdmin.api.LoveWebAdminAPI getApi() {

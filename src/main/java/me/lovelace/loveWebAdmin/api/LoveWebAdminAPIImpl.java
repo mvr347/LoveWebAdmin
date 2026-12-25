@@ -123,12 +123,4 @@ public class LoveWebAdminAPIImpl implements LoveWebAdminAPI {
         requireReady();
         plugin.getStaffAuditManager().recordAction(actor, action);
     }
-
-    @Override
-    public void dispatchWebhook(String event, Map<String, Object> data) {
-        requireReady();
-        if (plugin.getWebhookManager() != null) {
-            plugin.getWebhookManager().dispatch(event, data);
-        }
-    }
 }
