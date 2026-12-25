@@ -1,3 +1,4 @@
+import { filterMenuFromButtons } from "../core/filterbar.js";
 import { swapContent } from "../core/transition.js";
 import { api, esc, fmtTime, hasPerm, showToast } from "./ui.js";
 
@@ -140,6 +141,7 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
   content.querySelector("#cf-filter").addEventListener("input", () => {page = 0;draw();});
   content.querySelector("#cf-prev").addEventListener("click", () => {page--;draw();});
   content.querySelector("#cf-next").addEventListener("click", () => {page++;draw();});
+  filterMenuFromButtons(content.querySelector("#cf-kinds"), { title: "Какой список показать" });
   content.querySelectorAll("#cf-kinds [data-kind]").forEach(b => b.addEventListener("click", () => wordsTab(content, canManage, b.dataset.kind)));
   content.querySelector("#cf-add")?.addEventListener("submit", async event => {
     event.preventDefault();

@@ -1,3 +1,4 @@
+import { filterMenuFromButtons } from "../core/filterbar.js";
 import { swapContent } from "../core/transition.js";
 import {permissionEditor} from "../core/permission-editor.js";
 import { bindValidation } from "../core/form-validation.js";
@@ -106,6 +107,7 @@ export async function renderStaffView() {
           );
         renderPersonnelList();
       });
+    filterMenuFromButtons(document.getElementById("personnel-filter-tags"), { title: "Кого показать" });
     await loadPersonnelData();
   }
   async function loadPersonnelData() {

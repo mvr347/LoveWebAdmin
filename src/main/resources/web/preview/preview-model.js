@@ -2073,12 +2073,30 @@
         requirePermission(
           n === "server" ? "VIEW_SERVER_LOGS" : "VIEW_WEB_LOGS",
         );
+        if (parts[2] === "server") {
+          const t = clock();
+          return [
+            ["Ada123", "<Ada123> кто идёт в шахту?", "CHAT", 40],
+            ["Steve_77", "Steve_77 issued server command: /sethome база", "INFO", 90],
+            ["Steve_77", "<Steve_77> я иду, ждите у спавна", "CHAT", 130],
+            ["Ada123", "Ada123 issued server command: /home", "INFO", 210],
+            ["KittyFox", "KittyFox issued server command: /tpa Ada123", "INFO", 400],
+            ["KittyFox", "<KittyFox> спасибо за помощь!", "CHAT", 520],
+          ].map(([actor, message, level, ago], i) => ({ id: "demo-" + i, actor, message, action: message, level, timestamp: t - ago }));
+        }
         return clone(state.logs).reverse();
       }
       if (parts[1] === "staff-audit") {
         requirePermission("VIEW_STAFF_AUDIT");
+        const t = clock();
         return {
-          logs: clone(state.logs),
+          logs: [
+            ["PreviewOwner", "/ban Griefer42 7d гриферство", 60],
+            ["PreviewModerator", "/mute Spammer9 1h спам в чате", 300],
+            ["PreviewOwner", "/sethome склад", 420],
+            ["PreviewModerator", "/tp Ada123", 700],
+            ["PreviewOwner", "/gamemode spectator", 900],
+          ].map(([adminUsername, command, ago], i) => ({ id: "staff-" + i, adminUsername, command, timestamp: t - ago })),
           stats: { total: state.logs.length },
           admins: clone(state.admins),
         };

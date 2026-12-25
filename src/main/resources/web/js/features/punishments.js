@@ -1,6 +1,6 @@
 import { api, esc, fmtTime, hasPerm, openModal, renderSvgIcon } from "./ui.js";
 import { state } from "../state.js";
-import { createFilterDrawer } from "../core/filterbar.js";
+import { createFilterDrawer, filterMenuFromButtons } from "../core/filterbar.js";
 import { confirmDialog } from "../core/dialogs.js";
 import {
   openRestrictionForm,
@@ -53,6 +53,7 @@ export async function renderPunishments(area, historyOnly = false) {
     pager = host.querySelector("[data-pager]"),
     preview = host.querySelector("[data-punishment-preview]");
   const alive = () => host.isConnected && state.requestGeneration === lifetime;
+  let stageMenu = null;
   let loading = false,
     queued = false,
     timer,
@@ -86,13 +87,15 @@ export async function renderPunishments(area, historyOnly = false) {
       );
     }
     const stagesEl = host.querySelector("[data-stages]");
-    stagesEl.hidden = availableStages.length <= 1;
     stagesEl.innerHTML = availableStages
       .map(
         (stage) =>
           `<button type="button" class="filter-tag-btn ${stage === memory.stage ? "active" : ""}" data-stage="${stage}">${stages[stage]}</button>`,
       )
       .join("");
+    stageMenu ||= filterMenuFromButtons(stagesEl, { title: "Какие записи показать" });
+    stageMenu.trigger.parentElement.hidden = availableStages.length <= 1;
+    stageMenu.refresh();
     host.querySelector("[data-list-title]").textContent = names[memory.kind] + " · " + stages[memory.stage];
     const create = host.querySelector("[data-create-punishment]");
     create.hidden = historyOnly || !hasPerm(memory.kind === "ban" ? "MANAGE_BANS" : "MANAGE_MUTES");

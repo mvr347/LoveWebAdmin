@@ -1,3 +1,4 @@
+import { filterMenuFromButtons } from "../core/filterbar.js";
 import { api, esc, fmtTime, hasPerm, showToast } from "./ui.js";
 import { state } from "../state.js";
 import { renderRestrictions } from "./restrictions.js";
@@ -62,6 +63,10 @@ export async function renderSeparatedCases(area, kind = "report") {
     list = host.querySelector(".reference-case-list"),
     preview = host.querySelector(".reference-case-preview"),
     layout = host.querySelector(".reference-case-layout");
+  filterMenuFromButtons(host.querySelector("[data-case-filter]").parentElement, {
+    anchor: host.querySelector('.reference-search input'),
+    title: "Статус обращений",
+  });
   const alive = () =>
     host.isConnected && generation === state.requestGeneration;
   let sourceSize = 0, sourceHasMore=false;

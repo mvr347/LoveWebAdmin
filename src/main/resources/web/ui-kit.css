@@ -648,3 +648,37 @@ body input[type="checkbox"][switch]:disabled { opacity: 0.5; cursor: not-allowed
 
 /* Separates the game journal categories from the table. */
 .journal-divider { border: 0; border-top: 1px solid var(--border); margin: 4px 0 16px; }
+
+/* ---------- Единая кнопка фильтрации: воронка + выбранные условия + мини-меню ---------- */
+.ui-filter-group {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; padding: 2px;
+  border: 1px solid var(--border-light); border-radius: 10px; background: var(--card-bg);
+}
+.ui-filter-group .ui-filter-trigger { flex: 0 0 auto; width: 34px; height: 34px; min-height: 34px; padding: 0; border: 0; border-radius: 8px; }
+.ui-filter-group .ui-filter-chips { margin: 0; gap: 4px; }
+.ui-filter-group .ui-filter-chip { height: 32px; border-radius: 8px; border-color: transparent; }
+.ui-filterbar { flex-wrap: wrap; }
+.restriction-toolbar .ui-filter-group, .reference-search .ui-filter-group { align-self: flex-end; }
+.reference-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reference-search > input { flex: 1 1 160px; width: auto; }
+
+dialog.ui-filter-menu {
+  position: fixed; inset: auto; margin: 0; padding: 6px; width: max-content; min-width: 220px; max-width: min(300px, calc(100vw - 16px));
+  overflow: auto; border: 1px solid var(--border-light); border-radius: 12px; background: var(--bg-surface); color: var(--text-main);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); text-align: left;
+}
+dialog.ui-filter-menu::backdrop { background: transparent; }
+.ui-filter-menu-body { display: flex; flex-direction: column; gap: 10px; }
+.ui-filter-menu .form-group { margin: 0; padding: 0 6px; }
+.ui-filter-menu input, .ui-filter-menu select { width: 100%; }
+.ui-filter-menu .ui-filter-options { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; }
+.ui-filter-menu .filter-tags.ui-filter-options > button {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; height: 34px; min-height: 34px;
+  padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-main); box-shadow: none; font-size: 13px; font-weight: 500;
+}
+.ui-filter-menu .filter-tags.ui-filter-options > button:hover { background: var(--card-bg-hover); }
+.ui-filter-menu .filter-tags.ui-filter-options > button.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text-heading); }
+.ui-filter-menu .filter-tags.ui-filter-options > button.active::after { content: "✓"; margin-left: auto; color: var(--accent); }
+.ui-filter-menu footer { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+.ui-filter-menu footer button { width: 100%; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.ui-filter-menu footer button:hover { background: var(--card-bg-hover); color: var(--text-heading); }
