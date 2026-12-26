@@ -521,7 +521,7 @@ export async function renderJournalView(mode = "server") {
                     <td><span class="badge ${row.typeClass}">${esc(row.type)}</span></td>
                     <td style="color:var(--text-secondary); line-height:1.4; word-break:break-word;">${esc(row.action)}</td>
                     <td style="text-align:right;">
-                        <button type="button" class="secondary btn-sm" data-detail-idx="${idx}">ИНФО</button>
+                        <button type="button" class="secondary btn-sm" data-detail-idx="${idx}">Инфо</button>
                     </td>
                 </tr>
             `,

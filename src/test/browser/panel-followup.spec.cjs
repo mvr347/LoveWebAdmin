@@ -127,7 +127,7 @@ test("dashboard quick actions respect permissions", async ({ page }) => {
   ).toHaveCount(1);
   await expect(
     page.locator("#tile-quick_actions .quick-action-btn"),
-  ).toContainText("ВЫДАТЬ МУТ");
+  ).toContainText("Выдать мут");
 });
 test('leaving anticheat before its first response does not install a late poller',async({page})=>{
  await page.goto('/preview/');await page.evaluate(()=>{

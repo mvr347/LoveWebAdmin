@@ -231,8 +231,8 @@ export function openNewAnnouncementModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                <button type="button" class="primary" id="btn-submit-announcement">ОТПРАВИТЬ ОБЪЯВЛЕНИЕ</button>
+                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                <button type="button" class="primary" id="btn-submit-announcement">Отправить объявление</button>
             </div>
         `,
     () => {
@@ -286,8 +286,8 @@ export function renderMaintenanceScreen(message) {
                         Если вы являетесь Управляющим или имеете право обхода тех. работ, войдите с подтверждением.
                     </div>
                     <div style="display:flex; gap:10px; justify-content:center;">
-                        <button type="button" class="primary" onclick="location.reload()" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("refresh", "white", 14)} ПРОВЕРИТЬ СНОВА</button>
-                        <button type="button" class="secondary" onclick="browserStorage.removeItem('wa_token'); location.reload();">ВЫЙТИ В ВХОД</button>
+                        <button type="button" class="primary" onclick="location.reload()" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("refresh", "white", 14)} Проверить снова</button>
+                        <button type="button" class="secondary" onclick="browserStorage.removeItem('wa_token'); location.reload();">Выйти ко входу</button>
                     </div>
                 </div>
             </div>

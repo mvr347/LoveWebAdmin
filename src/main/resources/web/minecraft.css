@@ -80,3 +80,10 @@ html[data-design][data-design=hotbar] [data-block=stone] svg[data-icon]{display:
 /* Подзорная труба вместо лупы в каждом поле поиска */
 html[data-design] input[type="search"]:not(.ui-filterbar-search > *){background-image:var(--it-spyglass)!important;background-size:18px 18px!important;background-position:10px center!important;image-rendering:pixelated}
 html[data-design] body.theme-light svg[data-icon=close]{--ic:var(--it-x)}
+/* Стиль «Блоки»: подпись на тёмной табличке, швы фактуры под буквами не видны. Табличка не шире 260px,
+   поэтому у широкой кнопки по бокам остаётся сам блок. Иконку возле подписи не показываем. */
+html[data-design][data-design=blocks] :is([data-block],#mc){background:linear-gradient(var(--plate,#00000094),var(--plate,#00000094)) center/min(calc(100% - 10px),260px) calc(100% - 10px) no-repeat,var(--bk) center/48px 48px!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:.01em!important;text-align:center;justify-content:center;text-shadow:1px 1px #000!important}
+html[data-design][data-design=blocks] [data-block=magma]{--plate:#0b0303c4}
+html[data-design][data-design=blocks] [data-mc-text]:not(.quick-action-btn) svg{display:none!important}
+html[data-design][data-design=blocks] .quick-action-btn[data-block] .qa-label{font-size:14px!important;font-weight:700!important;letter-spacing:0}
+html[data-design][data-design=blocks] .quick-action-btn[data-block] .qa-sub{font-size:12px!important;font-weight:500!important}

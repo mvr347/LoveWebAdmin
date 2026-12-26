@@ -480,7 +480,7 @@ export function startApplication() {
     ban: {
       id: "ban",
       permission: "MANAGE_BANS",
-      label: "ВЫДАТЬ БАН",
+      label: "Выдать бан",
       sub: "Блокировка",
       icon: `<svg data-icon="ban" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
       color: "var(--red)",
@@ -489,7 +489,7 @@ export function startApplication() {
     mute: {
       id: "mute",
       permission: "MANAGE_MUTES",
-      label: "ВЫДАТЬ МУТ",
+      label: "Выдать мут",
       sub: "Заглушить в чате",
       icon: `<svg data-icon="volumeX" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
       color: "var(--yellow)",
@@ -498,7 +498,7 @@ export function startApplication() {
     kick: {
       id: "kick",
       permission: "KICK_PLAYERS",
-      label: "КИК ИГРОКА",
+      label: "Кик игрока",
       sub: "Выгнать с сервера",
       icon: `<svg data-icon="userMinus" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="18" y1="8" x2="23" y2="13"/><line x1="23" y1="8" x2="18" y2="13"/></svg>`,
       color: "#F87171",
@@ -507,7 +507,7 @@ export function startApplication() {
     chatfilter_word: {
       id: "chatfilter_word",
       permission: "MANAGE_CHATFILTER",
-      label: "СЛОВО В ФИЛЬТР",
+      label: "Слово в фильтр",
       sub: "Фильтр чата",
       icon: `<svg data-icon="message" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="7" x2="12" y2="13"/><line x1="9" y1="10" x2="15" y2="10"/></svg>`,
       color: "var(--accent)",
@@ -516,7 +516,7 @@ export function startApplication() {
     dossier: {
       id: "dossier",
       permission: "VIEW_PLAYERS",
-      label: "ДОСЬЕ ИГРОКА",
+      label: "Досье игрока",
       sub: "Поиск по нику",
       icon: `<svg data-icon="search" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M11 8v6M8 11h6"/></svg>`,
       color: "var(--text-secondary)",

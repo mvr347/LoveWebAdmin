@@ -26,3 +26,11 @@ test('design choice fits a phone',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.goto('/preview/');const group=await openChoice(page);await expect(group).toBeVisible();
  const box=await group.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(390);
 });
+test('blocks design shows labelled buttons without an icon and keeps the quick action art',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/preview/');await expect(page.locator('#dash-customize-btn')).toBeVisible();
+ const icon=page.locator('#dash-customize-btn svg');await expect(icon).toBeVisible();
+ await page.evaluate(async()=>(await import('/preview/js/core/design.js')).applyDesign('blocks'));
+ await expect(icon).toBeHidden();await expect(page.locator('#dash-customize-btn')).toHaveText('Настройка плиток');
+ await expect(page.locator('.quick-action-btn svg').first()).toBeVisible();
+ const cut=await page.locator('[data-block]').evaluateAll(all=>all.filter(b=>b.offsetParent&&b.scrollWidth>b.clientWidth).map(b=>b.textContent.trim()));expect(cut).toEqual([]);
+});

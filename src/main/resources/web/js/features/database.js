@@ -194,7 +194,7 @@ export async function renderDatabaseView() {
                             </div>
                         </div>
 
-                        <button type="button" class="primary btn-sm" style="width:100%; margin-top:14px;" onclick="window.viewPlayerProfile('${esc(p.name)}')">ОТКРЫТЬ ПОЛНОЕ ДОСЬЕ</button>
+                        <button type="button" class="primary btn-sm" style="width:100%; margin-top:14px;" onclick="window.viewPlayerProfile('${esc(p.name)}')">Открыть полное досье</button>
                     </div>
                 `;
     } catch (e) {

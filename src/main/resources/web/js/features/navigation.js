@@ -384,7 +384,7 @@ export function renderAppLayout() {
           clearPollers();
           location.reload();
         },
-        "ВЫЙТИ",
+        "Выйти",
       );
     });
 

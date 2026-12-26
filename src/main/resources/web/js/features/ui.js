@@ -286,7 +286,7 @@ export function confirmAction(
   title,
   message,
   onConfirm,
-  confirmBtnText = "ПОДТВЕРДИТЬ",
+  confirmBtnText = "Подтвердить",
   danger = true,
 ) {
   const confirmation = openChildModal(
@@ -299,7 +299,7 @@ export function confirmAction(
                 <p style="font-size:14px; line-height:1.6; color:var(--text-secondary);">${esc(message)}</p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
+                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
                 <button type="button" class="${danger ? "danger" : "primary"}" id="modal-confirm-btn">${esc(confirmBtnText)}</button>
             </div>
         `,
@@ -741,8 +741,8 @@ export function exposeOpenQuickKickModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                <button type="button" class="danger" id="btn-submit-quick-kick">КИКНУТЬ</button>
+                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                <button type="button" class="danger" id="btn-submit-quick-kick">Кикнуть</button>
             </div>
         `,
       () => {
@@ -807,8 +807,8 @@ export function exposeOpenQuickTeleportModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                <button type="button" class="primary" id="btn-submit-quick-tp">ТЕЛЕПОРТИРОВАТЬ</button>
+                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                <button type="button" class="primary" id="btn-submit-quick-tp">Телепортировать</button>
             </div>
         `,
       () => {
@@ -873,8 +873,8 @@ export function exposeOpenQuickVanishModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" onclick="window.closeCurrentModal()">ОТМЕНА</button>
-                <button type="button" class="primary" id="btn-submit-quick-vanish">ПЕРЕКЛЮЧИТЬ VANISH</button>
+                <button type="button" class="secondary" onclick="window.closeCurrentModal()">Отмена</button>
+                <button type="button" class="primary" id="btn-submit-quick-vanish">Переключить Vanish</button>
             </div>
         `,
       () => {
@@ -951,8 +951,8 @@ export function exposeOpenQuickMuteModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" onclick="window.closeCurrentModal()">ОТМЕНА</button>
-                <button type="button" class="danger" id="btn-submit-quick-mute">ВЫДАТЬ МУТ</button>
+                <button type="button" class="secondary" onclick="window.closeCurrentModal()">Отмена</button>
+                <button type="button" class="danger" id="btn-submit-quick-mute">Выдать мут</button>
             </div>
         `,
       () => {

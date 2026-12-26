@@ -118,7 +118,7 @@ export async function renderPunishmentsView(
                     <p>Единый центр обработки жалоб игроков, управления банами и работы с апелляциями</p>
                 </div>
                 <div class="view-actions" id="punishments-top-actions">
-                    <button type="button" class="secondary" id="btn-ban-archive">Архив</button><button type="button" class="primary" id="btn-create-ban-top">ВЫДАТЬ БАН</button>
+                    <button type="button" class="secondary" id="btn-ban-archive">Архив</button><button type="button" class="primary" id="btn-create-ban-top">Выдать бан</button>
                 </div>
             </div>
 
@@ -147,7 +147,7 @@ export async function renderPunishmentsView(
         openModal(`<div class="modal-header"><h3>Архив банов</h3><button type="button" class="close-btn" data-modal-close="true">×</button></div>
                 <div class="modal-body"><p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Сохранённые материалы обращений</p>
                 ${files.length ? '<ul style="font-size:13px;">' + files.map((f) => "<li>" + esc(f) + "</li>").join("") + "</ul>" : '<div style="text-align:center;color:var(--text-dim);padding:16px;">Пусто</div>'}</div>
-                <div class="modal-footer"><button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button></div>`);
+                <div class="modal-footer"><button type="button" class="secondary" data-modal-close="true">Закрыть</button></div>`);
       } catch (e) {
         showToast("Архив", e.message || "Ошибка", "error");
       }
@@ -416,9 +416,9 @@ export async function renderPunishmentsView(
                                         </div>
                                     </div>
                                     <div style="display:flex; gap:6px;">
-                                        <button type="button" class="danger btn-sm" data-offender-ban="${esc(o.name)}">БАН</button>
-                                        <button type="button" class="secondary btn-sm" data-offender-profile="${esc(o.name)}">ДОСЬЕ</button>
-                                        <button type="button" class="secondary btn-sm" data-offender-filter="${esc(o.name)}" title="Показать только жалобы на этого игрока">ФИЛЬТР</button>
+                                        <button type="button" class="danger btn-sm" data-offender-ban="${esc(o.name)}">Бан</button>
+                                        <button type="button" class="secondary btn-sm" data-offender-profile="${esc(o.name)}">Досье</button>
+                                        <button type="button" class="secondary btn-sm" data-offender-filter="${esc(o.name)}" title="Показать только жалобы на этого игрока">Фильтр</button>
                                     </div>
                                 </div>
                             `,
@@ -525,18 +525,18 @@ export async function renderPunishmentsView(
                             <td>
                                 <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                                     ${statusBadge}
-                                    ${r.linkedBanId && r.linkedBanId > 0 ? `<button type="button" class="btn-tag-link" style="color:#f87171; border-color:rgba(239, 68, 68, 0.4); display:inline-flex; align-items:center; gap:4px;" onclick="window.viewBanDetails(${r.linkedBanId})" title="Открыть примененный бан #${r.linkedBanId}">${renderSvgIcon("shield", "red", 12)} БАН #${r.linkedBanId}</button>` : ""}
+                                    ${r.linkedBanId && r.linkedBanId > 0 ? `<button type="button" class="btn-tag-link" style="color:#f87171; border-color:rgba(239, 68, 68, 0.4); display:inline-flex; align-items:center; gap:4px;" onclick="window.viewBanDetails(${r.linkedBanId})" title="Открыть примененный бан #${r.linkedBanId}">${renderSvgIcon("shield", "red", 12)} Бан #${r.linkedBanId}</button>` : ""}
                                 </div>
                             </td>
                             <td style="text-align:right; white-space:nowrap;">
                                 <div style="display:inline-flex; gap:5px;">
-                                    <a class="secondary btn-sm" href="/case.html?kind=report&id=${r.id}">РАБОТА С ДЕЛОМ</a><button type="button" class="secondary btn-sm" onclick="window.openReportDetailModal(${r.id})" title="Просмотреть детали и контекст чата">ИНФО</button>
+                                    <a class="secondary btn-sm" href="/case.html?kind=report&id=${r.id}">РАБОТА С ДЕЛОМ</a><button type="button" class="secondary btn-sm" onclick="window.openReportDetailModal(${r.id})" title="Просмотреть детали и контекст чата">Инфо</button>
                                     ${
                                       isPending
                                         ? `
                                         <button type="button" class="primary btn-sm" onclick="window.handleAcceptReport(${r.id}, '${esc(r.targetName)}')" title="Принять и наказать (начислить репутацию заявителю)" aria-label="Принять жалобу">Принять</button>
-                                        <button type="button" class="secondary btn-sm" onclick="window.handleRejectReport(${r.id}, '${esc(r.targetName)}')" title="Пометить как ложную (вернуть репутацию цели)">ЛОЖЬ</button>
-                                        <button type="button" class="danger btn-sm" onclick="window.handleBanFromReportRow(${r.id})" title="Выдать бан по жалобе #${r.id}">БАН</button>
+                                        <button type="button" class="secondary btn-sm" onclick="window.handleRejectReport(${r.id}, '${esc(r.targetName)}')" title="Пометить как ложную (вернуть репутацию цели)">Ложь</button>
+                                        <button type="button" class="danger btn-sm" onclick="window.handleBanFromReportRow(${r.id})" title="Выдать бан по жалобе #${r.id}">Бан</button>
                                     `
                                         : ""
                                     }
@@ -698,8 +698,8 @@ export async function renderPunishmentsView(
                             <td>
                                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                                     <span class="badge red">${esc(b.ruleReason)}</span>
-                                    ${b.linkedReportId ? `<button type="button" class="btn-tag-link" style="color:#ff9baa; border-color:rgba(192, 132, 252, 0.4); display:inline-flex; align-items:center; gap:4px;" onclick="window.openReportDetailModal(${b.linkedReportId})" title="Открыть прикрепленную жалобу #${b.linkedReportId}">${renderSvgIcon("fileText", "violet", 12)} ЖАЛОБА #${b.linkedReportId}</button>` : ""}
-                                    ${proofUrl ? `<button type="button" class="screenshot-thumb-btn" data-evidence-src="${esc(proofUrl)}">${renderSvgIcon("fileText", "gray", 12)} СКРИНШОТ</button>` : ""}
+                                    ${b.linkedReportId ? `<button type="button" class="btn-tag-link" style="color:#ff9baa; border-color:rgba(192, 132, 252, 0.4); display:inline-flex; align-items:center; gap:4px;" onclick="window.openReportDetailModal(${b.linkedReportId})" title="Открыть прикрепленную жалобу #${b.linkedReportId}">${renderSvgIcon("fileText", "violet", 12)} Жалоба #${b.linkedReportId}</button>` : ""}
+                                    ${proofUrl ? `<button type="button" class="screenshot-thumb-btn" data-evidence-src="${esc(proofUrl)}">${renderSvgIcon("fileText", "gray", 12)} Скриншот</button>` : ""}
                                 </div>
                                 ${b.description ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">${esc(b.description)}</div>` : ""}
                             </td>
@@ -711,13 +711,13 @@ export async function renderPunishmentsView(
                             </td>
                             <td style="text-align:right;">
                                 <div style="display:flex; justify-content:flex-end; gap:6px;">
-                                    <button type="button" class="secondary btn-sm" onclick="window.viewBanDetails(${b.id})" title="Детали блокировки">ИНФО</button>
-                                    <button type="button" class="secondary btn-sm" onclick="window.renderPunishmentsView('appeals', ${b.id})" title="Перейти к апелляции и вынесению вердикта">АПЕЛЛЯЦИЯ</button>
-                                    <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(b.targetName)}')">АЛЬТЫ</button>
+                                    <button type="button" class="secondary btn-sm" onclick="window.viewBanDetails(${b.id})" title="Детали блокировки">Инфо</button>
+                                    <button type="button" class="secondary btn-sm" onclick="window.renderPunishmentsView('appeals', ${b.id})" title="Перейти к апелляции и вынесению вердикта">Апелляция</button>
+                                    <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(b.targetName)}')">Альты</button>
                                     ${
                                       isActive && canUnban
                                         ? `
-                                        <button type="button" class="danger btn-sm" onclick="window.confirmUnban(${b.id}, '${esc(b.targetName)}')">РАЗБАНИТЬ</button>
+                                        <button type="button" class="danger btn-sm" onclick="window.confirmUnban(${b.id}, '${esc(b.targetName)}')">Разбанить</button>
                                     `
                                         : ""
                                     }
@@ -829,7 +829,7 @@ export async function renderPunishmentsView(
                                             </div>
                                         </div>
                                         <div style="display:flex; gap:8px;">
-                                            <button type="button" class="primary btn-sm" data-open-appeal-thread="${a.id}" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("message", "white", 12)} ПЕРЕПИСКА</button>
+                                            <button type="button" class="primary btn-sm" data-open-appeal-thread="${a.id}" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("message", "white", 12)} Переписка</button>
                                         </div>
                                     </div>
                                 `;
@@ -923,7 +923,7 @@ export async function renderPunishmentsView(
                             }
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="secondary" onclick="window.closeCurrentModal()">ЗАКРЫТЬ</button>
+                            <button type="button" class="secondary" onclick="window.closeCurrentModal()">Закрыть</button>
                         </div>
                     `,
           () => {
@@ -1535,7 +1535,7 @@ export function exposeViewBanDetails() {
                 <div style="text-align:center; padding:24px; color:var(--text-dim);">Загрузка деталей...</div>
             </div>
             <div class="modal-footer" id="ban-details-footer">
-                <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
+                <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
             </div>
         `,
       async (overlay) => {
@@ -1582,7 +1582,7 @@ export function exposeViewBanDetails() {
                             <div style="color:var(--text-dim); font-weight:700;">СВЯЗАННАЯ ЖАЛОБА:</div>
                             <div>
                                 <button type="button" class="btn-tag-link" onclick="window.closeCurrentModal(); window.openReportDetailModal(${b.linkedReportId})" style="display:inline-flex; align-items:center; gap:5px;">
-                                    ${renderSvgIcon("fileText", "violet", 12)} ЖАЛОБА #${b.linkedReportId}
+                                    ${renderSvgIcon("fileText", "violet", 12)} Жалоба #${b.linkedReportId}
                                 </button>
                             </div>
                         `
@@ -1590,7 +1590,7 @@ export function exposeViewBanDetails() {
                             <div style="color:var(--text-dim); font-weight:700;">СВЯЗАННАЯ ЖАЛОБА:</div>
                             <div>
                                 <button type="button" class="secondary btn-sm" id="btn-attach-report-to-ban" ${hasPerm("MANAGE_BANS") && hasPerm("MANAGE_REPORTS") && hasPerm("VIEW_REPORTS") ? "" : 'disabled title="Нужны права обработки банов и жалоб"'} style="font-size:11px; padding:2px 8px;">
-                                    + ПРИКРЕПИТЬ ЖАЛОБУ
+                                    + Прикрепить жалобу
                                 </button>
                             </div>
                         `
@@ -1627,16 +1627,16 @@ export function exposeViewBanDetails() {
             });
           if (footer) {
             footer.innerHTML = `
-                        <button type="button" class="secondary" onclick="window.closeCurrentModal(); window.renderPunishmentsView('appeals', ${b.id});" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("scales", "violet", 13)} АПЕЛЛЯЦИЯ (ТИКЕТЫ)</button>
-                        <button type="button" class="secondary" onclick="window.openPlayerAltsModal('${esc(b.targetName)}')">ПРОВЕРИТЬ АЛЬТЫ</button>
+                        <button type="button" class="secondary" onclick="window.closeCurrentModal(); window.renderPunishmentsView('appeals', ${b.id});" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("scales", "violet", 13)} Апелляция (тикеты)</button>
+                        <button type="button" class="secondary" onclick="window.openPlayerAltsModal('${esc(b.targetName)}')">Проверить альты</button>
                         ${
                           isActive && canUnban
                             ? `
-                            <a class="secondary" href="/ban.html?id=${b.id}">Исправить причину или срок · История</a><button type="button" class="danger" id="btn-modal-unban">РАЗБАНИТЬ ИГРОКА</button>
+                            <a class="secondary" href="/ban.html?id=${b.id}">Исправить причину или срок · История</a><button type="button" class="danger" id="btn-modal-unban">Разбанить игрока</button>
                         `
                             : ""
                         }
-                        <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
+                        <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
                     `;
             document
               .getElementById("btn-modal-unban")
@@ -1711,7 +1711,7 @@ export function exposeConfirmUnban() {
           showToast("Ошибка разбана", e.message, "error");
         }
       },
-      "РАЗБАНИТЬ",
+      "Разбанить",
       false,
     );
   };
@@ -1769,7 +1769,7 @@ export function exposeHandleDeleteReport() {
           showToast("Ошибка", e.message, "error");
         }
       },
-      "УДАЛИТЬ",
+      "Удалить",
     );
   };
 }
@@ -1798,7 +1798,7 @@ export function exposeOpenReportDetailModal() {
                 <div style="text-align:center; padding:32px; color:var(--text-dim);">Загрузка данных жалобы...</div>
             </div>
             <div class="modal-footer" id="report-modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
+                <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
             </div>
         `,
       async () => {
@@ -1889,10 +1889,10 @@ export function exposeOpenReportDetailModal() {
           if (footer) {
             if (r.status === "PENDING") {
               footer.innerHTML = `
-                            <button type="button" class="secondary" id="rep-modal-alts-btn">ПРОВЕРИТЬ АЛЬТЫ</button>
-                            <button type="button" class="danger" id="rep-modal-ban-btn">ВЫДАТЬ БАН</button>
-                            <button type="button" class="secondary" id="rep-modal-reject-btn">ЛОЖНАЯ</button>
-                            <button type="button" class="primary" id="rep-modal-accept-btn">ПРИНЯТЬ ЖАЛОБУ</button>
+                            <button type="button" class="secondary" id="rep-modal-alts-btn">Проверить альты</button>
+                            <button type="button" class="danger" id="rep-modal-ban-btn">Выдать бан</button>
+                            <button type="button" class="secondary" id="rep-modal-reject-btn">Ложная</button>
+                            <button type="button" class="primary" id="rep-modal-accept-btn">Принять жалобу</button>
                         `;
               document
                 .getElementById("rep-modal-alts-btn")
@@ -1919,12 +1919,12 @@ export function exposeOpenReportDetailModal() {
                 });
             } else if (r.linkedBanId && r.linkedBanId > 0) {
               footer.innerHTML = `
-                            <button type="button" class="primary" onclick="window.closeCurrentModal(); window.viewBanDetails(${r.linkedBanId});" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("ban", "white", 13)} ПРОСМОТРЕТЬ БАН #${r.linkedBanId}</button>
-                            <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
+                            <button type="button" class="primary" onclick="window.closeCurrentModal(); window.viewBanDetails(${r.linkedBanId});" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("ban", "white", 13)} Просмотреть бан #${r.linkedBanId}</button>
+                            <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
                         `;
             } else {
               footer.innerHTML = `
-                            <button type="button" class="secondary" data-modal-close="true">ЗАКРЫТЬ</button>
+                            <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
                         `;
             }
           }
@@ -1958,7 +1958,7 @@ export function exposeOpenAppealTemplateModal() {
                 <div style="text-align:center; padding:32px; color:var(--text-dim);">Загрузка шаблонов апелляций...</div>
             </div>
             <div class="modal-footer" id="modal-appeal-footer">
-                <button type="button" class="secondary" onclick="window.closeCurrentModal()">ЗАКРЫТЬ</button>
+                <button type="button" class="secondary" onclick="window.closeCurrentModal()">Закрыть</button>
             </div>
         `,
       async () => {
@@ -2100,10 +2100,10 @@ export function exposeOpenAppealTemplateModal() {
                         <!-- Tabs Header -->
                         <div class="appeal-tabs-bar">
                             <button type="button" class="appeal-tab-btn ${currentTab === "form" ? "active" : ""}" id="tab-btn-form">
-                                <span style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("fileText", "violet", 14)} ФОРМА ДЛЯ ИГРОКА</span>
+                                <span style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("fileText", "violet", 14)} Форма для игрока</span>
                             </button>
                             <button type="button" class="appeal-tab-btn ${currentTab === "verdicts" ? "active" : ""}" id="tab-btn-verdicts">
-                                <span style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("scales", "violet", 14)} ВЕРДИКТЫ АДМИНИСТРАЦИИ (${(tmpl.verdicts || []).length})</span>
+                                <span style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("scales", "violet", 14)} Вердикты администрации (${(tmpl.verdicts || []).length})</span>
                             </button>
                         </div>
 
@@ -2118,7 +2118,7 @@ export function exposeOpenAppealTemplateModal() {
                                     <button type="button" class="secondary btn-sm ${formatMode === "bbcode" ? "primary" : ""}" id="fmt-bbcode-btn">Форум (BBCode)</button>
                                 </div>
                                 <button type="button" class="primary btn-sm" id="btn-copy-form-text" style="display:inline-flex; align-items:center; gap:6px;">
-                                    ${renderSvgIcon("copy", "white", 13)} СКОПИРОВАТЬ ФОРМУ
+                                    ${renderSvgIcon("copy", "white", 13)} Скопировать форму
                                 </button>
                             </div>
                             <textarea class="appeal-code-editor" id="appeal-form-textarea" spellcheck="false">${esc(formContent)}</textarea>
@@ -2183,13 +2183,13 @@ export function exposeOpenAppealTemplateModal() {
                                       (!isModeratorRole() || state.me.isOwner)
                                         ? `
                                         <button type="button" class="danger btn-sm" id="btn-unban-and-copy" title="Разбанить игрока на сервере и скопировать готовый вердикт" style="display:inline-flex; align-items:center; gap:6px;">
-                                            ${renderSvgIcon("shield", "white", 13)} СНЯТЬ БАН И СКОПИРОВАТЬ
+                                            ${renderSvgIcon("shield", "white", 13)} Снять бан и скопировать
                                         </button>
                                     `
                                         : ""
                                     }
                                     <button type="button" class="primary btn-sm" id="btn-copy-verdict-text" style="display:inline-flex; align-items:center; gap:6px;">
-                                        ${renderSvgIcon("copy", "white", 13)} СКОПИРОВАТЬ ВЕРДИКТ
+                                        ${renderSvgIcon("copy", "white", 13)} Скопировать вердикт
                                     </button>
                                 </div>
                             </div>
@@ -2313,7 +2313,7 @@ export function exposeOpenAppealTemplateModal() {
                       showToast("Ошибка разбана", err.message, "error");
                     }
                   },
-                  "РАЗБАНИТЬ И СКОПИРОВАТЬ",
+                  "Разбанить и скопировать",
                   false,
                 );
               });
@@ -2370,8 +2370,8 @@ export function exposeOpenPlayerAltsModal() {
                                     <b style="color:var(--text-main);">${esc(name)}</b>
                                 </div>
                                 <div style="display:flex; gap:6px;">
-                                    <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(name)}')">ДОСЬЕ</button>
-                                    <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(name)}', 'Мультиаккаунт')">БАН</button>
+                                    <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(name)}')">Досье</button>
+                                    <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(name)}', 'Мультиаккаунт')">Бан</button>
                                 </div>
                             </div>
                         `,

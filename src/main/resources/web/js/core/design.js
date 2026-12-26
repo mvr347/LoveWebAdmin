@@ -12,7 +12,7 @@ export const currentDesign = () => root.dataset.design || "base";
 // Порядок важен: побеждает первое совпадение («разбанить» раньше «бан»).
 const RULES = [
   ["stone", /назад|верн|отмен|закры|предыдущ|следующ|вперёд|более |выше|ниже|позже/],
-  ["magma", /удал|убрат|снять доступ|завершить все|кик/],
+  ["magma", /удал|убрат|снять доступ|завершить все|завершить друг|кик/],
   ["emerald", /разбан|одобр|сохран|подтверд|примен|принят|добав|созда|готов|прикреп|чистый|оставить|завершить/],
   ["nether", /(^|[^а-яё])бан([^а-яё]|$)|мут([^а-яё]|$)|наказ|^чит$|исключ|волну/],
   ["copper", /настро|измен|редакт|роль|парол|связ|сброс|свойств|фильтр/],
@@ -55,6 +55,8 @@ function paint() {
       : blockFor(button.textContent, { danger: button.matches(".danger"), primary: button.matches(".primary") });
     if (!kind) button.removeAttribute("data-block");
     else if (button.dataset.block !== kind) button.dataset.block = kind;
+    // Кнопку без подписи нельзя оставить без иконки: «Блоки» прячут её только у подписанных.
+    button.toggleAttribute("data-mc-text", !!kind && !!button.textContent.trim());
   }
   const section = new URLSearchParams(location.hash.slice(1)).get("section") || "dashboard";
   const title = document.querySelector("#content-area h2");
