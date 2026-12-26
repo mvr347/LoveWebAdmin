@@ -1,20 +1,10 @@
-import { swapContent } from "../core/transition.js";
+import { state } from "../state.js";
+import { currentSubsection } from "./subsections.js";
 import { trustScoreCard } from "../core/trust-score.js";
-import { renderServerStatistics } from "../core/server-statistics.js";
 import { createPeriodPicker, resolveRange } from "../core/period-picker.js";
 import { drawChart, formatNumber, heatmap, sparkline, topList } from "../core/charts.js";
-import { api, esc, fmtDuration, fmtTime, playerAvatarUrl } from "./ui.js";
-// Информация: вкладки статистики в стиле Cloudflare Analytics. Период — справа в полосе вкладок.
-
-const TABS = [
-  ["online", "Онлайн"],
-  ["players", "Игроки"],
-  ["performance", "Производительность"],
-  ["moderation", "Модерация"],
-  ["chat", "Чат"],
-  ["security", "Безопасность"],
-  ["server", "Состояние сервера"],
-];
+import { api, esc, fmtDuration, fmtTime, playerAvatarUrl, renderSvgIcon } from "./ui.js";
+// Информация: подразделы статистики. Период — справа от заголовка.
 
 const card = (label, value, hint = "", spark = "") =>
   `<div class="stat-card ui-kpi"><div class="stat-label">${esc(label)}</div><div class="stat-value">${value}</div>${hint ? `<div class="stat-sub">${esc(hint)}</div>` : ""}${spark}</div>`;
@@ -26,18 +16,15 @@ export async function renderDatabaseView() {
   const area = document.getElementById("content-area");
   const lifetime = {};
   area.databaseOwner = lifetime;
-  let tab = "online";
-  let period = { preset: "24h" };
+  const page = currentSubsection("database");
+  const tab = page.id;
+  // Период общий для всех подразделов: переход между ними не должен его сбрасывать.
+  let period = state.databasePeriod || { preset: "24h" };
   let generation = 0;
   area.innerHTML = `
-    <div class="view-header"><div class="view-title-block"><h2>Информация</h2><p>Онлайн, игроки, производительность и активность сервера</p></div></div>
-    <div class="ui-tabs-bar">
-      <div class="ui-tabs" id="db-tabs" role="tablist" aria-label="Разделы статистики" data-activate-manual>
-        ${TABS.map(([id, label]) => `<button type="button" class="${id === tab ? "active" : ""}" role="tab" id="db-tab-${id}" aria-controls="db-body" data-db-tab="${id}">${esc(label)}</button>`).join("")}
-      </div>
-      <div class="ui-tabs-actions" id="db-periods"></div>
-    </div>
-    <div id="db-body" role="tabpanel" aria-labelledby="db-tab-online" class="ui-stats-body"></div>`;
+    <div class="view-header"><div class="view-title-block"><h2>${esc(page.title)}</h2><p>${esc(page.intro)}</p></div>
+      <div class="view-actions" id="db-periods"></div></div>
+    <div id="db-body" class="ui-stats-body"></div>`;
   const body = area.querySelector("#db-body");
   const range = () => resolveRange(period);
   const fetchSeries = (metric) => {
@@ -88,9 +75,9 @@ export async function renderDatabaseView() {
         ${panel("Входы и новые игроки по дням", "", '<div id="db-chart-players"></div>')}
         <div class="ui-two-col">
           ${panel("Сколько играют", "Все игроки в базе по наигранному времени", topList(dist.map((d) => ({ label: d.label, count: d.count }))))}
-          <section class="ui-panel" id="db-inspector"><header><h3>Карточка игрока</h3><p>Персональная статистика по нику</p></header>
-            <div class="ui-inline-form"><input type="text" id="inspect-player-name" placeholder="Ник игрока" aria-label="Ник игрока"><button type="button" class="primary btn-sm" id="btn-inspect-player">Найти</button></div>
-            <div id="inspector-card-result"><p class="muted">Введите ник, чтобы увидеть досье</p></div></section>
+          <section class="ui-panel" id="db-inspector"><header><h3>Карточка игрока</h3><p>Статистика одного игрока</p></header>
+            <div class="inspect-search"><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" id="inspect-player-name" placeholder="Ник игрока" aria-label="Ник игрока"></div><button type="button" class="primary" id="btn-inspect-player">Показать</button></div>
+            <div id="inspector-card-result"></div></section>
         </div>
         ${panel("Топ по наигранному времени", "Все время, не зависит от периода", `<div class="table-wrap"><table><thead><tr><th>#</th><th>Игрок</th><th>Время в игре</th><th>Первый вход</th><th></th></tr></thead><tbody>${
           top.length ? top.map((p, i) => `<tr><td class="font-mono">${i + 1}</td><td><span class="ui-player" data-profile="${esc(p.name)}"><img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt=""><b>${esc(p.name)}</b></span></td><td>${fmtDuration(p.playtimeSeconds)}</td><td class="font-mono">${fmtTime(p.firstJoinedAt)}</td><td><button type="button" class="secondary btn-sm" data-profile="${esc(p.name)}">Досье</button></td></tr>`).join("") : '<tr><td colspan="5" class="muted">Нет данных</td></tr>'}</tbody></table></div>`)}`)) return;
@@ -145,10 +132,6 @@ export async function renderDatabaseView() {
         ${panel("Кто чаще всего действует", "", topList(data.top))}`)) return;
       chart("#db-chart-sec", { points: data.points, bucket: data.bucket, series: [{ key: "events", label: "Все действия", type: "area", digits: 0 }, { key: "auth", label: "Входы и сессии", type: "line", digits: 0 }] });
     },
-    async server(token) {
-      if (!paint(token, '<div id="db-general-content"></div>')) return;
-      await renderServerStatistics(body.querySelector("#db-general-content"));
-    },
   };
 
   async function load() {
@@ -161,23 +144,11 @@ export async function renderDatabaseView() {
     }
   }
 
-  area.querySelector("#db-tabs").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-db-tab]");
-    if (!button || button.dataset.dbTab === tab) return;
-    tab = button.dataset.dbTab;
-    area.querySelectorAll("[data-db-tab]").forEach((item) => {
-      item.classList.toggle("active", item === button);
-      item.setAttribute("aria-selected", String(item === button));
-    });
-    body.setAttribute("aria-labelledby", button.id);
-    area.querySelector("#db-periods").hidden = tab === "server";
-    swapContent(load);
-  });
   createPeriodPicker({
     host: area.querySelector("#db-periods"),
     value: period,
     onChange: (next) => {
-      period = next;
+      period = state.databasePeriod = next;
       load();
     },
   });

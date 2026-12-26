@@ -1,8 +1,10 @@
-import { swapContent, setMarkup } from "../core/transition.js";
+import { filterMenuFromButtons } from "../core/filterbar.js";
+import { setMarkup } from "../core/transition.js";
 import {trustScoreCard} from "../core/trust-score.js";
 import { renderGameAccess } from "./server-access.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
+import { currentSubsection } from "./subsections.js";
 import {
   api,
   confirmAction,
@@ -19,52 +21,20 @@ import {
 // 5. СЕРВЕР (ИГРОКИ, КОНСОЛЬ, WHITELIST & OPs)
 // ==========================================================================
 
-export async function renderServerView(initialTab = "players") {
+export async function renderServerView() {
   const area = document.getElementById("content-area");
-  const tabs = [
-    ["players", "Список игроков", hasPerm("VIEW_PLAYERS")],
-    ["console", "Консоль сервера", hasPerm("EXECUTE_COMMANDS")],
-    [
-      "whitelist",
-      "Вход и операторы",
-      hasPerm("MANAGE_WHITELIST") || hasPerm("MANAGE_OPERATORS"),
-    ],
-  ].filter((t) => t[2]);
-  let subTab = tabs.some((t) => t[0] === initialTab)
-    ? initialTab
-    : tabs[0]?.[0];
-
+  const sub = currentSubsection("server");
+  const subTab = sub?.id;
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>Управление сервером</h2>
-                    <p>Досье игроков, интерактивная консоль и администрирование списков доступа</p>
+                    <h2>${esc(sub?.title || "Управление сервером")}</h2>
+                    <p>${esc(sub?.intro || "Нет доступных подразделов")}</p>
                 </div>
             </div>
 
-            <!-- Sub Tabs -->
-            <div class="workspace-primary-tabs" id="server-sub-tabs" role="tablist" aria-label="Разделы сервера">
-                ${tabs.map(([id, label]) => `<button type="button" class="filter-tag-btn ${id === subTab ? "active" : ""}" role="tab" aria-selected="${id === subTab}" data-sub="${id}">${label}</button>`).join("")}
-            </div>
-
-            <div id="server-tab-container">
-                <!-- Dynamic tab view -->
-            </div>
+            <div id="server-tab-container"></div>
         `;
-  document.getElementById("server-sub-tabs")?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-tag-btn");
-    if (!btn) return;
-    document
-      .querySelectorAll("#server-sub-tabs .filter-tag-btn")
-      .forEach((b) => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
-      });
-    btn.classList.add("active");
-    btn.setAttribute("aria-selected", "true");
-    subTab = btn.dataset.sub;
-    swapContent(mountSubTab);
-  });
 
   // Server auto-refresh
   state.pollers["server_auto_refresh"] = setInterval(() => {
@@ -91,24 +61,22 @@ export async function renderServerPlayersTab(container) {
                     <h3>Игроки сервера</h3>
                 </div>
                 <div class="reference-search server-players-toolbar">
-                    <input type="search" id="srv-player-search" placeholder="Поиск игрока по нику..." aria-label="Поиск игрока по нику">
-                    <div class="server-players-filter">
-                        <select id="srv-player-status-filter" aria-label="Статус игроков">
-                            <option value="all">Все игроки</option>
-                            <option value="online" selected>Только Онлайн</option>
-                        </select>
+                    <div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" id="srv-player-search" placeholder="Поиск игрока по нику..." aria-label="Поиск игрока по нику"></div>
+                    <div class="filter-tags" id="srv-player-status-filter" role="group" aria-label="Статус игроков">
+                        <button type="button" class="filter-tag-btn active" data-player-status="online">Только онлайн</button>
+                        <button type="button" class="filter-tag-btn" data-player-status="all">Все игроки</button>
                     </div>
                 </div>
                 <div class="table-wrap server-players-table-wrap">
                     <table>
                         <thead>
                             <tr>
-                                <th>ИГРОК</th>
-                                <th>СТАТУС</th>
-                                <th>ПИНГ</th>
-                                <th>IP АДРЕС</th>
-                                <th>НАИГРАНО</th>
-                                <th style="text-align:right;">ДЕЙСТВИЯ</th>
+                                <th>Игрок</th>
+                                <th>Статус</th>
+                                <th>Пинг</th>
+                                <th>IP адрес</th>
+                                <th>Наиграно</th>
+                                <th style="text-align:right;">Действия</th>
                             </tr>
                         </thead>
                         <tbody id="srv-players-tbody">
@@ -119,14 +87,15 @@ export async function renderServerPlayersTab(container) {
             </section>
         `;
   let loadVersion=0;
+  let status = "online";
+  const statusRow = container.querySelector("#srv-player-status-filter");
   const loadList = async () => {
     const version=++loadVersion;
     const tbody = document.getElementById("srv-players-tbody");
     const q = (
       document.getElementById("srv-player-search")?.value || ""
     ).trim();
-    const onlyOnline =
-      document.getElementById("srv-player-status-filter")?.value === "online";
+    const onlyOnline = status === "online";
     try {
       const stats = await api("GET", "/api/stats");
       const onlineNames = new Set(
@@ -166,15 +135,15 @@ export async function renderServerPlayersTab(container) {
                                 </div>
                             </td>
                             <td>
-                                <span class="badge ${isOnline ? "green" : "gray"}">${isOnline ? "● ОНЛАЙН" : "ОФФЛАЙН"}</span>
+                                <span class="badge ${isOnline ? "green" : "gray"}">${isOnline ? "● Онлайн" : "Оффлайн"}</span>
                             </td>
                             <td>${isOnline ? `<span class="badge gray">${p.ping || 0} мс</span>` : "—"}</td>
                             <td class="font-mono" style="font-size:12px; color:var(--text-dim);">${esc(p.lastIp || p.ip || "—")}</td>
                             <td style="color:var(--text-muted);">${fmtDuration(p.totalPlaytimeSeconds || p.playtimeSeconds || 0)}</td>
                             <td style="text-align:right;">
-                                <div style="display:flex; justify-content:flex-end; gap:6px;">
-                                    <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(p.name)}')">ДОСЬЕ</button>
-                                    <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(p.name)}')">БАН</button>
+                                <div class="row-actions">
+                                    <button type="button" class="secondary" onclick="window.viewPlayerProfile('${esc(p.name)}')">Досье</button>
+                                    <button type="button" class="secondary row-danger" onclick="window.openQuickBanModal('${esc(p.name)}')">Бан</button>
                                 </div>
                             </td>
                         </tr>
@@ -188,9 +157,19 @@ export async function renderServerPlayersTab(container) {
   document
     .getElementById("srv-player-search")
     ?.addEventListener("input", loadList);
-  document
-    .getElementById("srv-player-status-filter")
-    ?.addEventListener("change", loadList);
+  statusRow.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-player-status]");
+    if (!button) return;
+    status = button.dataset.playerStatus;
+    statusRow
+      .querySelectorAll("[data-player-status]")
+      .forEach((item) => item.classList.toggle("active", item === button));
+    loadList();
+  });
+  filterMenuFromButtons(statusRow, {
+    anchor: container.querySelector(".server-players-toolbar .ui-filterbar-search"),
+    title: "Статус игроков",
+  });
   container.refreshPlayers=loadList;
   await loadList();
 }
@@ -201,7 +180,7 @@ export function exposeViewPlayerProfile() {
     openModal(
       `
             <div class="modal-header">
-                <h3>ДОСЬЕ ИГРОКА: ${esc(playerName)}</h3>
+                <h3>Досье игрока: ${esc(playerName)}</h3>
                 <button type="button" class="close-btn" onclick="window.closeCurrentModal()">${renderSvgIcon("close", "gray", 16)}</button>
             </div>
             <div class="modal-body" id="player-dossier-body">
@@ -231,7 +210,7 @@ export function exposeViewPlayerProfile() {
                                 <h3 style="font-size:18px; margin-bottom:2px; color:var(--text-main);">${esc(p.name)}</h3>
                                 <div style="font-size:11.5px; color:var(--text-muted); font-family:'JetBrains Mono';">${esc(p.uuid)}</div>
                                 <div style="margin-top:4px;">
-                                    <span class="badge ${p.isOnline ? "green" : "gray"}">${p.isOnline ? `● В СЕТИ (${p.ping} мс)` : "ОФФЛАЙН"}</span>
+                                    <span class="badge ${p.isOnline ? "green" : "gray"}">${p.isOnline ? `● В сети (${p.ping} мс)` : "Оффлайн"}</span>
                                     <span class="badge purple">IP: ${esc(p.ip || "—")}</span>
                                 </div>
                             </div>
@@ -282,7 +261,7 @@ export function exposeViewPlayerProfile() {
 
                         <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner-bg); padding:12px; border-radius:6px; border:1px solid var(--border); margin-bottom:12px;">
                             <span style="font-size:12px; color:var(--text-muted);">Проверка на связанные аккаунты по IP графу:</span>
-                            <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(p.name)}')">ПРОВЕРИТЬ АЛЬТЫ</button>
+                            <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(p.name)}')">Проверить альты</button>
                         </div>
 
                         ${
@@ -482,7 +461,7 @@ export function exposeViewPlayerProfile() {
                         <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
                             <button type="button" class="quick-action-btn" id="act-kick" style="min-width:160px; flex:1; padding:18px;">
                                 <span class="qa-icon" style="margin-bottom:6px;">${renderSvgIcon("userMinus", "red", 24)}</span>
-                                <span style="font-weight:700;">КИКНУТЬ ИГРОКА</span>
+                                <span style="font-weight:700;">Кикнуть игрока</span>
                             </button>
                         </div>
                     `;
@@ -536,7 +515,7 @@ export function exposeViewPlayerProfile() {
                             <label>Добавить внутреннюю заметку стаффа:</label>
                             <div style="display:flex; gap:8px;">
                                 <input type="text" id="new-note-text" placeholder="Заметка о поведении игрока (видна только стаффу)...">
-                                <button type="button" class="primary btn-sm" id="btn-add-note">ДОБАВИТЬ</button>
+                                <button type="button" class="primary btn-sm" id="btn-add-note">Добавить</button>
                             </div>
                         </div>
 
@@ -663,7 +642,7 @@ export async function renderServerConsoleTab(container) {
   container.innerHTML = `
             <div class="terminal-window">
                 <div class="terminal-header">
-                    <span style="font-family:'Outfit'; font-weight:700; color:var(--text-heading); font-size:13px;">КОНСОЛЬ СЕРВЕРА MINECRAFT</span>
+                    <span style="font-weight:600; color:#fff; font-size:13px;">Вывод сервера</span>
                     <span class="badge green">Доступ к командам сервера</span>
                 </div>
                 <div class="terminal-logs-body" id="console-logs-body">
@@ -672,7 +651,7 @@ export async function renderServerConsoleTab(container) {
                 <div class="terminal-input-row">
                     <span class="terminal-prompt">&gt;</span>
                     <input type="text" class="terminal-input" id="console-cmd-input" placeholder="Введите команду (например: list, tps, say Привет)..." autocomplete="off">
-                    <button type="button" class="primary btn-sm" id="console-send-btn">ВЫПОЛНИТЬ</button>
+                    <button type="button" class="primary btn-sm" id="console-send-btn">Выполнить</button>
                 </div>
             </div>
         `;

@@ -47,37 +47,42 @@ test("text buttons carry only their label and there are no refresh buttons", asy
 
 test("selected tab and selected chip are clearly distinguishable", async ({ page }) => {
   await open(page);
-  await page.evaluate(() => window.navigateTo("chat-filter"));
-  const tabs = page.locator("#cf-tabs .ui-tab");
+  await page.evaluate(() => {
+    const bar = document.createElement("div");
+    bar.id = "tab-sample";
+    bar.className = "panel-tabs";
+    bar.innerHTML = '<button type="button" class="active">Первая</button><button type="button">Вторая</button><button type="button">Третья</button>';
+    document.querySelector("#content-area").prepend(bar);
+  });
+  const tabs = page.locator("#tab-sample .ui-tab");
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "false");
-  const underline = await tabs.first().evaluate((el) => getComputedStyle(el, "::after").borderBottomWidth);
-  expect(parseFloat(underline)).toBeGreaterThanOrEqual(3);
-  const wrap = await page.locator("#cf-tabs").evaluate((el) => getComputedStyle(el).flexWrap);
+  const fill = (tab) => tab.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await fill(tabs.first())).not.toBe(await fill(tabs.nth(1)));
+  const wrap = await page.locator("#tab-sample").evaluate((el) => getComputedStyle(el).flexWrap);
   expect(wrap).toBe("nowrap");
-  await tabs.nth(1).focus();
+  await tabs.first().focus();
   await page.keyboard.press("ArrowRight");
-  await expect(tabs.nth(2)).toBeFocused();
+  await expect(tabs.nth(1)).toBeFocused();
 });
 
-test("journal filters live in a native drawer with a counter and removable chips", async ({ page }) => {
+test("journal filters live in a funnel menu with removable chips", async ({ page }) => {
   await open(page);
   await page.evaluate(() => window.navigateTo("web-journal"));
   const trigger = page.locator(".ui-filter-trigger");
   await expect(trigger).toBeVisible();
   await expect(page.locator("dialog")).toHaveCount(0);
   await trigger.click();
-  const drawer = page.locator("dialog.ui-drawer");
-  await expect(drawer).toBeVisible();
-  await drawer.locator('[data-sub="AUTH"]').click();
-  await page.keyboard.press("Escape");
-  await expect(drawer).toHaveCount(0);
-  await expect(trigger.locator(".ui-filter-count")).toHaveText("1");
-  const chip = page.locator("#journal-filter-chips .ui-filter-chip");
+  const menu = page.locator("dialog.ui-filter-menu");
+  await expect(menu).toBeVisible();
+  await menu.locator('[data-sub="AUTH"]').click();
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toHaveClass(/has-filters/);
+  const chip = page.locator(".ui-filter-chip");
   await expect(chip).toContainText("Входы и выходы");
   await chip.click();
   await expect(chip).toHaveCount(0);
-  await expect(trigger.locator(".ui-filter-count")).toBeHidden();
+  await expect(trigger).not.toHaveClass(/has-filters/);
 });
 
 test("modal buttons share one height", async ({ page }) => {

@@ -413,7 +413,7 @@ export function renderInviteRegister() {
                         </div>
                         <div id="invite-code-err" class="error" style="display:none; margin-bottom:12px;"></div>
                         <button type="submit" class="primary" id="btn-validate-code" style="width:100%; margin-top:6px;">ПРОВЕРИТЬ КОД</button>
-                        <button type="button" class="secondary" id="btn-invite-cancel" style="width:100%; margin-top:8px;">← ВЕРНУТЬСЯ КО ВХОДУ</button>
+                        <button type="button" class="secondary" id="btn-invite-cancel" style="width:100%; margin-top:8px;">ВЕРНУТЬСЯ КО ВХОДУ</button>
                     </form>
 
                     <!-- Step B: Account + Password + 2FA Form (Hidden initially) -->
@@ -517,7 +517,7 @@ export async function renderInviteStepB(inviteCode, inviteData) {
 
                 <div id="reg-final-err" class="error" style="display:none; margin-bottom:12px;"></div>
                 <button type="submit" class="primary" id="btn-reg-finish" style="width:100%; margin-top:6px;">ЗАВЕРШИТЬ РЕГИСТРАЦИЮ</button>
-                <button type="button" class="secondary" id="btn-reg-back" style="width:100%; margin-top:8px;">← НАЗАД К ВВОДУ КОДА</button>
+                <button type="button" class="secondary" id="btn-reg-back" style="width:100%; margin-top:8px;">НАЗАД К ВВОДУ КОДА</button>
             </form>
         `;
   const passInput = document.getElementById("reg-password");

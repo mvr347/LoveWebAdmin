@@ -1,9 +1,10 @@
 import { api, esc, fmtTime, hasPerm } from "./ui.js";
+import { createFilterDrawer } from "../core/filterbar.js";
 import { state } from "../state.js";
 
 // Bounded recent events. The full ban history lives in the punishment workspace.
 export function mountAnticheatJournal(host) {
-  host.innerHTML = `<section class="anticheat-journal"><div class="ui-filterbar"><div class="ui-filterbar-search"><input type="search" data-event-search placeholder="Игрок или причина" aria-label="Игрок или причина" maxlength="128"></div><select data-event-action aria-label="Действие"><option value="">Все действия</option></select>${hasPerm("VIEW_BANS") ? '<button class="secondary" type="button" data-open-history>История банов</button>' : ""}</div><p role="alert" data-journal-error></p><div data-events aria-live="polite"></div><div class="pagination punishment-pagination" data-event-pager hidden><button class="secondary" type="button" data-prev>Предыдущая</button><span data-event-count></span><button class="secondary" type="button" data-next>Следующая</button></div></section>`;
+  host.innerHTML = `<section class="reference-panel panel-list anticheat-journal"><div class="reference-panel-head"><h3>События</h3></div><div class="reference-search"><div class="ui-filterbar-search"><span class="ui-filterbar-icon"><svg data-icon="search" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><input type="search" data-event-search placeholder="Игрок или причина" aria-label="Игрок или причина" maxlength="128"></div><div data-event-fields hidden><div class="form-group"><label>Действие<select data-event-action aria-label="Действие"><option value="">Все действия</option></select></label></div></div>${hasPerm("VIEW_BANS") ? '<button class="tool-button" type="button" data-open-history>История банов</button>' : ""}</div><p role="alert" data-journal-error></p><div data-events aria-live="polite"></div><div class="pagination punishment-pagination" data-event-pager hidden><button class="secondary" type="button" data-prev>Предыдущая</button><span data-event-count></span><button class="secondary" type="button" data-next>Следующая</button></div></section>`;
   let entries = [],
     busy = false,
     page = 0,
@@ -22,6 +23,14 @@ export function mountAnticheatJournal(host) {
     select = host.querySelector("[data-event-action]"),
     results = host.querySelector("[data-events]"),
     pager = host.querySelector("[data-event-pager]");
+  const menu = createFilterDrawer({
+    fields: host.querySelector("[data-event-fields]"),
+    anchor: host.querySelector(".ui-filterbar-search"),
+    summary: () =>
+      select.value
+        ? [{ label: select.selectedOptions[0].textContent.trim(), clear: () => { select.value = ""; select.dispatchEvent(new Event("change", { bubbles: true })); } }]
+        : [],
+  });
   const actionName = (action) =>
     labels[String(action).toUpperCase()] || "Другое действие";
   const cleanReason = (reason, playerName) => {
@@ -135,7 +144,7 @@ export function mountAnticheatJournal(host) {
         to: "",
       };
       const { navigateTo } = await import("./navigation.js");
-      await navigateTo("restrictions");
+      await navigateTo("penalty-history");
     };
   const first = refresh();
   clearInterval(state.pollers.anticheat_journal);

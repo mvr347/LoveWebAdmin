@@ -1,3 +1,4 @@
+import { filterMenuFromButtons } from "../core/filterbar.js";
 import { state } from "../state.js";
 import {
   api,
@@ -56,10 +57,10 @@ export async function openNotificationsModal() {
                 <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
             </div>
             <div class="notif-modal-toolbar">
-                <nav class="panel-tabs" aria-label="Фильтр уведомлений">
+                <div class="filter-tags" id="notif-filter" aria-label="Фильтр уведомлений">
                     <button type="button" class="filter-tag-btn active" data-notification-filter="new">Новые</button>
                     <button type="button" class="filter-tag-btn" data-notification-filter="all">Все</button>
-                </nav>
+                </div>
                 <div class="notif-modal-actions">
                     <button type="button" class="primary btn-sm" id="btn-create-notif">Создать объявление</button>
                     <button type="button" class="secondary btn-sm" id="btn-read-all-notifs">Прочитать все</button>
@@ -198,6 +199,7 @@ export async function openNotificationsModal() {
               loadList();
             }),
         );
+      filterMenuFromButtons(document.getElementById("notif-filter"), { title: "Какие уведомления" });
       await loadList();
     },
   );

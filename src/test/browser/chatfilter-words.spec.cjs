@@ -1,4 +1,8 @@
 const {test,expect}=require('@playwright/test');
+async function pick(page,kind){
+  await page.locator('#content-area .ui-filter-trigger').first().click();
+  await page.locator('#cf-kinds [data-kind="'+kind+'"]').click();
+}
 async function open(page){
   await page.goto('/preview/');await expect(page.locator('#app')).toContainText('PreviewOwner');
   await page.evaluate(async()=>{
@@ -27,7 +31,7 @@ async function open(page){
 }
 test('safe dictionary is visible, searchable, paginated and additions select the saved word',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await open(page);
-  await page.locator('#cf-kinds [data-kind="safe"]').click();
+  await pick(page,'safe');
   await expect(page.locator('#cf-list-status')).toContainText('Всего: 125');
   await expect(page.locator('#cf-rows tr')).toHaveCount(50);
   await expect(page.locator('#cf-rows')).toContainText('Встроенный словарь');
@@ -43,18 +47,18 @@ test('safe dictionary is visible, searchable, paginated and additions select the
 });
 test('a failed word load keeps section controls and can be retried',async({page})=>{
   await page.setViewportSize({width:390,height:844});await open(page);
-  await page.evaluate(()=>window.cfFail=true);await page.locator('#cf-kinds [data-kind="safe"]').click();
+  await page.evaluate(()=>window.cfFail=true);await pick(page,'safe');
   await expect(page.locator('#cf-list-status')).toContainText('Ошибка чтения словаря');
-  await expect(page.locator('#cf-kinds')).toBeVisible();
+  await expect(page.locator('#content-area .ui-filter-trigger').first()).toBeVisible();
   await page.evaluate(()=>window.cfFail=false);await page.locator('#cf-retry').click();
   await expect(page.locator('#cf-list-status')).toContainText('Всего: 125');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
 test('a late safe-list response cannot replace the selected advertising list',async({page})=>{
   await open(page);await page.evaluate(()=>window.cfDelaySafe=true);
-  await page.locator('#cf-kinds [data-kind="safe"]').click();
-  await page.locator('#cf-kinds [data-kind="ad"]').click();await expect(page.locator('#cf-rows')).toContainText('ads.example');
+  await pick(page,'safe');
+  await pick(page,'ad');await expect(page.locator('#cf-rows')).toContainText('ads.example');
   await page.evaluate(()=>window.cfRelease());
-  await expect(page.locator('#cf-kinds [data-kind="ad"]')).toHaveClass(/active/);
+  await expect(page.locator('[data-kind="ad"]')).toHaveClass(/active/);
   await expect(page.locator('#cf-rows')).toContainText('ads.example');
 });

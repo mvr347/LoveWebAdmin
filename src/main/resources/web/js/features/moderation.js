@@ -1,3 +1,4 @@
+import { filterMenuFromButtons } from "../core/filterbar.js";
 import { renderRestrictions } from "./restrictions.js";
 import { confirmCaseDecision } from "../core/decision-preview.js";
 import { confirmDialog, explanationDialog, noticeDialog } from "../core/dialogs.js";
@@ -289,6 +290,7 @@ export async function renderPunishmentsView(
           load();
         });
       });
+    filterMenuFromButtons(document.getElementById("support-status-filters"), { title: "Статус обращений" });
     load();
   }
 
@@ -314,7 +316,7 @@ export async function renderPunishmentsView(
                         <button type="button" class="filter-tag-btn" data-status="EXPIRED">Истёкшие</button>
                     </div>
                     <div style="flex:1; min-width:260px;">
-                        <input type="text" id="reports-search-box" placeholder="Поиск по нарушителю, заявителю, причине или описанию...">
+                        <input type="search" id="reports-search-box" placeholder="Поиск по нарушителю, заявителю, причине или описанию...">
                     </div>
                 </div>
 
@@ -548,6 +550,10 @@ export async function renderPunishmentsView(
     };
 
     // Status filter buttons
+    filterMenuFromButtons(document.getElementById("reports-status-filters"), {
+      anchor: document.getElementById("reports-search-box").parentElement,
+      title: "Статус жалоб",
+    });
     document
       .getElementById("reports-status-filters")
       ?.addEventListener("click", (e) => {

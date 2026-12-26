@@ -1,3 +1,4 @@
+import { createFilterDrawer } from "../core/filterbar.js";
 import { api, esc, hasPerm } from "./ui.js";
 import { state } from "../state.js";
 import {
@@ -25,7 +26,7 @@ export async function renderRestrictions(container, options={}) {
   const generation = state.requestGeneration;
   container.innerHTML = `<section class="restrictions-workspace"><div class="view-header"><div class="view-title-block"><h2>Баны и муты</h2><p>Оформление банов и управление мутами.</p></div><div class="restriction-actions" id="restrictions-actions"></div></div>
   <div class="sub-tabs-bar restriction-tabs" role="tablist" aria-label="Виды ограничений"></div>
-  <div class="restriction-toolbar"><label>Поиск<input type="search" maxlength="100" placeholder="Ник, сотрудник или причина" data-search></label><label>Порядок<select data-sort><option value="deadline">Ближайший срок</option><option value="newest">Сначала новые</option><option value="name">По нику</option></select></label></div>
+  <div class="restriction-toolbar"><label>Поиск<input type="search" maxlength="100" placeholder="Ник, сотрудник или причина" data-search></label><div data-sort-fields hidden><div class="form-group"><label>Порядок<select data-sort><option value="deadline">Ближайший срок</option><option value="newest">Сначала новые</option><option value="name">По нику</option></select></label></div></div></div>
   <p data-error class="form-error" role="alert"></p><div data-results aria-live="polite"><p>Загрузка ограничений…</p></div><div class="restriction-pagination"><button type="button" class="secondary" data-prev>Предыдущая</button><span data-page></span><button type="button" class="secondary" data-next>Следующая</button></div></section>`;
   const workspace = container.firstElementChild;
   const alive = () =>
@@ -69,9 +70,19 @@ export async function renderRestrictions(container, options={}) {
         : "Срок оформления истёк — обновите список";
     }
   }
+  const sortMenu = createFilterDrawer({
+    fields: workspace.querySelector("[data-sort-fields]"),
+    anchor: search.closest("label"),
+    title: "Порядок",
+    summary: () =>
+      selected !== "history" && sort.value !== "deadline"
+        ? [{ label: sort.selectedOptions[0].textContent.trim(), clear: () => { sort.value = "deadline"; sort.dispatchEvent(new Event("change", { bubbles: true })); } }]
+        : [],
+  });
   function draw() {
     if (!alive()) return;
     sort.value = selected === "history" ? "newest" : activeSort;
+    sortMenu.refresh();
     workspace.querySelector(".restriction-tabs").innerHTML = tabs
       .map(
         ([id, label]) =>

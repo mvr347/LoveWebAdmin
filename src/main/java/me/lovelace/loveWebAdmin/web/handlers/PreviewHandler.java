@@ -20,6 +20,8 @@ public final class PreviewHandler extends HttpServlet {
           "separated-workspace.css",
           "brand-finish.css",
           "ui-kit.css",
+          "minecraft-art.css",
+          "minecraft.css",
           "portal.html",
           "portal.js",
           "ban.html",

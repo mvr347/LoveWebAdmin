@@ -2073,12 +2073,30 @@
         requirePermission(
           n === "server" ? "VIEW_SERVER_LOGS" : "VIEW_WEB_LOGS",
         );
+        if (parts[2] === "server") {
+          const t = clock();
+          return [
+            ["Ada123", "<Ada123> кто идёт в шахту?", "CHAT", 40],
+            ["Steve_77", "Steve_77 issued server command: /sethome база", "INFO", 90],
+            ["Steve_77", "<Steve_77> я иду, ждите у спавна", "CHAT", 130],
+            ["Ada123", "Ada123 issued server command: /home", "INFO", 210],
+            ["KittyFox", "KittyFox issued server command: /tpa Ada123", "INFO", 400],
+            ["KittyFox", "<KittyFox> спасибо за помощь!", "CHAT", 520],
+          ].map(([actor, message, level, ago], i) => ({ id: "demo-" + i, actor, message, action: message, level, timestamp: t - ago }));
+        }
         return clone(state.logs).reverse();
       }
       if (parts[1] === "staff-audit") {
         requirePermission("VIEW_STAFF_AUDIT");
+        const t = clock();
         return {
-          logs: clone(state.logs),
+          logs: [
+            ["PreviewOwner", "/ban Griefer42 7d гриферство", 60],
+            ["PreviewModerator", "/mute Spammer9 1h спам в чате", 300],
+            ["PreviewOwner", "/sethome склад", 420],
+            ["PreviewModerator", "/tp Ada123", 700],
+            ["PreviewOwner", "/gamemode spectator", 900],
+          ].map(([adminUsername, command, ago], i) => ({ id: "staff-" + i, adminUsername, command, timestamp: t - ago })),
           stats: { total: state.logs.length },
           admins: clone(state.admins),
         };
@@ -2155,7 +2173,8 @@
                 status: "Тестовый подозреваемый",
               })),
           );
-        if (n === "violations" || n === "punishments") return [];
+        if (n === "violations") return clone(state.violations || []);
+        if (n === "punishments") return [];
         if (n === "player") {
           const pl =
             state.players.find((p) => p.uuid === parts[3]) || player(parts[3]);
@@ -2251,6 +2270,29 @@
           history: [],
         };
       }
+      if (parts[1] === "chatfilter") {
+        requirePermission(method === "GET" || parts[2] === "check" ? "VIEW_CHATFILTER" : "MANAGE_CHATFILTER");
+        state.chatfilter ||= {
+          words: { bad: [{ word: "дурак", source: "game", addedBy: "PreviewOwner", addedAt: clock() }], safe: [{ word: "скрафтить", source: "bundled" }], ad: [{ word: "example.com", source: "config" }] },
+          settings: [{ key: "caps.enabled", group: "Капс", label: "Фильтр капса", type: "bool", value: true, overridden: false }],
+        };
+        const filter = state.chatfilter;
+        if (parts[2] === "status") return { available: true, version: 1 };
+        if (parts[2] === "check") return { clean: true, text: String(body?.text || "") };
+        if (parts[2] === "settings") {
+          if (method === "GET") return clone(filter.settings);
+          const setting = filter.settings.find((x) => x.key === body?.key);
+          if (setting) { setting.value = body.value === undefined ? true : body.value === "true"; setting.overridden = parts[3] !== "reset"; }
+          return {};
+        }
+        if (parts[2] === "words") {
+          if (method === "GET") return clone(filter.words[url.searchParams.get("kind")] || filter.words.bad);
+          const list = filter.words[body?.kind] || filter.words.bad;
+          if (parts[3] === "remove") { const i = list.findIndex((x) => x.word === body.word); if (i >= 0) list.splice(i, 1); }
+          else list.push({ word: String(body.word), source: "game", addedBy: viewer().username, addedAt: clock() });
+          return {};
+        }
+      }
       if(parts[1]==="webhooks")fail(410,"Вебхуки удалены");
       if (["api-keys", "webhooks"].includes(parts[1])) {
         requirePermission("MANAGE_API");
@@ -2311,7 +2353,18 @@
         state.scenario = "onboarding";
       } else if(name==='support'){
         (state.support||=[]).push({id:id(),nick:'Ada123',topic:'question',topicLabel:'Вопрос по игре',body:'Тестовое обращение: как открыть торговую точку?',status:'OPEN',createdAt:clock(),hasChannel:false,assignee:''});
-      } else if(name==='cases'){scenario('report');scenario('appeal');scenario('support');}
+      } else if(name==='cases'){
+        scenario('report');scenario('appeal');scenario('support');
+        // Наполненные страницы античита: пустые очереди не показывают, как выглядит работа с ними.
+        const nick=(i)=>state.players[i%state.players.length].name, minute=60;
+        state.moderationWave=[
+          {event:'demo-1',name:nick(0),reason:'KillAura',duration:2592000,state:'QUEUED'},
+          {event:'demo-2',name:nick(1),reason:'Speed',duration:604800,state:'QUEUED'},
+          {event:'demo-3',name:nick(2),reason:'Fly',duration:-1,state:'REVIEW'},
+        ];
+        state.violations=[['KillAura',24.5,1],['Reach',6.2,4],['Speed',11,9],['Timer',3.5,16],['Scaffold',8,25]].map(([checkName,vl,ago],i)=>(
+          {id:900+i,revision:0,name:nick(i),playerName:nick(i),uuid:state.players[i%state.players.length].uuid,checkName,vl,timestamp:clock()-ago*minute,explanation:'Тестовое срабатывание'}));
+      }
       else if (name === "report") createReport();
       else if (name === "ban") createBan({ targetName: "Ada123" });
       else if (name === "appeal") {

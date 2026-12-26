@@ -1,4 +1,3 @@
-import { swapContent, setMarkup } from "../core/transition.js";
 import { createFilterDrawer } from "../core/filterbar.js";
 import { openTrainingWindows } from "./training-windows.js";
 import { openBanReviews } from "./ban-reviews.js";
@@ -8,136 +7,100 @@ import { renderWave } from "./waves.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { confirmDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
+import { currentSubsection, setSubsectionCount } from "./subsections.js";
 import { api, hasPerm, esc, fmtTime, playerAvatarUrl, renderSvgIcon, showToast } from "./ui.js";
 // ==========================================================================
 // 5. АНТИЧИТ (ИНТЕГРАЦИЯ С VESUVIO, ЖИВОЙ ПОТОК, НАБЛЮДЕНИЕ)
 // ==========================================================================
 
+const searchBox = (id, placeholder) =>
+  `<div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" id="${id}" placeholder="${placeholder}" aria-label="${placeholder}" maxlength="64"></div>`;
+const emptyState = (title, text) =>
+  `<div class="reference-empty reference-empty-state"><h3>${title}</h3><p>${text}</p></div>`;
+
 export async function renderAnticheatView() {
   const area = document.getElementById("content-area");
+  const page = currentSubsection("anticheat");
+  const activeTab = page.id;
   let currentCheckFilter = "";
+  let query = "";
   let isStreamPaused = false;
-  let activeTab = hasPerm("VIEW_VESUVIO_ADVANCED") ? "stream" : "suspects";
 
+  const tools = [
+    hasPerm("MANAGE_VESUVIO") && '<button type="button" class="tool-button" id="open-training-windows">Обучающие данные</button><button type="button" class="tool-button" id="open-learning-reviews">Пограничные образцы</button>',
+    hasPerm("VIEW_BANS") && '<button type="button" class="tool-button" id="open-ban-reviews">Баны для разбора</button>',
+  ].filter(Boolean).join("");
+  const body = {
+    stream: () => `<section class="reference-panel panel-list">
+        <div class="reference-panel-head"><h3>Срабатывания</h3><span class="live-beacon" role="status"><span class="live-beacon-dot" id="radar-beacon-dot"></span><span id="radar-beacon-text">Обновляется</span></span></div>
+        <div class="reference-search">${searchBox("anticheat-search", "Игрок или проверка")}
+          <div id="anticheat-filter-fields" hidden><div class="form-group"><label for="anticheat-filter-category">Проверка</label><select id="anticheat-filter-category"><option value="">Все проверки</option></select></div></div>
+          ${tools ? `<div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">${tools}</div>` : ""}</div>
+        <div id="anticheat-content-body"></div></section>`,
+    suspects: () => `<section class="reference-panel panel-list">
+        <div class="reference-panel-head"><h3>Под наблюдением</h3></div>
+        <div class="reference-search">${searchBox("suspects-search", "Поиск по нику")}</div>
+        <div id="anticheat-content-body"></div></section>`,
+  }[activeTab];
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>Античит</h2>
-                    <p>Срабатывание — повод для проверки, а не доказательство чита. Разбирайте записи перед решением.</p>
+                    <h2>${esc(page.title)}</h2>
+                    <p>${esc(page.intro)}</p>
                 </div>
-                <div class="view-actions radar-stream-header radar-stream-inline">
-                    <div class="live-beacon">
-                        <span class="live-beacon-dot" id="radar-beacon-dot"></span>
-                        <span id="radar-beacon-text">LIVE 3S</span>
-                    </div>
-                    <button type="button" class="secondary btn-sm" id="vesuvio-pause-btn">⏸ ПАУЗА ПОТОКА</button>
-                </div>
+                <div class="view-actions" id="anticheat-actions">${activeTab === "stream" ? '<button type="button" class="secondary" id="vesuvio-pause-btn" aria-pressed="false">Остановить обновление</button>' : ""}</div>
             </div>
-
-            <!-- Разделы античита -->
-            <div class="anticheat-nav">
-                <div class="workspace-primary-tabs" id="anticheat-tabs" role="tablist" aria-label="Разделы античита"><button type="button" class="filter-tag-btn active" role="tab" aria-selected="true" data-tab="stream">Поток нарушений</button>
-                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="wave">Волна наказаний</button>
-                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="suspects">Наблюдение за игроками</button>
-                    <button type="button" class="filter-tag-btn" role="tab" aria-selected="false" data-tab="punishments">Журнал наказаний</button>
-                </div>
-
-                <div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">
-                    <span id="anticheat-filter-anchor" hidden></span>
-                    <div id="anticheat-filter-fields" hidden>
-                        <div class="form-group">
-                            <label for="anticheat-filter-category">Проверка</label>
-                            <select id="anticheat-filter-category">
-                                <option value="">Все проверки</option>
-                            </select>
-                        </div>
-                    </div>
-                    ${hasPerm("MANAGE_VESUVIO") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-training-windows">Обучающие данные</button><button type="button" class="secondary" id="open-learning-reviews">Пограничные образцы</button>' : ""}
-                    ${hasPerm("VIEW_BANS") && hasPerm("VIEW_VESUVIO_ADVANCED") ? '<button type="button" class="secondary" id="open-ban-reviews">Баны для разбора</button>' : ""}
-                </div>
-            </div>
-
-            <div id="anticheat-content-body">
-                <!-- Содержимое выбранного раздела -->
-            </div>
+            ${body ? body() : '<div id="anticheat-content-body"></div>'}
         `;
-  {
+  const actions = area.querySelector("#anticheat-actions");
+  if (activeTab === "stream") {
     const category = area.querySelector("#anticheat-filter-category");
+    const reset = () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); };
     createFilterDrawer({
       fields: area.querySelector("#anticheat-filter-fields"),
-      anchor: area.querySelector("#anticheat-filter-anchor"),
+      anchor: area.querySelector(".ui-filterbar-search"),
       summary: () =>
         category.value
-          ? [{ label: `Проверка: ${category.selectedOptions[0].textContent.trim()}`, clear: () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); } }]
+          ? [{ label: `Проверка: ${category.selectedOptions[0].textContent.trim()}`, clear: reset }]
           : [],
-      onReset: () => { category.value = ""; category.dispatchEvent(new Event("change", { bubbles: true })); },
+      onReset: reset,
+    });
+    category.addEventListener("change", (e) => {
+      currentCheckFilter = e.target.value;
+      renderStream(activePanel);
+    });
+    area.querySelector("#open-learning-reviews")?.addEventListener("click", openLearningReviews);
+    area.querySelector("#open-training-windows")?.addEventListener("click", openTrainingWindows);
+    area.querySelector("#open-ban-reviews")?.addEventListener("click", openBanReviews);
+    const pauseBtn = area.querySelector("#vesuvio-pause-btn");
+    pauseBtn.addEventListener("click", () => {
+      isStreamPaused = !isStreamPaused;
+      pauseBtn.textContent = isStreamPaused ? "Продолжить обновление" : "Остановить обновление";
+      pauseBtn.setAttribute("aria-pressed", String(isStreamPaused));
+      area.querySelector("#radar-beacon-dot").style.animationPlayState = isStreamPaused ? "paused" : "running";
+      area.querySelector("#radar-beacon-text").textContent = isStreamPaused ? "Остановлено" : "Обновляется";
     });
   }
-  area.querySelector("#open-learning-reviews")?.addEventListener("click", openLearningReviews);
-  area.querySelector("#open-training-windows")?.addEventListener("click", openTrainingWindows);
-  area.querySelector("#open-ban-reviews")?.addEventListener("click", openBanReviews);
-  const pauseBtn = document.getElementById("vesuvio-pause-btn");
-  pauseBtn?.addEventListener("click", () => {
-    isStreamPaused = !isStreamPaused;
-    pauseBtn.textContent = isStreamPaused
-      ? "▶ ВОЗОБНОВИТЬ ПОТОК"
-      : "⏸ ПАУЗА ПОТОКА";
-    const dot = document.getElementById("radar-beacon-dot");
-    const txt = document.getElementById("radar-beacon-text");
-    if (dot)
-      dot.style.animationPlayState = isStreamPaused ? "paused" : "running";
-    if (txt)
-      txt.textContent = isStreamPaused ? "ПАУЗА" : "LIVE 3S";
+  area.querySelector("#anticheat-search,#suspects-search")?.addEventListener("input", (e) => {
+    query = e.target.value.trim().toLocaleLowerCase("ru");
+    if (activeTab === "stream") drawStream(activePanel);
+    else drawSuspects(activePanel);
   });
+  const matches = (...texts) => texts.some((text) => String(text || "").toLocaleLowerCase("ru").includes(query));
 
-  // Tab switches
-  document.getElementById("anticheat-tabs")?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-tag-btn");
-    if (!btn) return;
-    document
-      .querySelectorAll("#anticheat-tabs .filter-tag-btn")
-      .forEach((b) => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
-      });
-    btn.classList.add("active");
-    btn.setAttribute("aria-selected", "true");
-    activeTab = btn.dataset.tab;
-    swapContent(renderAnticheatTab);
-  });
-  document
-    .getElementById("anticheat-filter-category")
-    ?.addEventListener("change", (e) => {
-      currentCheckFilter = e.target.value;
-      // Filtering redraws the list in place: the tab itself is not rebuilt.
-      if (activeTab === "stream" && activePanel) renderStream(activePanel);
-    });
-  let activePanel;
+  const activePanel = document.createElement("div");
+  activePanel.className = "anticheat-panel";
+  activePanel.innerHTML = '<p class="reference-empty muted">Загрузка…</p>';
+  area.querySelector("#anticheat-content-body").replaceChildren(activePanel);
   const renderAnticheatTab = async () => {
-    const body = area.querySelector("#anticheat-content-body");
-    if (!body) return;
-    const selected = activeTab;
-    const panel = document.createElement("div");
-    panel.className = "anticheat-panel";
-    body.replaceChildren(panel);
-    activePanel = panel;
-    // Панели потока прячем без изменения высоты: страница не должна прыгать между вкладками.
-    for (const node of area.querySelectorAll(".radar-stream-header, .anticheat-stream-tools")) {
-      const visible = selected === "stream";
-      node.style.visibility = visible ? "" : "hidden";
-      node.inert = !visible;
-    }
-    for (const button of area.querySelectorAll("#anticheat-tabs button")) {
-      button.classList.toggle("active", button.dataset.tab === selected);
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.tab === selected),
-      );
-    }
-    if (selected === "wave") await renderWave(panel);
-    else if (selected === "stream") await renderStream(panel);
-    else if (selected === "suspects") await renderSuspects(panel);
-    else if (selected === "punishments") await mountAnticheatJournal(panel);
+    if (activeTab === "wave") return renderWave(activePanel, actions);
+    // Размер очереди виден в меню и с соседних страниц.
+    api("GET", "/api/vesuvio/wave")
+      .then((entries) => setSubsectionCount("anticheat:wave", entries.filter((entry) => entry.state === "QUEUED").length))
+      .catch(() => {});
+    if (activeTab === "stream") return renderStream(activePanel);
+    if (activeTab === "suspects") return renderSuspects(activePanel);
+    if (activeTab === "punishments") return mountAnticheatJournal(activePanel);
   };
   const checkNameOf = (v) => v.checkName || v.check || v.type || "";
   // The options are the check names the anticheat actually sends; fixed categories matched none of them.
@@ -149,6 +112,20 @@ export async function renderAnticheatView() {
       if (name && !known.has(name)) select.add(new Option(name, name));
     }
   };
+  const drawStream = (container) => {
+    const list = container.streamRows;
+    if (!list) return;
+    const filtered = list.filter(
+      (v) => (!currentCheckFilter || checkNameOf(v) === currentCheckFilter) && matches(v.playerName || v.name, checkNameOf(v)),
+    );
+    if (filtered.length) return drawViolations(container, filtered, () => renderStream(container));
+    const markup = currentCheckFilter || query
+      ? emptyState("Ничего не найдено", "Измените запрос или фильтр.")
+      : emptyState("Срабатываний пока нет", "Новые записи появятся здесь сами.");
+    if (container.streamMarkup === markup) return;
+    container.innerHTML = markup;
+    container.streamMarkup = markup;
+  };
   const renderStream = async (container) => {
     if (container.streamLoading) return;
     container.streamLoading = true;
@@ -157,18 +134,8 @@ export async function renderAnticheatView() {
       if (!container.isConnected) return;
       const list = Array.isArray(res) ? res : res.violations || [];
       offerCheckNames(list);
-      const filtered = currentCheckFilter
-        ? list.filter((v) => checkNameOf(v) === currentCheckFilter)
-        : list;
-      if (!filtered.length) {
-        const empty = currentCheckFilter ? "По этой проверке срабатываний нет." : "Новых срабатываний пока нет.";
-        if (container.streamMarkup !== empty) {
-          container.innerHTML = `<div style="text-align:center; padding:36px; color:var(--text-dim); background:var(--card-bg); border-radius:var(--radius-md); border:1px solid var(--border);">${empty}</div>`;
-          container.streamMarkup = empty;
-        }
-        return;
-      }
-      drawViolations(container, filtered, () => renderStream(container));
+      container.streamRows = list;
+      drawStream(container);
     } catch (e) {
       if (!container.isConnected) return;
       delete container.streamMarkup;
@@ -176,22 +143,16 @@ export async function renderAnticheatView() {
       const msg = e && e.message ? String(e.message) : "";
       const isMissing =
         /404|503|not found|unavailable|vesuvio/i.test(msg) || !msg;
-      container.innerHTML = `
-                    <div style="color:var(--text-muted); padding:28px; text-align:center; background:var(--card-bg); border-radius:var(--radius-md); border:1px solid var(--border);">
-                        <div style="font-size:15px; font-weight:600; color:var(--text-heading); margin-bottom:8px;">
-                            ${isMissing ? "Античит не подключён" : "Модуль античита временно недоступен"}
-                        </div>
-                        <div style="font-size:12.5px; line-height:1.5; max-width:420px; margin:0 auto;">
-                            ${isMissing ? "Убедитесь, что античит установлен и запущен: данные появятся автоматически после его загрузки." : "Ошибка запроса к API. Проверьте журнал сервера и права просмотра античита."}
-                        </div>
-                        ${msg ? `<div style="margin-top:10px; font-size:11px; color:var(--text-dim); font-family:monospace;">${esc(msg).slice(0, 180)}</div>` : ""}
-                    </div>`;
+      container.innerHTML = emptyState(
+        isMissing ? "Античит не подключён" : "Античит временно недоступен",
+        `${isMissing ? "Убедитесь, что он установлен и запущен: данные появятся сами." : "Проверьте журнал сервера и права просмотра античита."}${msg ? `<br><small>${esc(msg).slice(0, 180)}</small>` : ""}`,
+      );
     } finally {
       container.streamLoading = false;
     }
   };
   const renderSuspects = async (container) => {
-    container.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted);">Загрузка аналитики нарушителей...</div>`;
+    container.innerHTML = '<p class="reference-empty muted">Загрузка списка…</p>';
     try {
       const [suspectsList, rawViolations] = await Promise.all([
         api("GET", "/api/vesuvio/suspects").catch(() => []),
@@ -240,29 +201,37 @@ export async function renderAnticheatView() {
           });
         }
       });
-      if (!mergedList.length) {
-        container.innerHTML = `
-                        <div style="text-align:center; padding:36px; color:var(--text-dim); background:var(--card-bg); border-radius:var(--radius-md); border:1px solid var(--border);">
-                            <div style="margin-bottom:8px; display:flex; justify-content:center;">${renderSvgIcon("check", "green", 28)}</div>
-                            <h3>Подозреваемых игроков нет</h3>
-                            <p style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">Добавляйте игроков в ручное наблюдение из потока нарушений или досье</p>
-                        </div>`;
-        return;
-      }
-      container.innerHTML = `
+      if (!container.isConnected) return;
+      container.suspects = { mergedList, playerStats };
+      drawSuspects(container);
+    } catch (e) {
+      container.innerHTML = '<p class="reference-error" role="alert">Не удалось загрузить список.</p>';
+    }
+  };
+  const drawSuspects = (container) => {
+    if (!container.suspects) return;
+    const { mergedList, playerStats } = container.suspects;
+    const rows = mergedList.filter((s) => matches(s.name));
+    if (!rows.length) {
+      container.innerHTML = mergedList.length
+        ? emptyState("Ничего не найдено", "Проверьте ник.")
+        : emptyState("Под наблюдением никого нет", "Добавьте игрока из потока нарушений или из досье.");
+      return;
+    }
+    container.innerHTML = `
                     <div class="table-wrap">
                         <table>
                             <thead>
                                 <tr>
-                                    <th>ИГРОК</th>
-                                    <th>СТАТУС ПРОВЕРКИ</th>
-                                    <th>ФЛАГИ & ТИПЫ НАРУШЕНИЙ</th>
-                                    <th>СКОР (MAX VL)</th>
-                                    <th style="text-align:right;">ДЕЙСТВИЯ</th>
+                                    <th>Игрок</th>
+                                    <th>Статус проверки</th>
+                                    <th>Проверки</th>
+                                    <th>Наибольший VL</th>
+                                    <th style="text-align:right;">Действия</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                ${mergedList
+                                ${rows
                                   .map((s) => {
                                     const st = playerStats[s.name] || {
                                       count: 0,
@@ -280,7 +249,7 @@ export async function renderAnticheatView() {
                                         </td>
                                         <td>
                                             <span class="badge ${s.isAutomated ? "red" : "yellow"}">
-                                                ${s.isAutomated ? "ТЕЛЕМЕТРИЯ FLAGGED" : "РУЧНОЕ НАБЛЮДЕНИЕ"}
+                                                ${s.isAutomated ? "Замечен античитом" : "Ручное наблюдение"}
                                             </span>
                                         </td>
                                         <td>
@@ -299,10 +268,10 @@ export async function renderAnticheatView() {
                                         <td class="font-mono"><b style="color:var(--yellow);">${s.vl || st.maxVl || 1}</b></td>
                                         <td style="text-align:right;">
                                             <div style="display:flex; justify-content:flex-end; gap:6px;">
-                                                <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(s.name)}')">ДОСЬЕ</button>
-                                                <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(s.name)}', 'Читы')">БАН</button>
+                                                <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(s.name)}')">Досье</button>
+                                                <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(s.name)}', 'Читы')">Бан</button>
                                                 <button type="button" class="secondary btn-sm" onclick="window.openObservationView('${esc(s.name)}', '${esc(s.uuid || "")}')">
-                                                    НАБЛЮДЕНИЕ
+                                                    Наблюдение
                                                 </button>
                                             </div>
                                         </td>
@@ -313,9 +282,6 @@ export async function renderAnticheatView() {
                             </tbody>
                         </table>
                     </div>`;
-    } catch (e) {
-      container.innerHTML = `<div style="color:var(--red); padding:20px;">Ошибка загрузки списка нарушителей</div>`;
-    }
   };
   await renderAnticheatTab();
   if (!activePanel?.isConnected) return;
@@ -334,7 +300,7 @@ export async function renderAnticheatView() {
       activeTab === "wave" &&
       !document.querySelector(".modal-overlay,dialog[open]")
     )
-      renderWave(activePanel);
+      renderWave(activePanel, actions);
   }, 3000);
 }
 
@@ -360,7 +326,7 @@ export function exposeOpenObservationView() {
             <div class="observation-view-layout">
                 <div style="margin-bottom:8px;">
                     <button type="button" class="secondary btn-sm" id="btn-close-observation" style="display:inline-flex; align-items:center; gap:6px;">
-                        ${renderSvgIcon("arrowLeft", "gray", 14)} ← Выйти из наблюдения
+                        Выйти из наблюдения
                     </button>
                 </div>
 
@@ -371,7 +337,7 @@ export function exposeOpenObservationView() {
                         <div>
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                                 <h3 style="font-size:18px; margin:0; color:var(--text-heading);">${esc(playerName)}</h3>
-                                <span class="badge red" id="obs-badge-suspect">ПОДОЗРЕНИЕ: ДА</span>
+                                <span class="badge red" id="obs-badge-suspect">Подозрение: ДА</span>
                                 <span class="badge yellow" id="obs-badge-vl">MAX VL: ...</span>
                             </div>
                             <div class="font-mono" style="font-size:11.5px; color:var(--text-dim); margin-top:4px;" id="obs-uuid-display">
@@ -397,7 +363,7 @@ export function exposeOpenObservationView() {
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px;">
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <span class="live-beacon-dot" style="width:8px; height:8px; background:var(--red); border-radius:50%; box-shadow:0 0 8px var(--red);"></span>
-                                <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">ПОТОК СРАБАТЫВАНИЙ ИГРОКА (LIVE 3S)</h4>
+                                <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">Поток срабатываний игрока (LIVE 3S)</h4>
                             </div>
                             <span id="obs-flags-count" class="badge gray">0 флагов</span>
                         </div>
@@ -409,8 +375,8 @@ export function exposeOpenObservationView() {
                     <!-- Right: Dossier Info -->
                     <div class="observation-dossier-panel">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px;">
-                            <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">ДОСЬЕ И АНАЛИТИКА</h4>
-                            <button type="button" class="btn-tag-link" id="btn-obs-full-profile" style="font-size:11.5px;">Открыть полное досье →</button>
+                            <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">Досье и аналитика</h4>
+                            <button type="button" class="btn-tag-link" id="btn-obs-full-profile" style="font-size:11.5px;">Открыть полное досье</button>
                         </div>
                         <div id="obs-dossier-body">
                             <div style="text-align:center; padding:30px; color:var(--text-muted);">Загрузка досье игрока...</div>
@@ -477,7 +443,7 @@ export function exposeOpenObservationView() {
         const sBadge = document.getElementById("obs-badge-suspect");
         if (sBadge) {
           sBadge.className = isSuspect ? "badge red" : "badge gray";
-          sBadge.textContent = isSuspect ? "ПОДОЗРЕНИЕ: ДА" : "ПОДОЗРЕНИЕ: НЕТ";
+          sBadge.textContent = isSuspect ? "Подозрение: ДА" : "Подозрение: Нет";
         }
         showToast(
           "Наблюдение",
@@ -567,11 +533,11 @@ export function exposeOpenObservationView() {
 
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                         <div style="background:var(--card-inner-bg, rgba(255,255,255,0.03)); padding:10px 12px; border-radius:6px; border:1px solid var(--border);">
-                            <div style="font-size:11px; color:var(--text-muted);">КИКОВ СЕРВЕРА</div>
+                            <div style="font-size:11px; color:var(--text-muted);">Киков сервера</div>
                             <div style="font-size:16px; font-weight:700; color:var(--yellow); margin-top:2px;">${kicks}</div>
                         </div>
                         <div style="background:var(--card-inner-bg, rgba(255,255,255,0.03)); padding:10px 12px; border-radius:6px; border:1px solid var(--border);">
-                            <div style="font-size:11px; color:var(--text-muted);">БАНОВ СЕРВЕРА</div>
+                            <div style="font-size:11px; color:var(--text-muted);">Банов сервера</div>
                             <div style="font-size:16px; font-weight:700; color:${bans > 0 ? "var(--red)" : "var(--green)"}; margin-top:2px;">${bans}</div>
                         </div>
                     </div>

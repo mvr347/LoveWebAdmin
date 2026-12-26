@@ -107,10 +107,7 @@ function openQueue(bucket, scope, onChange) {
               '<p>Очередь наказаний доступна в разделе античита.</p><button type="button" class="secondary" id="open-wave">Открыть волну</button>';
             host.querySelector("button").onclick = async () => {
               const { navigateTo } = await import("../features/navigation.js");
-              await navigateTo("anticheat");
-              document
-                .querySelector('#anticheat-tabs [data-tab="wave"]')
-                ?.click();
+              await navigateTo("anticheat:wave");
             };
             return;
           }

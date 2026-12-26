@@ -43,16 +43,17 @@ export async function renderPunishments(area, historyOnly = false) {
   if (historyOnly) memory.stage = "history";
   const lifetime = state.requestGeneration;
   area.innerHTML = `<section class="punishments-workspace reference-penalties"><header class="view-header"><div class="view-title-block"><h2>${historyOnly ? "История наказаний" : "Наказания"}</h2><p>${historyOnly ? "Завершённые баны и муты." : "Выдача и завершение наказаний."}</p></div><div class="view-actions"><button type="button" class="primary" data-create-punishment></button></div></header>
-    <div class="ui-tabs-bar"><nav class="ui-tabs punishment-kind-tabs" aria-label="Тип наказания">${kinds.map((kind) => `<button type="button" data-punishment-kind="${kind}">${names[kind]}</button>`).join("")}</nav><div class="ui-tabs-actions filter-tags" data-stages role="group" aria-label="Раздел наказаний"></div></div>
-    <div class="ui-filterbar punishment-filters" ${historyOnly ? "" : "hidden"}><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" data-query maxlength="128" value="${esc(memory.query)}" placeholder="Ник или текст причины" aria-label="Игрок или причина"></div>
-      <div data-punishment-filter-fields hidden><div class="form-group"><label>Сотрудник<input type="search" data-actor maxlength="128" value="${esc(memory.actor)}" placeholder="Кто выдал"></label></div><div class="form-group"><label>Период</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input type="date" data-from value="${esc(memory.from)}" aria-label="С даты"><input type="date" data-to value="${esc(memory.to)}" aria-label="По дату"></div></div></div></div>
-    <div class="ui-filter-chips" data-punishment-chips hidden></div>
-    <div class="reference-case-layout punishment-layout"><section class="reference-panel punishment-list-panel"><p class="muted punishment-list-title" data-list-title></p><p data-description class="muted"></p><p data-error role="alert" class="form-error"></p><div data-punishment-results class="punishment-records" aria-live="polite"></div><div class="reference-case-pager punishment-pagination" data-pager hidden><button type="button" class="secondary" data-page="-1">Предыдущая</button><span data-count></span><button type="button" class="secondary" data-page="1">Следующая</button></div></section><aside class="reference-panel reference-case-preview punishment-preview" data-punishment-preview aria-label="Карточка наказания" hidden></aside></div></section>`;
+    <div class="reference-case-layout punishment-layout"><section class="reference-panel punishment-list-panel"><div class="reference-panel-head"><h3 data-list-title></h3></div>
+      <div class="reference-search punishment-toolbar"><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" data-query maxlength="128" value="${esc(memory.query)}" placeholder="Ник или текст причины" aria-label="Игрок или причина"></div><span data-view-filter-anchor hidden></span></div>
+      <div data-view-filter-fields hidden><div class="form-group" ${kinds.length > 1 ? "" : "hidden"}><label>Тип</label><div class="filter-tags ui-filter-options" role="group" aria-label="Тип наказания">${kinds.map((kind) => `<button type="button" class="filter-tag-btn" data-punishment-kind="${kind}">${names[kind]}</button>`).join("")}</div></div><div class="form-group" ${historyOnly ? "hidden" : ""}><label>Раздел</label><div class="filter-tags ui-filter-options" data-stages role="group" aria-label="Раздел наказаний"></div></div>
+        <div data-punishment-filter-fields ${historyOnly ? "" : "hidden"}><div class="form-group"><label>Сотрудник<input type="search" data-actor maxlength="128" value="${esc(memory.actor)}" placeholder="Кто выдал"></label></div><div class="form-group"><label>Период</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input type="date" data-from value="${esc(memory.from)}" aria-label="С даты"><input type="date" data-to value="${esc(memory.to)}" aria-label="По дату"></div></div></div></div>
+      <p data-description class="muted"></p><p data-error role="alert" class="form-error"></p><div data-punishment-results class="punishment-records" aria-live="polite"></div><div class="reference-case-pager punishment-pagination" data-pager hidden><button type="button" class="secondary" data-page="-1">Предыдущая</button><span data-count></span><button type="button" class="secondary" data-page="1">Следующая</button></div></section><aside class="reference-panel reference-case-preview punishment-preview" data-punishment-preview aria-label="Карточка наказания" hidden></aside></div></section>`;
   const host = area.firstElementChild,
     results = host.querySelector("[data-punishment-results]"),
     pager = host.querySelector("[data-pager]"),
     preview = host.querySelector("[data-punishment-preview]");
   const alive = () => host.isConnected && state.requestGeneration === lifetime;
+  let viewMenu = null;
   let loading = false,
     queued = false,
     timer,
@@ -86,13 +87,35 @@ export async function renderPunishments(area, historyOnly = false) {
       );
     }
     const stagesEl = host.querySelector("[data-stages]");
-    stagesEl.hidden = availableStages.length <= 1;
     stagesEl.innerHTML = availableStages
       .map(
         (stage) =>
           `<button type="button" class="filter-tag-btn ${stage === memory.stage ? "active" : ""}" data-stage="${stage}">${stages[stage]}</button>`,
       )
       .join("");
+    viewMenu ||= createFilterDrawer({
+      fields: host.querySelector("[data-view-filter-fields]"),
+      anchor: host.querySelector("[data-view-filter-anchor]"),
+      title: "Что показать",
+      closeOnPick: !historyOnly,
+      onReset: historyOnly ? () => {
+        for (const selector of ["[data-actor]", "[data-from]", "[data-to]"]) setField(selector, "");
+      } : null,
+      summary: () => {
+        const items = [];
+        const pick = (selector) => host.querySelector(selector)?.click();
+        if (memory.kind !== kinds[0])
+          items.push({ label: names[memory.kind], clear: () => pick(`[data-punishment-kind="${kinds[0]}"]`) });
+        const first = options()[0];
+        if (memory.stage !== first)
+          items.push({ label: stages[memory.stage], clear: () => pick(`[data-stage="${first}"]`) });
+        if (historyOnly)
+          for (const [selector, label, key] of [["[data-actor]", "Сотрудник", "actor"], ["[data-from]", "С", "from"], ["[data-to]", "По", "to"]])
+            if (memory[key]) items.push({ label: `${label}: ${memory[key]}`, clear: () => setField(selector, "") });
+        return items;
+      },
+    });
+    viewMenu.refresh();
     host.querySelector("[data-list-title]").textContent = names[memory.kind] + " · " + stages[memory.stage];
     const create = host.querySelector("[data-create-punishment]");
     create.hidden = historyOnly || !hasPerm(memory.kind === "ban" ? "MANAGE_BANS" : "MANAGE_MUTES");
@@ -103,8 +126,6 @@ export async function renderPunishments(area, historyOnly = false) {
         ? "Ручной бан ожидает оформления пять минут."
         : "";
     descEl.hidden = !descEl.textContent;
-    const filtersEl = host.querySelector(".punishment-filters");
-    if (filtersEl) filtersEl.hidden = !historyOnly;
   }
   function query() {
     const p = new URLSearchParams({
@@ -214,7 +235,11 @@ export async function renderPunishments(area, historyOnly = false) {
         : !info.historic && !info.file && canManage
           ? `<button type="button" class="secondary" data-remove="${index}">Снять</button>`
           : "";
-    const html = `<div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(info.file ? "АР" : info.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(info.name)}</h3><p>${info.file ? "Материал архива" : `${singular[memory.kind]}${row.id ? " · №" + Number(row.id) : ""}`}</p></div></div><div class="reference-badges"><span class="badge ${info.pending ? "yellow" : "gray"}">${esc(info.status)}</span></div>${info.file ? '<div class="reference-detail-section"><h4>Архив</h4><p>Сохранённый материал завершённого обращения.</p></div>' : `<div class="reference-detail-section"><h4>Причина</h4><p>${esc(info.reason)}</p></div><div class="punishment-facts"><div class="reference-detail-section"><h4>Сотрудник</h4><p>${esc(info.actor)}</p></div><div class="reference-detail-section"><h4>Дата</h4><p>${esc(info.at)}</p></div><div class="reference-detail-section"><h4>${info.pending ? "На оформление" : "Срок"}</h4><p>${info.pending ? `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` : esc(info.term)}</p></div></div><div class="reference-preview-actions">${!info.file ? `<button type="button" class="${actions ? "secondary" : "primary"}" data-detail="${index}">Подробнее</button>` : ""}${actions}</div>`}`;
+    const head = `<div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(info.file ? "АР" : info.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(info.name)}</h3><p>${info.file ? "Материал архива" : `${singular[memory.kind]}${row.id ? " №" + Number(row.id) : ""}`}</p></div></div>`;
+    const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+    const html = info.file
+      ? `${head}<p class="case-reason">Сохранённый материал завершённого обращения.</p>`
+      : `${head}<p class="case-reason">${esc(info.reason)}</p><dl class="case-facts">${fact("Статус", `<span class="badge ${info.pending ? "yellow" : "gray"}">${esc(info.status)}</span>`)}${fact("Сотрудник", esc(info.actor))}${fact("Дата", esc(info.at))}${fact(info.pending ? "На оформление" : "Срок", info.pending ? `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` : esc(info.term))}</dl><div class="reference-preview-actions"><button type="button" class="${actions ? "secondary" : "primary"}" data-detail="${index}">Подробнее</button>${actions}</div>`;
     if (html !== lastPreview) {
       preview.innerHTML = html;
       lastPreview = html;
@@ -394,6 +419,13 @@ export async function renderPunishments(area, historyOnly = false) {
       );
     }
   });
+  const fieldOf = (selector) => host.querySelector(selector) || document.querySelector(selector);
+  function setField(selector, value) {
+    const input = fieldOf(selector);
+    if (!input) return;
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
   for (const [key, selector] of Object.entries({
     query: "[data-query]",
     actor: "[data-actor]",
@@ -406,28 +438,6 @@ export async function renderPunishments(area, historyOnly = false) {
       clearTimeout(timer);
       timer = setTimeout(load, 250);
     });
-  if (historyOnly) {
-    const inputOf = (selector) => host.querySelector(selector) || document.querySelector(selector);
-    createFilterDrawer({
-      fields: host.querySelector("[data-punishment-filter-fields]"),
-      anchor: host.querySelector(".punishment-filters .ui-filterbar-search"),
-      chipsHost: host.querySelector("[data-punishment-chips]"),
-      summary: () => {
-        const items = [];
-        for (const [selector, label, key] of [["[data-actor]", "Сотрудник", "actor"], ["[data-from]", "С", "from"], ["[data-to]", "По", "to"]]) {
-          const input = inputOf(selector);
-          if (input?.value) items.push({ label: `${label}: ${input.value}`, clear: () => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); } });
-        }
-        return items;
-      },
-      onReset: () => {
-        for (const selector of ["[data-actor]", "[data-from]", "[data-to]"]) {
-          const input = inputOf(selector);
-          if (input) { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); }
-        }
-      },
-    });
-  }
   header();
   await load();
   clearInterval(state.pollers.punishment_workspace);

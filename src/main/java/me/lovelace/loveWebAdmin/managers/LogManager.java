@@ -68,6 +68,19 @@ public class LogManager {
         flushTask = plugin.getServer().getAsyncScheduler().runAtFixedRate(plugin, task -> flushToDatabase(), 3, 3, TimeUnit.SECONDS);
     }
 
+    /**
+     * Adds a player line (chat or command) to the server journal. The console writes them through
+     * log4j, which the java.util.logging handler above never sees.
+     */
+    public void record(String line) {
+        if (pendingCount.get() >= MAX_PENDING) {
+            dropped.incrementAndGet();
+            return;
+        }
+        pendingMessages.add(me.lovelace.loveWebAdmin.utils.CommandRedactor.redactLog(line));
+        pendingCount.incrementAndGet();
+    }
+
     public void stopCapture() {
         try {
             if(flushTask!=null)flushTask.cancel();

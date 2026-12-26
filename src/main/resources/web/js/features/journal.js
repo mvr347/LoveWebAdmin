@@ -1,4 +1,4 @@
-import { createFilterDrawer } from "../core/filterbar.js";
+import { createFilterDrawer, filterMenuFromButtons } from "../core/filterbar.js";
 import {plainLogText} from "../core/log-text.js";
 import { state } from "../state.js";
 import { api, esc, fmtTime, hasPerm, openModal, renderSvgIcon } from "./ui.js";
@@ -12,13 +12,12 @@ export async function renderJournalView(mode = "server") {
   const isAdminMode = mode === "admin";
   let primaryMode = mode === "web" && canViewWebLogs ? "web" : "server"; // 'web' or 'server'
   let webSubfilter = "ALL"; // ALL, AUTH, PUNISHMENTS, REPORTS, ROLES
-  let serverSubfilter = isAdminMode ? "COMMANDS" : "ALL"; // ALL, COMMANDS, GAME, WARNINGS
+  let serverSubfilter = "ALL"; // ALL, CHAT, COMMANDS (только «Игроки»)
   let filterStaff = "";
   let filterActionType = "ALL";
   let filterDateFrom = "";
   let filterDateTo = "";
   let searchQuery = "";
-  let showRoutineCommands = false;
   let cachedWebLogs = [];
   let cachedServerLogs = [];
   let sortKey = "time";
@@ -35,7 +34,7 @@ export async function renderJournalView(mode = "server") {
       ? "Действия сотрудников на сайте. Команды и действия в игре пишутся в журнал сервера"
       : isAdminMode
         ? "Команды администраторов и модераторов на сервере"
-        : "Серверные события, чат и команды игроков";
+        : "Чат и команды игроков";
 
   area.innerHTML = `
             <div class="view-header">
@@ -77,7 +76,7 @@ export async function renderJournalView(mode = "server") {
                 </div>
                 <div class="form-group">
                     <label for="journal-filter-staff">Сотрудник</label>
-                    <input type="text" id="journal-filter-staff" placeholder="Ник сотрудника">
+                    <input type="search" id="journal-filter-staff" placeholder="Ник сотрудника">
                 </div>
                 <div class="form-group">
                     <label for="journal-filter-action">Тип действия</label>
@@ -90,10 +89,6 @@ export async function renderJournalView(mode = "server") {
                         <option value="MAINTENANCE">Технические работы</option>
                     </select>
                 </div>
-                <label id="journal-routine-wrap" class="form-group" style="display:none; align-items:center; gap:8px; cursor:pointer;">
-                    <input type="checkbox" id="journal-show-routine" style="width:auto;">
-                    <span>Показать бытовые команды</span>
-                </label>
                 <div class="form-group">
                     <label for="journal-filter-from">Период</label>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -128,15 +123,15 @@ export async function renderJournalView(mode = "server") {
     "spin", "skin", "afk", "suicide", "help", "rules", "list", "ping", "playtime", "stats",
     "top", "baltop", "login", "register", "reg", "logout", "changepassword", "2fa", "auth",
     "lovenotify", "notify",
-    "loveclaims", "loveclaimsadmin", "lca", "lc",
-    "lovecontracts", "lovecontractsadmin",
-    "lovebehavior", "lovebehavioradmin",
-    "loveduels", "loveduelsadmin",
-    "lovehunt", "lovehuntadmin",
-    "loveclans", "loveclansadmin",
-    "loveadaptation", "loveadaptationadmin",
-    "lovebrew", "lovebrewadmin",
-    "lovechatfilter", "lovewebadmin", "lwa", "loveauth", "lauth",
+    "loveclaims", "lc",
+    "lovecontracts",
+    "lovebehavior",
+    "loveduels",
+    "lovehunt",
+    "loveclans",
+    "loveadaptation",
+    "lovebrew",
+    "lovechatfilter", "lwa", "loveauth", "lauth",
     "lovemarks", "loveachievements", "lovecore", "loveessential",
   ]);
   const ROUTINE_LE_SUBS = new Set([
@@ -161,11 +156,6 @@ export async function renderJournalView(mode = "server") {
     const actionSelect = document.getElementById("journal-filter-action");
     const actionHost = actionSelect?.closest(".ui-select") || actionSelect;
     if (actionHost) actionHost.style.display = primaryMode === "web" ? "" : "none";
-    const routineWrap = document.getElementById("journal-routine-wrap");
-    if (routineWrap) {
-      routineWrap.style.display =
-        primaryMode === "server" && serverSubfilter === "COMMANDS" ? "inline-flex" : "none";
-    }
   };
   const renderSubfilters = () => {
     const container = document.getElementById("journal-subfilters");
@@ -179,12 +169,9 @@ export async function renderJournalView(mode = "server") {
                     <button type="button" class="filter-tag-btn ${webSubfilter === "ROLES" ? "active" : ""}" data-sub="ROLES">Роли и персонал</button>
                 `;
     } else {
-      container.innerHTML = `
-                    <button type="button" class="filter-tag-btn ${serverSubfilter === "ALL" ? "active" : ""}" data-sub="ALL">Все серверные логи</button>
-                    <button type="button" class="filter-tag-btn ${serverSubfilter === "COMMANDS" ? "active" : ""}" data-sub="COMMANDS">Команды персонала</button>
-                    <button type="button" class="filter-tag-btn ${serverSubfilter === "GAME" ? "active" : ""}" data-sub="GAME">Игровые события</button>
-                    <button type="button" class="filter-tag-btn ${serverSubfilter === "WARNINGS" ? "active" : ""}" data-sub="WARNINGS">Ошибки и предупреждения</button>
-                `;
+      container.innerHTML = [["ALL", "Чат и команды"], ["CHAT", "Только чат"], ["COMMANDS", "Только команды"]]
+        .map(([id, label]) => `<button type="button" class="filter-tag-btn ${serverSubfilter === id ? "active" : ""}" data-sub="${id}">${label}</button>`)
+        .join("");
     }
     syncFilterControlsVisibility();
   };
@@ -323,21 +310,7 @@ export async function renderJournalView(mode = "server") {
       typeClass: "gray",
     };
   };
-  let loadVersion = 0,
-    pendingLogs = null;
-  const newEvents = document.createElement("button");
-  newEvents.type = "button";
-  newEvents.className = "secondary journal-new-events";
-  newEvents.hidden = true;
-  area.querySelector(".view-header").append(newEvents);
-  newEvents.onclick = () => {
-    if (!pendingLogs) return;
-    cachedWebLogs = pendingLogs.web;
-    cachedServerLogs = pendingLogs.server;
-    pendingLogs = null;
-    newEvents.hidden = true;
-    renderTableRows();
-  };
+  let loadVersion = 0;
   const loadLogs = async (background = false) => {
     const version = ++loadVersion;
     let nextWeb = cachedWebLogs,
@@ -383,11 +356,17 @@ export async function renderJournalView(mode = "server") {
         nextWeb = applySort(nextWeb);
       } else {
         const [sLogs, cmdLogs] = await Promise.all([
-          api("GET", "/api/logs/server?limit=200").catch(() => []),
+          isAdminMode ? [] : api("GET", "/api/logs/server?limit=200").catch(() => []),
           api("GET", "/api/staff-audit/logs?limit=100").catch(() => ({
             logs: [],
           })),
         ]);
+        const staffNames = new Set(
+          (cmdLogs?.admins || [])
+            .flatMap((a) => [a.username, a.minecraftName, a.nick])
+            .filter(Boolean)
+            .map((n) => n.toLowerCase()),
+        );
         let list = [];
         (Array.isArray(sLogs) ? sLogs : []).forEach((s) => {
           // API отдаёт { id, actor, action, timestamp }
@@ -395,14 +374,23 @@ export async function renderJournalView(mode = "server") {
           const msgLow = msg.toLowerCase();
           if (
             msgLow.includes("loveauth_limbo") ||
-            /issued server command:\s*\/?(?:[a-z0-9_-]+:)?(?:login|l|log|register|reg|changepassword|changepass|cp|2fa|totp|loveauth|lauth|auth)\b/i.test(msgLow)
+            /(?:issued server command:\s*\/?|^\s*\/)(?:[a-z0-9_-]+:)?(?:login|l|log|register|reg|changepassword|changepass|cp|2fa|totp|loveauth|lauth|auth)\b/i.test(msgLow)
           ) {
             return;
           }
+          const chat = msg.match(/^<([^>]{1,32})>\s*(.*)$/s);
+          const command = msg.match(/^(\S{1,32}) issued server command:\s*(.*)$/is);
+          const who = chat?.[1] || command?.[1] || s.actor || s.logger || "Сервер";
           let type = "ИНФО";
           let typeClass = "gray";
           const lvl = String(s.level || "").toUpperCase();
-          if (
+          if (lvl === "CHAT" || chat) {
+            type = "ЧАТ";
+            typeClass = "green";
+          } else if (command || msg.trim().startsWith("/")) {
+            type = "КОМАНДА";
+            typeClass = "cyan";
+          } else if (
             lvl === "WARN" ||
             lvl === "WARNING" ||
             /\bwarn(ing)?\b/i.test(msg)
@@ -424,13 +412,8 @@ export async function renderJournalView(mode = "server") {
           ) {
             type = "СЕРВЕР";
             typeClass = "green";
-          } else if (
-            msg.trim().startsWith("/") ||
-            msgLow.includes("issued server command")
-          ) {
-            type = "КОМАНДА";
-            typeClass = "cyan";
           }
+          if ((type !== "ЧАТ" && type !== "КОМАНДА") || staffNames.has(who.toLowerCase())) return;
           list.push({
             id:
               "srv_" +
@@ -438,8 +421,8 @@ export async function renderJournalView(mode = "server") {
                 ? s.id
                 : String(s.timestamp || "") + ":" + String(msg)),
             time: normalizeLogTime(s.timestamp),
-            actor: s.logger || s.actor || "Сервер",
-            action: msg,
+            actor: who,
+            action: command ? command[2] : chat ? chat[2] : msg,
             type,
             typeClass,
             raw: {...s,message:plainLogText(s.message),action:plainLogText(s.action)},
@@ -448,7 +431,7 @@ export async function renderJournalView(mode = "server") {
         const cmdArr = Array.isArray(cmdLogs)
           ? cmdLogs
           : (cmdLogs && cmdLogs.logs) || [];
-        cmdArr.forEach((c) => {
+        (isAdminMode ? cmdArr : []).forEach((c) => {
           const cmd = c.command != null ? String(c.command) : c.action || "";
           list.push({
             id:
@@ -464,35 +447,18 @@ export async function renderJournalView(mode = "server") {
             raw: c,
           });
         });
-        nextServer = applySort(list);
+        nextServer = applySort(isAdminMode ? list.filter((row) => !isRoutineCommandRow(row)) : list);
       }
       if (version !== loadVersion || !body?.isConnected) return;
-      if (background) {
-        const before = JSON.stringify(
-            primaryMode === "web" ? cachedWebLogs : cachedServerLogs,
-          ),
-          after = JSON.stringify(primaryMode === "web" ? nextWeb : nextServer);
-        if (before !== after) {
-          pendingLogs = { web: nextWeb, server: nextServer };
-          newEvents.hidden = false;
-          const oldIds = new Set(
-            (primaryMode === "web" ? cachedWebLogs : cachedServerLogs).map(
-              (row) => row.id,
-            ),
-          );
-          const count = (primaryMode === "web" ? nextWeb : nextServer).filter(
-            (row) => !oldIds.has(row.id),
-          ).length;
-          newEvents.textContent = count
-            ? `Новых событий: ${count} — показать`
-            : "События обновились — показать";
-        }
+      // Новые события появляются сами; без изменений таблица не перерисовывается
+      if (
+        background &&
+        JSON.stringify(primaryMode === "web" ? cachedWebLogs : cachedServerLogs) ===
+          JSON.stringify(primaryMode === "web" ? nextWeb : nextServer)
+      )
         return;
-      }
       cachedWebLogs = nextWeb;
       cachedServerLogs = nextServer;
-      pendingLogs = null;
-      newEvents.hidden = true;
       renderTableRows();
     } catch (e) {
       if (body?.isConnected && version === loadVersion && !background)
@@ -507,24 +473,17 @@ export async function renderJournalView(mode = "server") {
     // Apply subfilters
     if (primaryMode === "web") {
       if (webSubfilter === "AUTH") {
-        source = source.filter((x) => x.type === "АВТОРИЗАЦИЯ");
+        source = source.filter((x) => x.type === "Авторизация");
       } else if (webSubfilter === "PUNISHMENTS") {
-        source = source.filter((x) => x.type === "НАКАЗАНИЕ");
+        source = source.filter((x) => x.type === "Наказание");
       } else if (webSubfilter === "REPORTS") {
-        source = source.filter((x) => x.type === "ЖАЛОБЫ");
+        source = source.filter((x) => x.type === "Жалобы");
       } else if (webSubfilter === "ROLES") {
-        source = source.filter((x) => x.type === "ПЕРСОНАЛ");
+        source = source.filter((x) => x.type === "Персонал");
       }
     } else {
-      if (serverSubfilter === "COMMANDS") {
-        source = source.filter(
-          (x) => x.type === "КОМАНДА" && (showRoutineCommands || !isRoutineCommandRow(x)),
-        );
-      } else if (serverSubfilter === "GAME") {
-        source = source.filter((x) => x.type === "СЕРВЕР" || x.type === "ИНФО");
-      } else if (serverSubfilter === "WARNINGS") {
-        source = source.filter((x) => x.type === "WARN" || x.type === "ОШИБКА");
-      }
+      if (serverSubfilter === "COMMANDS") source = source.filter((x) => x.type === "КОМАНДА");
+      else if (serverSubfilter === "CHAT") source = source.filter((x) => x.type === "ЧАТ");
     }
 
     // Apply staff filter in server mode if specified
@@ -641,13 +600,6 @@ export async function renderJournalView(mode = "server") {
       renderTableRows();
     });
 
-  document
-    .getElementById("journal-show-routine")
-    ?.addEventListener("change", (e) => {
-      showRoutineCommands = !!e.target.checked;
-      renderTableRows();
-    });
-
   // Filter Inputs
   document
     .getElementById("journal-filter-staff")
@@ -702,53 +654,49 @@ export async function renderJournalView(mode = "server") {
       renderTableRows();
     });
   renderSubfilters();
-  // Журнал сервера (игроки, администраторы) — только категории, без панели фильтров.
-  // Панель с сотрудником, типом действия и датами нужна только журналу сайта.
-  if (primaryMode !== "web") {
-    const categories = document.getElementById("journal-subfilters");
-    const bar = document.getElementById("journal-filterbar");
-    bar.after(categories);
-    categories.classList.add("journal-categories");
-    categories.setAttribute("aria-label", "Категория");
-    categories.after(document.getElementById("journal-routine-wrap"));
+  // Одна кнопка фильтрации: у сайта — категория и поля, у игроков — чат/команды.
+  // Журналу администраторов фильтровать нечего: там только команды персонала.
+  const searchBox = document.querySelector("#journal-filterbar .ui-filterbar-search");
+  let journalDrawer = null;
+  if (primaryMode === "web") {
+    journalDrawer = createFilterDrawer({
+      fields: document.getElementById("journal-filter-fields"),
+      anchor: searchBox,
+      chipsHost: document.getElementById("journal-filter-chips"),
+      closeOnPick: true,
+      summary: () => {
+        const items = [];
+        if (webSubfilter !== "ALL") {
+          const active = document.querySelector("#journal-subfilters .filter-tag-btn.active");
+          items.push({ label: active?.textContent.trim() || webSubfilter, clear: () => document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click() });
+        }
+        const staff = document.getElementById("journal-filter-staff");
+        if (staff?.value.trim())
+          items.push({ label: `Сотрудник: ${staff.value.trim()}`, clear: () => { staff.value = ""; staff.dispatchEvent(new Event("input", { bubbles: true })); } });
+        const action = document.getElementById("journal-filter-action");
+        if (action && action.value !== "ALL")
+          items.push({ label: action.selectedOptions[0]?.textContent.trim() || action.value, clear: () => { action.value = "ALL"; action.dispatchEvent(new Event("change", { bubbles: true })); } });
+        for (const [id, text] of [["journal-filter-from", "С"], ["journal-filter-to", "По"]]) {
+          const input = document.getElementById(id);
+          if (input?.value) items.push({ label: `${text} ${input.value}`, clear: () => { input.value = ""; input.dispatchEvent(new Event("change", { bubbles: true })); } });
+        }
+        return items;
+      },
+      onReset: () => {
+        document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click();
+        document.getElementById("journal-reset-filters")?.click();
+      },
+    });
+    document.getElementById("journal-subfilters").classList.add("ui-filter-options");
+  } else {
     document.getElementById("journal-filter-chips")?.remove();
+    if (!isAdminMode) {
+      // Ряд категорий выносится из скрытого блока полей, иначе меню окажется внутри hidden
+      const categories = document.getElementById("journal-subfilters");
+      document.getElementById("journal-filterbar").after(categories);
+      journalDrawer = filterMenuFromButtons(categories, { anchor: searchBox });
+    }
   }
-  const journalDrawer =
-    primaryMode === "web"
-      ? createFilterDrawer({
-    fields: document.getElementById("journal-filter-fields"),
-    anchor: document.querySelector("#journal-filterbar .ui-filterbar-search"),
-    chipsHost: document.getElementById("journal-filter-chips"),
-    summary: () => {
-      const items = [];
-      const sub = primaryMode === "web" ? webSubfilter : serverSubfilter;
-      if (sub !== "ALL") {
-        const active = document.querySelector("#journal-subfilters .ui-chip[aria-pressed=true],#journal-subfilters .filter-tag-btn.active");
-        items.push({
-          label: active?.textContent.trim() || sub,
-          clear: () => document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click(),
-        });
-      }
-      const staff = document.getElementById("journal-filter-staff");
-      if (staff?.value.trim())
-        items.push({ label: `Сотрудник: ${staff.value.trim()}`, clear: () => { staff.value = ""; staff.dispatchEvent(new Event("input", { bubbles: true })); } });
-      const action = document.getElementById("journal-filter-action");
-      if (primaryMode === "web" && action && action.value !== "ALL")
-        items.push({ label: action.selectedOptions[0]?.textContent.trim() || action.value, clear: () => { action.value = "ALL"; action.dispatchEvent(new Event("change", { bubbles: true })); } });
-      for (const [id, text] of [["journal-filter-from", "С"], ["journal-filter-to", "По"]]) {
-        const input = document.getElementById(id);
-        if (input?.value) items.push({ label: `${text} ${input.value}`, clear: () => { input.value = ""; input.dispatchEvent(new Event("change", { bubbles: true })); } });
-      }
-      const routine = document.getElementById("journal-show-routine");
-      if (primaryMode === "server" && serverSubfilter === "COMMANDS" && routine?.checked)
-        items.push({ label: "Бытовые команды", clear: () => { routine.checked = false; routine.dispatchEvent(new Event("change", { bubbles: true })); } });
-      return items;
-    },
-    onReset: () => {
-      document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click();
-      document.getElementById("journal-reset-filters")?.click();
-    },
-  }) : null;
   state.journalDrawer = journalDrawer;
   area.querySelector(".segmented-nav-tabs").hidden = true;
   renderTableHead();

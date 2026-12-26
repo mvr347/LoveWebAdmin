@@ -6,11 +6,10 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 
 /**
  * Логирует сообщения чата игроков в базу данных для истории в профиле игрока.
- * Поддерживает как Paper AsyncChatEvent, так и обычный AsyncPlayerChatEvent.
+ * Та же строка попадает в игровой журнал панели.
  */
 public class ChatLogListener implements Listener {
 
@@ -43,30 +42,15 @@ public class ChatLogListener implements Listener {
         return false;
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    // NORMAL: after login and input prompts have cancelled their lines, before chat plugins
+    // (LoveChat cancels at HIGHEST). The legacy event is not handled: it would log every line twice.
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onPaperChat(AsyncChatEvent event) {
         if (isInLoveAuthLimbo(event.getPlayer())) return;
         String msg = PlainTextComponentSerializer.plainText().serialize(event.message());
-        plugin.io().run(() -> {
-            plugin.getDatabaseManager().saveChatLog(
-                event.getPlayer().getName(),
-                event.getPlayer().getUniqueId().toString(),
-                msg
-            );
-        });
-    }
-
-    @SuppressWarnings("deprecation")
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onLegacyChat(AsyncPlayerChatEvent event) {
-        if (isInLoveAuthLimbo(event.getPlayer())) return;
-        String msg = event.getMessage();
-        plugin.io().run(() -> {
-            plugin.getDatabaseManager().saveChatLog(
-                event.getPlayer().getName(),
-                event.getPlayer().getUniqueId().toString(),
-                msg
-            );
-        });
+        String name = event.getPlayer().getName();
+        String uuid = event.getPlayer().getUniqueId().toString();
+        plugin.getLogManager().record("<" + name + "> " + msg);
+        plugin.io().run(() -> plugin.getDatabaseManager().saveChatLog(name, uuid, msg));
     }
 }
