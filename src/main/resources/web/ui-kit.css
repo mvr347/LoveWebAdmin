@@ -607,8 +607,6 @@ body input[type="checkbox"][switch]:disabled { opacity: 0.5; cursor: not-allowed
 
 .ui-filterbar[hidden] { display: none; }
 .punishments-workspace .punishment-layout { align-items: start; }
-.punishments-workspace .punishment-list-panel { border: 0; background: transparent; padding: 0; }
-.punishment-list-title { margin: 0 0 8px; font-size: 12.5px; }
 
 /* ---------- Выбор периода ---------- */
 .ui-period { position: relative; display: inline-flex; }
@@ -761,8 +759,6 @@ dialog.ui-filter-menu::backdrop { background: transparent; }
 #settings-tab-content > h4 + .settings-help { margin: 6px 0 18px; max-width: none; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
 
 /* Наказания: один раздел, тип и раздел выбираются в фильтре */
-.punishment-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--border); }
-.punishment-toolbar > [data-create-punishment] { margin-left: auto; min-width: 160px; }
 
 .inspect-search { display: flex; gap: 8px; align-items: stretch; }
 .inspect-search .ui-filterbar-search { flex: 1 1 auto; }
@@ -786,3 +782,13 @@ dialog.ui-filter-menu::backdrop { background: transparent; }
   .ui-filterbar-search:has(input:not(:placeholder-shown)),
   .reference-search .ui-filterbar-search { flex: 1 1 0; min-width: 0; }
 }
+
+/* Телефон: в шапке остаётся только название раздела, иначе от него видна одна буква. */
+@media (max-width: 700px) {
+  .cf-breadcrumbs .cf-crumb-root,
+  .cf-breadcrumbs .cf-crumb-cat,
+  .cf-breadcrumbs .cf-crumb-sep { display: none; }
+}
+
+/* Кнопки без собственного класса шрифта брали системный (Arial) и отличались от соседних. */
+button, input, select, textarea { font-family: inherit; }

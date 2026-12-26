@@ -2269,6 +2269,29 @@
           history: [],
         };
       }
+      if (parts[1] === "chatfilter") {
+        requirePermission(method === "GET" || parts[2] === "check" ? "VIEW_CHATFILTER" : "MANAGE_CHATFILTER");
+        state.chatfilter ||= {
+          words: { bad: [{ word: "дурак", source: "game", addedBy: "PreviewOwner", addedAt: clock() }], safe: [{ word: "скрафтить", source: "bundled" }], ad: [{ word: "example.com", source: "config" }] },
+          settings: [{ key: "caps.enabled", group: "Капс", label: "Фильтр капса", type: "bool", value: true, overridden: false }],
+        };
+        const filter = state.chatfilter;
+        if (parts[2] === "status") return { available: true, version: 1 };
+        if (parts[2] === "check") return { clean: true, text: String(body?.text || "") };
+        if (parts[2] === "settings") {
+          if (method === "GET") return clone(filter.settings);
+          const setting = filter.settings.find((x) => x.key === body?.key);
+          if (setting) { setting.value = body.value === undefined ? true : body.value === "true"; setting.overridden = parts[3] !== "reset"; }
+          return {};
+        }
+        if (parts[2] === "words") {
+          if (method === "GET") return clone(filter.words[url.searchParams.get("kind")] || filter.words.bad);
+          const list = filter.words[body?.kind] || filter.words.bad;
+          if (parts[3] === "remove") { const i = list.findIndex((x) => x.word === body.word); if (i >= 0) list.splice(i, 1); }
+          else list.push({ word: String(body.word), source: "game", addedBy: viewer().username, addedAt: clock() });
+          return {};
+        }
+      }
       if(parts[1]==="webhooks")fail(410,"Вебхуки удалены");
       if (["api-keys", "webhooks"].includes(parts[1])) {
         requirePermission("MANAGE_API");

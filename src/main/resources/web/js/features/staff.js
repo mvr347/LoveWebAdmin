@@ -159,12 +159,12 @@ export async function renderStaffView() {
                         <table>
                             <thead>
                                 <tr>
-                                    <th>СОТРУДНИК</th>
-                                    <th>РОЛЬ</th>
-                                    <th>КОД ПРИГЛАШЕНИЯ</th>
-                                    <th>КЕМ СОЗДАН</th>
-                                    <th>ДЕЙСТВИТЕЛЕН ДО</th>
-                                    <th style="text-align:right;">ДЕЙСТВИЯ</th>
+                                    <th>Сотрудник</th>
+                                    <th>Роль</th>
+                                    <th>Код приглашения</th>
+                                    <th>Кем создан</th>
+                                    <th>Действителен до</th>
+                                    <th style="text-align:right;">Действия</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -212,7 +212,7 @@ export async function renderStaffView() {
                                             <td style="font-size:12px; color:var(--text-dim);">${expiry}</td>
                                             <td style="text-align:right;">
                                                 <button type="button" class="danger btn-sm" onclick="window.cancelStaffInvite(${inv.id}, '${esc(inv.username)}')">
-                                                    ОТМЕНИТЬ
+                                                    Отменить
                                                 </button>
                                             </td>
                                         </tr>
@@ -319,20 +319,20 @@ export async function renderStaffView() {
                                                 ${
                                                   isPendingReview
                                                     ? `
-                                                    <button type="button" class="primary btn-sm" onclick="window.promoteToModerator(${a.id}, '${esc(a.username)}')">СДЕЛАТЬ МОДЕРАТОРОМ</button>
-                                                    <button type="button" class="secondary btn-sm" onclick="window.keepCurrentRole(${a.id}, '${esc(a.username)}')">ОСТАВИТЬ</button>
-                                                    <button type="button" class="danger btn-sm" onclick="window.revokeStaffAccess(${a.id}, '${esc(a.username)}')">СНЯТЬ ДОСТУП</button>
+                                                    <button type="button" class="primary btn-sm" onclick="window.promoteToModerator(${a.id}, '${esc(a.username)}')">Сделать модератором</button>
+                                                    <button type="button" class="secondary btn-sm" onclick="window.keepCurrentRole(${a.id}, '${esc(a.username)}')">Оставить</button>
+                                                    <button type="button" class="danger btn-sm" onclick="window.revokeStaffAccess(${a.id}, '${esc(a.username)}')">Снять доступ</button>
                                                 `
                                                     : `
                                                     ${
                                                       !hideChangeRole
                                                         ? `
-                                                        <button type="button" class="secondary btn-sm" onclick="window.openEditAdminRoleModal(${a.id}, '${esc(a.username)}', ${a.roleId})">РОЛЬ</button>
+                                                        <button type="button" class="secondary btn-sm" onclick="window.openEditAdminRoleModal(${a.id}, '${esc(a.username)}', ${a.roleId})">Роль</button>
                                                     `
                                                         : ""
                                                     }
-                                                    <button type="button" class="secondary btn-sm" onclick="window.resetStaffPassword(${a.id}, '${esc(a.username)}')">СБРОС ПАРОЛЯ</button>
-                                                    <button type="button" class="danger btn-sm" onclick="window.terminateStaffSessions(${a.id}, '${esc(a.username)}')">СБРОС СЕССИЙ</button>
+                                                    <button type="button" class="secondary btn-sm" onclick="window.resetStaffPassword(${a.id}, '${esc(a.username)}')">Сброс пароля</button>
+                                                    <button type="button" class="danger btn-sm" onclick="window.terminateStaffSessions(${a.id}, '${esc(a.username)}')">Сброс сессий</button>
                                                 `
                                                 }
                                             </div>
@@ -433,7 +433,7 @@ export async function renderStaffView() {
                                                                 <h4 style="margin:0; font-size:15px; color:var(--text-heading);">${esc(r.name)}</h4>
                                                             </div>
                                                             <span class="badge" style="background:${rCol}22; color:${rCol}; border:1px solid ${rCol}44; font-size:10.5px;">
-                                                                ${r.isOwner ? "ВЛАДЕЛЕЦ" : esc(r.category || "РОЛЬ")}
+                                                                ${r.isOwner ? "Владелец" : esc(r.category || "Роль")}
                                                             </span>
                                                         </div>
                                                         <p style="font-size:12px; color:${isBlank ? "var(--text-dim)" : "var(--text-muted)"}; margin:4px 0 10px 0; line-height:1.4;">
@@ -449,9 +449,9 @@ export async function renderStaffView() {
                                                         ${
                                                           !r.isOwner
                                                             ? `
-                                                            <button type="button" class="secondary btn-sm" onclick="window.openEditRoleModal(${r.id})">РЕДАКТИРОВАТЬ</button>
+                                                            <button type="button" class="secondary btn-sm" onclick="window.openEditRoleModal(${r.id})">Редактировать</button>
                                                             <button type="button" class="danger btn-sm" ${!canDelete ? 'disabled title="Нельзя удалить: к роли привязаны сотрудники"' : ""} onclick="window.deleteRole(${r.id}, '${esc(r.name)}')">
-                                                                УДАЛИТЬ
+                                                                Удалить
                                                             </button>
                                                         `
                                                             : `
@@ -483,7 +483,7 @@ export async function renderStaffView() {
     openModal(
       `
                 <div class="modal-header">
-                    <h3>ПРИГЛАШЕНИЕ СОТРУДНИКА</h3>
+                    <h3>Приглашение сотрудника</h3>
                     <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
                 </div>
                 <div class="modal-body" id="invite-wizard-body">
@@ -520,8 +520,8 @@ export async function renderStaffView() {
                     <div id="invite-step-2" style="display:none;"></div>
                 </div>
                 <div class="modal-footer" id="invite-wizard-footer">
-                    <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                    <button type="button" class="primary" id="invite-next">ДАЛЕЕ</button>
+                    <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                    <button type="button" class="primary" id="invite-next">Далее</button>
                 </div>
             `,
       () => {
@@ -552,7 +552,7 @@ export async function renderStaffView() {
             }
             if (errEl) errEl.style.display = "none";
             nextBtn.disabled = true;
-            nextBtn.textContent = "СОЗДАНИЕ...";
+            nextBtn.textContent = "Создание...";
             try {
               const res = await api("POST", "/api/admins/invites", {
                 username,
@@ -582,7 +582,7 @@ export async function renderStaffView() {
                             </div>
                         `;
               document.getElementById("invite-wizard-footer").innerHTML = `
-                            <button type="button" class="primary" data-modal-close="true">ГОТОВО</button>
+                            <button type="button" class="primary" data-modal-close="true">Готово</button>
                         `;
               document
                 .getElementById("copy-invite-code")
@@ -634,7 +634,7 @@ export async function renderStaffView() {
                 errEl.style.display = "block";
               }
               nextBtn.disabled = false;
-              nextBtn.textContent = "ДАЛЕЕ";
+              nextBtn.textContent = "Далее";
             }
           });
       },
@@ -644,7 +644,7 @@ export async function renderStaffView() {
   // ---------------- Staff Actions ----------------
   window.cancelStaffInvite = (inviteId, username) => {
     confirmAction(
-      "ОТМЕНА ПРИГЛАШЕНИЯ",
+      "Отмена приглашения",
       `Отозвать приглашение для сотрудника ${username}? Код станет недействительным.`,
       async () => {
         try {
@@ -662,7 +662,7 @@ export async function renderStaffView() {
           );
         }
       },
-      "ОТОЗВАТЬ",
+      "Отозвать",
     );
   };
   window.promoteToModerator = async (adminId, username) => {
@@ -722,7 +722,7 @@ export async function renderStaffView() {
   };
   window.revokeStaffAccess = (adminId, username) => {
     confirmAction(
-      "СНЯТИЕ ДОСТУПА",
+      "Снятие доступа",
       `Снять доступ к панели для сотрудника ${username}? Учетная запись будет деактивирована.`,
       async () => {
         try {
@@ -740,7 +740,7 @@ export async function renderStaffView() {
           );
         }
       },
-      "СНЯТЬ ДОСТУП",
+      "Снять доступ",
     );
   };
   window.openEditAdminRoleModal = async (adminId, username, currentRoleId) => {
@@ -762,7 +762,7 @@ export async function renderStaffView() {
     openModal(
       `
                 <div class="modal-header">
-                    <h3>НАЗНАЧЕНИЕ РОЛИ: ${esc(username)}</h3>
+                    <h3>Назначение роли: ${esc(username)}</h3>
                     <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
                 </div>
                 <div class="modal-body">
@@ -791,8 +791,8 @@ export async function renderStaffView() {
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                    <button type="button" class="primary" id="btn-save-admin-role">СОХРАНИТЬ</button>
+                    <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                    <button type="button" class="primary" id="btn-save-admin-role">Сохранить</button>
                 </div>
             `,
       () => {
@@ -835,7 +835,7 @@ export async function renderStaffView() {
   };
   window.resetStaffPassword = (adminId, username) => {
     confirmAction(
-      "СБРОС ПАРОЛЯ",
+      "Сброс пароля",
       `Сбросить пароль для сотрудника ${username}? При следующем входе система потребует задать новый пароль.`,
       async () => {
         try {
@@ -848,12 +848,12 @@ export async function renderStaffView() {
           );
         }
       },
-      "СБРОСИТЬ",
+      "Сбросить",
     );
   };
   window.terminateStaffSessions = (adminId, username) => {
     confirmAction(
-      "СБРОС СЕССИЙ СОТРУДНИКА",
+      "Сброс сессий сотрудника",
       `Принудительно завершить все сессии сотрудника ${username}? Пользователь будет немедленно разлогинен на всех устройствах.`,
       async () => {
         try {
@@ -868,7 +868,7 @@ export async function renderStaffView() {
           showToast("Ошибка", e.message, "error");
         }
       },
-      "СБРОСИТЬ ВСЕ",
+      "Сбросить все",
     );
   };
 
@@ -880,7 +880,7 @@ export async function renderStaffView() {
     openModal(
       `
                 <div class="modal-header">
-                    <h3>СОЗДАНИЕ НОВОЙ РОЛИ</h3>
+                    <h3>Создание новой роли</h3>
                     <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
                 </div>
                 <div class="modal-body" style="max-height:75vh; overflow-y:auto;">
@@ -922,8 +922,8 @@ export async function renderStaffView() {
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                    <button type="button" class="primary" id="btn-submit-create-role">СОЗДАТЬ РОЛЬ</button>
+                    <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                    <button type="button" class="primary" id="btn-submit-create-role">Создать роль</button>
                 </div>
             `,
       () => {
@@ -999,7 +999,7 @@ export async function renderStaffView() {
     openModal(
       `
                 <div class="modal-header">
-                    <h3>РЕДАКТИРОВАНИЕ РОЛИ: ${esc(role.name)}</h3>
+                    <h3>Редактирование роли: ${esc(role.name)}</h3>
                     <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
                 </div>
                 <div class="modal-body" style="max-height:75vh; overflow-y:auto;">
@@ -1041,8 +1041,8 @@ export async function renderStaffView() {
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                    <button type="button" class="primary" id="btn-submit-edit-role">СОХРАНИТЬ ИЗМЕНЕНИЯ</button>
+                    <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                    <button type="button" class="primary" id="btn-submit-edit-role">Сохранить изменения</button>
                 </div>
             `,
       () => {
@@ -1111,7 +1111,7 @@ export async function renderStaffView() {
   // Delete Role Handler
   window.deleteRole = (roleId, roleName) => {
     confirmAction(
-      "УДАЛЕНИЕ РОЛИ",
+      "Удаление роли",
       `Вы действительно хотите безвозвратно удалить роль «${roleName}»? Если к этой роли привязаны сотрудники, система заблокирует удаление до переназначения их ролей.`,
       async () => {
         try {
@@ -1129,7 +1129,7 @@ export async function renderStaffView() {
           );
         }
       },
-      "УДАЛИТЬ РОЛЬ",
+      "Удалить роль",
       true,
     );
   };

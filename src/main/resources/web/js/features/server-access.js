@@ -107,7 +107,7 @@ export async function renderGameAccess(container) {
           if (countBadge) countBadge.textContent = `${players.length} чел.`;
           const modeBadge = section.querySelector("[data-mode-badge]");
           if (modeBadge) {
-            modeBadge.textContent = data.enabled ? "ВКЛЮЧЁН" : "ВЫКЛЮЧЕН";
+            modeBadge.textContent = data.enabled ? "Включён" : "Выключен";
             modeBadge.className = `badge ${data.enabled ? "green" : "gray"}`;
           }
           const toggle = section.querySelector("[data-toggle]");

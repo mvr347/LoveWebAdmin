@@ -30,7 +30,7 @@ export async function renderAnticheatView() {
                         <span class="live-beacon-dot" id="radar-beacon-dot"></span>
                         <span id="radar-beacon-text">LIVE 3S</span>
                     </div>
-                    <button type="button" class="secondary btn-sm" id="vesuvio-pause-btn">⏸ ПАУЗА ПОТОКА</button>
+                    <button type="button" class="secondary btn-sm" id="vesuvio-pause-btn">⏸ Пауза потока</button>
                 </div>
             </div>
 
@@ -80,14 +80,14 @@ export async function renderAnticheatView() {
   pauseBtn?.addEventListener("click", () => {
     isStreamPaused = !isStreamPaused;
     pauseBtn.textContent = isStreamPaused
-      ? "▶ ВОЗОБНОВИТЬ ПОТОК"
-      : "⏸ ПАУЗА ПОТОКА";
+      ? "▶ Возобновить поток"
+      : "⏸ Пауза потока";
     const dot = document.getElementById("radar-beacon-dot");
     const txt = document.getElementById("radar-beacon-text");
     if (dot)
       dot.style.animationPlayState = isStreamPaused ? "paused" : "running";
     if (txt)
-      txt.textContent = isStreamPaused ? "ПАУЗА" : "LIVE 3S";
+      txt.textContent = isStreamPaused ? "Пауза" : "LIVE 3S";
   });
 
   // Tab switches
@@ -254,11 +254,11 @@ export async function renderAnticheatView() {
                         <table>
                             <thead>
                                 <tr>
-                                    <th>ИГРОК</th>
-                                    <th>СТАТУС ПРОВЕРКИ</th>
-                                    <th>ФЛАГИ & ТИПЫ НАРУШЕНИЙ</th>
-                                    <th>СКОР (MAX VL)</th>
-                                    <th style="text-align:right;">ДЕЙСТВИЯ</th>
+                                    <th>Игрок</th>
+                                    <th>Статус проверки</th>
+                                    <th>Флаги & Типы нарушений</th>
+                                    <th>Скор (MAX VL)</th>
+                                    <th style="text-align:right;">Действия</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -280,7 +280,7 @@ export async function renderAnticheatView() {
                                         </td>
                                         <td>
                                             <span class="badge ${s.isAutomated ? "red" : "yellow"}">
-                                                ${s.isAutomated ? "ТЕЛЕМЕТРИЯ FLAGGED" : "РУЧНОЕ НАБЛЮДЕНИЕ"}
+                                                ${s.isAutomated ? "Телеметрия FLAGGED" : "Ручное наблюдение"}
                                             </span>
                                         </td>
                                         <td>
@@ -299,10 +299,10 @@ export async function renderAnticheatView() {
                                         <td class="font-mono"><b style="color:var(--yellow);">${s.vl || st.maxVl || 1}</b></td>
                                         <td style="text-align:right;">
                                             <div style="display:flex; justify-content:flex-end; gap:6px;">
-                                                <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(s.name)}')">ДОСЬЕ</button>
-                                                <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(s.name)}', 'Читы')">БАН</button>
+                                                <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(s.name)}')">Досье</button>
+                                                <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(s.name)}', 'Читы')">Бан</button>
                                                 <button type="button" class="secondary btn-sm" onclick="window.openObservationView('${esc(s.name)}', '${esc(s.uuid || "")}')">
-                                                    НАБЛЮДЕНИЕ
+                                                    Наблюдение
                                                 </button>
                                             </div>
                                         </td>
@@ -371,7 +371,7 @@ export function exposeOpenObservationView() {
                         <div>
                             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                                 <h3 style="font-size:18px; margin:0; color:var(--text-heading);">${esc(playerName)}</h3>
-                                <span class="badge red" id="obs-badge-suspect">ПОДОЗРЕНИЕ: ДА</span>
+                                <span class="badge red" id="obs-badge-suspect">Подозрение: ДА</span>
                                 <span class="badge yellow" id="obs-badge-vl">MAX VL: ...</span>
                             </div>
                             <div class="font-mono" style="font-size:11.5px; color:var(--text-dim); margin-top:4px;" id="obs-uuid-display">
@@ -397,7 +397,7 @@ export function exposeOpenObservationView() {
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px;">
                             <div style="display:flex; align-items:center; gap:8px;">
                                 <span class="live-beacon-dot" style="width:8px; height:8px; background:var(--red); border-radius:50%; box-shadow:0 0 8px var(--red);"></span>
-                                <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">ПОТОК СРАБАТЫВАНИЙ ИГРОКА (LIVE 3S)</h4>
+                                <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">Поток срабатываний игрока (LIVE 3S)</h4>
                             </div>
                             <span id="obs-flags-count" class="badge gray">0 флагов</span>
                         </div>
@@ -409,7 +409,7 @@ export function exposeOpenObservationView() {
                     <!-- Right: Dossier Info -->
                     <div class="observation-dossier-panel">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px;">
-                            <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">ДОСЬЕ И АНАЛИТИКА</h4>
+                            <h4 style="margin:0; font-size:13.5px; color:var(--text-heading);">Досье и аналитика</h4>
                             <button type="button" class="btn-tag-link" id="btn-obs-full-profile" style="font-size:11.5px;">Открыть полное досье</button>
                         </div>
                         <div id="obs-dossier-body">
@@ -477,7 +477,7 @@ export function exposeOpenObservationView() {
         const sBadge = document.getElementById("obs-badge-suspect");
         if (sBadge) {
           sBadge.className = isSuspect ? "badge red" : "badge gray";
-          sBadge.textContent = isSuspect ? "ПОДОЗРЕНИЕ: ДА" : "ПОДОЗРЕНИЕ: НЕТ";
+          sBadge.textContent = isSuspect ? "Подозрение: ДА" : "Подозрение: Нет";
         }
         showToast(
           "Наблюдение",
@@ -567,11 +567,11 @@ export function exposeOpenObservationView() {
 
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                         <div style="background:var(--card-inner-bg, rgba(255,255,255,0.03)); padding:10px 12px; border-radius:6px; border:1px solid var(--border);">
-                            <div style="font-size:11px; color:var(--text-muted);">КИКОВ СЕРВЕРА</div>
+                            <div style="font-size:11px; color:var(--text-muted);">Киков сервера</div>
                             <div style="font-size:16px; font-weight:700; color:var(--yellow); margin-top:2px;">${kicks}</div>
                         </div>
                         <div style="background:var(--card-inner-bg, rgba(255,255,255,0.03)); padding:10px 12px; border-radius:6px; border:1px solid var(--border);">
-                            <div style="font-size:11px; color:var(--text-muted);">БАНОВ СЕРВЕРА</div>
+                            <div style="font-size:11px; color:var(--text-muted);">Банов сервера</div>
                             <div style="font-size:16px; font-weight:700; color:${bans > 0 ? "var(--red)" : "var(--green)"}; margin-top:2px;">${bans}</div>
                         </div>
                     </div>

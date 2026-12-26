@@ -578,9 +578,8 @@ export function renderSidebarNav(force = false) {
         ${quickSections
           .map((s) => {
             const isPinned = pinnedIds.includes(s.id);
-            const isActive = s.id === state.activeNavSection;
             return `<div class="sidebar-recent-row">
-              <button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(s.label)}">
+              <button type="button" class="nav-item" data-nav="${s.id}" data-tooltip="${esc(s.label)}">
                 <span class="nav-icon">${s.icon}</span>
                 <span class="nav-label">${esc(s.label)}</span>
               </button>
@@ -685,15 +684,32 @@ export function renderSidebarNav(force = false) {
   paintReportsBadge();
 }
 
-/** Раскрывает группу бокового меню, в которой находится открытая страница (в том числе «Дашборд → Информация»). */
+/**
+ * Раскрывает группу бокового меню с открытой страницей и сворачивает соседние.
+ * Искать надо в группах, а не во всём меню: «Недавние разделы» содержат ту же кнопку вне групп и стоят раньше.
+ */
 function revealActiveNavGroup(sectionId) {
-  const item = document.querySelector(`#sidebar-nav [data-nav="${CSS.escape(sectionId)}"]`);
+  const route = sectionId === "settings" ? `settings:${state.activeSettingsTab}` : sectionId;
+  const item = document.querySelector(`#sidebar-nav .kumo-collapsible [data-nav="${CSS.escape(route)}"]`);
   const box = item?.closest(".kumo-collapsible");
-  const id = box?.querySelector("[data-kumo-accordion]")?.dataset.kumoAccordion;
-  if (!box || !id || box.getAttribute("data-open") === "true") return;
-  box.setAttribute("data-open", "true");
+  if (!box) return;
+  const view = box.closest(".sidebar-view");
   state.collapsedSidebarGroups = state.collapsedSidebarGroups || {};
-  state.collapsedSidebarGroups[id] = false;
+  for (const group of view.querySelectorAll(".kumo-collapsible")) {
+    const open = group === box;
+    group.setAttribute("data-open", String(open));
+    const id = group.querySelector("[data-kumo-accordion]")?.dataset.kumoAccordion;
+    if (id) state.collapsedSidebarGroups[id] = !open;
+  }
+}
+
+/** Верхняя лента разделов (телефон): выбранный раздел должен быть виден, а не оставаться за краем экрана. */
+function revealCompactNavItem() {
+  const bar = document.querySelector(".compact-section-nav");
+  const item = bar?.querySelector(".compact-section-link.active");
+  if (!item) return;
+  const left = item.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
+  bar.scrollLeft = left - (bar.clientWidth - item.offsetWidth) / 2;
 }
 
 export async function navigateTo(sectionId, recordHistory = true) {
@@ -725,7 +741,8 @@ export async function navigateTo(sectionId, recordHistory = true) {
   if (sectionId === "settings") {
     state.sidebarCategory = "site";
     state.activeSettingsTab = settingsTab || state.activeSettingsTab || getVisibleSettingsSubitems()[0]?.tab || "server";
-  } else {
+  } else if (!(sectionId === "penalty-history" && state.sidebarCategory === "server")) {
+    // «История наказаний» есть и в «Сервер → Модерация»: переход оттуда не должен уводить меню в «Журнал».
     state.sidebarCategory = SECTION_TO_KUMO_CAT[sectionId] || null;
   }
   renderSidebarNav();
@@ -734,7 +751,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
   // Update active class in sidebar and compact nav
   document
     .querySelectorAll(
-      "#sidebar-nav .nav-item,.compact-section-nav [data-compact-nav]",
+      "#sidebar-nav .nav-item:not(.sidebar-recent-row .nav-item),.compact-section-nav [data-compact-nav]",
     )
     .forEach((el) => {
       const navVal = el.dataset.nav || el.dataset.compactNav;
@@ -748,6 +765,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
       if (isMatch) el.setAttribute("aria-current", "page");
       else el.removeAttribute("aria-current");
     });
+  revealCompactNavItem();
 
   // Update topbar breadcrumbs on the left
   const topbarTitle = document.getElementById("topbar-page-title");

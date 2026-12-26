@@ -36,41 +36,15 @@
   margin: 0 4px;
 }
 .content-kinds-bar {
-  display: flex;
-  align-items: stretch;
-  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 14px;
 }
 .content-kinds-bar::-webkit-scrollbar {
   display: none;
 }
 .content-kind-tab {
-  position: relative;
   flex: none;
-  padding: 10px 14px;
-  background: transparent;
-  border: 0;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
-}
-.content-kind-tab:hover {
-  color: var(--text-heading);
-}
-.content-kind-tab[aria-selected="true"] {
-  color: var(--accent-light, var(--accent));
-}
-.content-kind-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  border-block-end: 2px solid var(--accent);
 }
 .content-help {
   margin: 0 0 16px;

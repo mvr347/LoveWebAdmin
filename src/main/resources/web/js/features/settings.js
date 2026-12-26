@@ -365,14 +365,14 @@ export async function openAdminSettingsModal(
                             <form id="trusted-ip-add-form" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
                                 <input type="text" id="trusted-ip-input" placeholder="IPv4 или IPv6 (например 203.0.113.5)" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:2 1 180px; min-width:0;">
                                 <input type="text" id="trusted-ip-label" placeholder="Метка (Дом, Телефон…)" maxlength="60" style="flex:1 1 130px; min-width:0;">
-                                <button type="submit" class="primary btn-sm" style="flex-shrink:0;">ДОБАВИТЬ IP</button>
+                                <button type="submit" class="primary btn-sm" style="flex-shrink:0;">Добавить IP</button>
                             </form>
                             <div id="trusted-ips-list" style="font-size:12px; color:var(--text-muted);">Загрузка списка…</div>
                         </div>
 
                         <!-- Password Change -->
                         <div style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border);">
-                            <div style="font-weight:700; color:var(--text-heading); margin-bottom:4px; font-size:13.5px;">СМЕНА ПАРОЛЯ УЧЁТНОЙ ЗАПИСИ</div>
+                            <div style="font-weight:700; color:var(--text-heading); margin-bottom:4px; font-size:13.5px;">Смена пароля учётной записи</div>
                             <div style="font-size:11.5px; color:var(--yellow); margin-bottom:12px;">
                                 Внимание: ввод неверного старого пароля приведёт к аннулированию сессии!
                             </div>
@@ -402,7 +402,7 @@ export async function openAdminSettingsModal(
 
                             <div id="sec-pass-err" class="error" style="display:none; margin-bottom:10px;"></div>
                             <button type="button" class="primary" id="btn-submit-change-pass" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px;">
-                                ${renderSvgIcon("key", "white", 14)} ИЗМЕНИТЬ ПАРОЛЬ
+                                ${renderSvgIcon("key", "white", 14)} Изменить пароль
                             </button>
                         </div>
                     `;
@@ -490,7 +490,7 @@ export async function openAdminSettingsModal(
               .getElementById("btn-sec-terminate-other")
               ?.addEventListener("click", () => {
                 confirmAction(
-                  "ЗАВЕРШЕНИЕ СЕССИЙ",
+                  "Завершение сессий",
                   "Завершить все активные сессии на всех других устройствах?",
                   async () => {
                     try {
@@ -504,14 +504,14 @@ export async function openAdminSettingsModal(
                       showToast("Ошибка", e.message, "error");
                     }
                   },
-                  "ЗАВЕРШИТЬ",
+                  "Завершить",
                 );
               });
             document
               .getElementById("btn-sec-regen-codes")
               ?.addEventListener("click", async () => {
                 confirmAction(
-                  "РЕГЕНЕРАЦИЯ КОДОВ 2FA",
+                  "Регенерация кодов 2FA",
                   "Старые резервные коды станут недействительными. Будут сгенерированы 8 новых кодов.",
                   async () => {
                     try {
@@ -591,7 +591,7 @@ export async function openAdminSettingsModal(
               .getElementById("btn-danger-term-all")
               ?.addEventListener("click", () => {
                 confirmAction(
-                  "СБРОС ВСЕХ СЕССИЙ",
+                  "Сброс всех сессий",
                   "Вы действительно хотите принудительно разлогинить всех сотрудников на всех устройствах?",
                   async () => {
                     try {
@@ -605,7 +605,7 @@ export async function openAdminSettingsModal(
                       showToast("Ошибка", e.message, "error");
                     }
                   },
-                  "ЗАВЕРШИТЬ ВСЕ",
+                  "Завершить все",
                 );
               });
             document

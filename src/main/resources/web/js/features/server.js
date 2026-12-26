@@ -102,12 +102,12 @@ export async function renderServerPlayersTab(container) {
                     <table>
                         <thead>
                             <tr>
-                                <th>ИГРОК</th>
-                                <th>СТАТУС</th>
-                                <th>ПИНГ</th>
-                                <th>IP АДРЕС</th>
-                                <th>НАИГРАНО</th>
-                                <th style="text-align:right;">ДЕЙСТВИЯ</th>
+                                <th>Игрок</th>
+                                <th>Статус</th>
+                                <th>Пинг</th>
+                                <th>IP адрес</th>
+                                <th>Наиграно</th>
+                                <th style="text-align:right;">Действия</th>
                             </tr>
                         </thead>
                         <tbody id="srv-players-tbody">
@@ -166,7 +166,7 @@ export async function renderServerPlayersTab(container) {
                                 </div>
                             </td>
                             <td>
-                                <span class="badge ${isOnline ? "green" : "gray"}">${isOnline ? "● ОНЛАЙН" : "ОФФЛАЙН"}</span>
+                                <span class="badge ${isOnline ? "green" : "gray"}">${isOnline ? "● Онлайн" : "Оффлайн"}</span>
                             </td>
                             <td>${isOnline ? `<span class="badge gray">${p.ping || 0} мс</span>` : "—"}</td>
                             <td class="font-mono" style="font-size:12px; color:var(--text-dim);">${esc(p.lastIp || p.ip || "—")}</td>
@@ -211,7 +211,7 @@ export function exposeViewPlayerProfile() {
     openModal(
       `
             <div class="modal-header">
-                <h3>ДОСЬЕ ИГРОКА: ${esc(playerName)}</h3>
+                <h3>Досье игрока: ${esc(playerName)}</h3>
                 <button type="button" class="close-btn" onclick="window.closeCurrentModal()">${renderSvgIcon("close", "gray", 16)}</button>
             </div>
             <div class="modal-body" id="player-dossier-body">
@@ -241,7 +241,7 @@ export function exposeViewPlayerProfile() {
                                 <h3 style="font-size:18px; margin-bottom:2px; color:var(--text-main);">${esc(p.name)}</h3>
                                 <div style="font-size:11.5px; color:var(--text-muted); font-family:'JetBrains Mono';">${esc(p.uuid)}</div>
                                 <div style="margin-top:4px;">
-                                    <span class="badge ${p.isOnline ? "green" : "gray"}">${p.isOnline ? `● В СЕТИ (${p.ping} мс)` : "ОФФЛАЙН"}</span>
+                                    <span class="badge ${p.isOnline ? "green" : "gray"}">${p.isOnline ? `● В сети (${p.ping} мс)` : "Оффлайн"}</span>
                                     <span class="badge purple">IP: ${esc(p.ip || "—")}</span>
                                 </div>
                             </div>
@@ -292,7 +292,7 @@ export function exposeViewPlayerProfile() {
 
                         <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner-bg); padding:12px; border-radius:6px; border:1px solid var(--border); margin-bottom:12px;">
                             <span style="font-size:12px; color:var(--text-muted);">Проверка на связанные аккаунты по IP графу:</span>
-                            <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(p.name)}')">ПРОВЕРИТЬ АЛЬТЫ</button>
+                            <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(p.name)}')">Проверить альты</button>
                         </div>
 
                         ${
@@ -492,7 +492,7 @@ export function exposeViewPlayerProfile() {
                         <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
                             <button type="button" class="quick-action-btn" id="act-kick" style="min-width:160px; flex:1; padding:18px;">
                                 <span class="qa-icon" style="margin-bottom:6px;">${renderSvgIcon("userMinus", "red", 24)}</span>
-                                <span style="font-weight:700;">КИКНУТЬ ИГРОКА</span>
+                                <span style="font-weight:700;">Кикнуть игрока</span>
                             </button>
                         </div>
                     `;
@@ -546,7 +546,7 @@ export function exposeViewPlayerProfile() {
                             <label>Добавить внутреннюю заметку стаффа:</label>
                             <div style="display:flex; gap:8px;">
                                 <input type="text" id="new-note-text" placeholder="Заметка о поведении игрока (видна только стаффу)...">
-                                <button type="button" class="primary btn-sm" id="btn-add-note">ДОБАВИТЬ</button>
+                                <button type="button" class="primary btn-sm" id="btn-add-note">Добавить</button>
                             </div>
                         </div>
 
@@ -673,7 +673,7 @@ export async function renderServerConsoleTab(container) {
   container.innerHTML = `
             <div class="terminal-window">
                 <div class="terminal-header">
-                    <span style="font-family:'Outfit'; font-weight:700; color:var(--text-heading); font-size:13px;">КОНСОЛЬ СЕРВЕРА MINECRAFT</span>
+                    <span style="font-family:'Outfit'; font-weight:700; color:var(--text-heading); font-size:13px;">Консоль сервера MINECRAFT</span>
                     <span class="badge green">Доступ к командам сервера</span>
                 </div>
                 <div class="terminal-logs-body" id="console-logs-body">
@@ -682,7 +682,7 @@ export async function renderServerConsoleTab(container) {
                 <div class="terminal-input-row">
                     <span class="terminal-prompt">&gt;</span>
                     <input type="text" class="terminal-input" id="console-cmd-input" placeholder="Введите команду (например: list, tps, say Привет)..." autocomplete="off">
-                    <button type="button" class="primary btn-sm" id="console-send-btn">ВЫПОЛНИТЬ</button>
+                    <button type="button" class="primary btn-sm" id="console-send-btn">Выполнить</button>
                 </div>
             </div>
         `;
