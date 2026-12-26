@@ -2,8 +2,8 @@ const {test,before}=require('node:test');const assert=require('node:assert/stric
 const web=path.join(__dirname,'../../main/resources/web');let design;
 before(async()=>{global.document={documentElement:{dataset:{}},addEventListener(){}};design=await import('data:text/javascript,'+encodeURIComponent(fs.readFileSync(path.join(web,'js/core/design.js'),'utf8')));});
 test('each action gets its own block and similar words do not mix',()=>{
- for(const [text,block] of [['Выдать бан','nether'],['Разбанить','emerald'],['Выдать права доступа','stone'],['Снять доступ','magma'],['Сохранить','emerald'],['Завершить другие сессии','magma'],['Завершить','emerald'],['Отмена','stone'],['Открыть досье','planks']])assert.equal(design.blockFor(text),block,text);
- assert.equal(design.blockFor('Ок',{primary:true}),'redstone');assert.equal(design.blockFor('Ок',{danger:true}),'magma');
+ for(const [text,block] of [['Выдать бан','nether'],['Разбанить','emerald'],['Выдать права доступа','stone'],['Снять доступ','tnt'],['Сохранить','emerald'],['Завершить другие сессии','tnt'],['Завершить','emerald'],['Отмена','stone'],['Открыть досье','chest'],['Инфо','sign'],['Настроить','craft'],['История','books'],['Открыть дело','planks']])assert.equal(design.blockFor(text),block,text);
+ assert.equal(design.blockFor('Ок',{primary:true}),'redstone');assert.equal(design.blockFor('Ок',{danger:true}),'tnt');
 });
 test('unknown design falls back to the basic one',()=>{for(const v of [null,undefined,'','minecraft'])assert.equal(design.normalizeDesign(v),'base');assert.equal(design.normalizeDesign('blocks'),'blocks');});
 test('every icon of the panel has a minecraft picture',()=>{

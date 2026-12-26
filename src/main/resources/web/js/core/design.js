@@ -12,12 +12,15 @@ export const currentDesign = () => root.dataset.design || "base";
 // Порядок важен: побеждает первое совпадение («разбанить» раньше «бан»).
 const RULES = [
   ["stone", /назад|верн|отмен|закры|предыдущ|следующ|вперёд|более |выше|ниже|позже/],
-  ["magma", /удал|убрат|снять доступ|завершить все|завершить друг|кик/],
+  ["tnt", /удал|убрат|снять доступ|завершить все|завершить друг|кик/],
   ["emerald", /разбан|одобр|сохран|подтверд|примен|принят|добав|созда|готов|прикреп|чистый|оставить|завершить/],
   ["nether", /(^|[^а-яё])бан([^а-яё]|$)|мут([^а-яё]|$)|наказ|^чит$|исключ|волну/],
-  ["copper", /настро|измен|редакт|роль|парол|связ|сброс|свойств|фильтр/],
+  ["sign", /инфо|подроб|свед/],
+  ["chest", /досье|профил|игрок/],
+  ["books", /истор|журнал|переписк|архив/],
+  ["craft", /настро|измен|редакт|роль|парол|связ|сброс|свойств|фильтр/],
   ["prismarine", /провер|показ|наблюд|альт|выполн|отправ|телепорт|загруз/],
-  ["planks", /досье|инфо|истор|журнал|откры|игрок|флаг|профил|апелл|задач|архив|в работу|оформ|ввест|подроб/],
+  ["planks", /откры|задач|флаг|апелл|в работу|оформ|ввест/],
 ];
 const SKIP = ".ui-tab,.ui-chip,.ui-icon-button,.ui-select-trigger,.nav-item,#love-preview-banner *,#love-preview-tools *";
 const BUTTONS =
@@ -25,7 +28,7 @@ const BUTTONS =
 export function blockFor(text, { danger = false, primary = false } = {}) {
   const value = text.trim().toLowerCase();
   const hit = RULES.find(([, pattern]) => pattern.test(value));
-  return hit ? hit[0] : danger ? "magma" : primary ? "redstone" : "stone";
+  return hit ? hit[0] : danger ? "tnt" : primary ? "redstone" : "stone";
 }
 const SECTION_ITEMS = {
   dashboard: "compass",

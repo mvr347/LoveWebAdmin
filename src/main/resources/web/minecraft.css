@@ -8,7 +8,7 @@ html[data-design]:has(body.theme-light){--mc-frame:0 0 0 1px #fff,0 0 0 4px #2e2
 html[data-design] :is([data-block],#mc){background:linear-gradient(transparent,#0000 12%,var(--dim,#00000052) 34% 66%,transparent 90%),var(--bk) center/48px 48px!important;image-rendering:pixelated;color:#fff!important;border:2px solid #0c0708!important;text-shadow:1px 1px #000,0 0 3px #000c;font-weight:600!important;box-shadow:inset 0 2px #ffffff2b,inset 0 -3px #0000004d!important;transition:none!important}
 html[data-design] :is([data-block],#mc) :is(span,svg){color:#fff!important}html[data-design] :is([data-block],#mc) svg{stroke:#fff!important;opacity:1!important}
 html[data-design] body :is(*,*::before,*::after){border-radius:0!important}
-html[data-design] [data-block=stone]{--bk:var(--bk-stone)}html[data-design] [data-block=planks]{--bk:var(--bk-planks)}html[data-design] [data-block=nether]{--bk:var(--bk-nether)}html[data-design] [data-block=redstone]{--bk:var(--bk-redstone)}html[data-design] [data-block=emerald]{--bk:var(--bk-emerald)}html[data-design] [data-block=prismarine]{--bk:var(--bk-prismarine)}html[data-design] [data-block=copper]{--bk:var(--bk-copper)}html[data-design] [data-block=magma]{--bk:var(--bk-magma);--dim:#1a0805b8}
+html[data-design] [data-block=stone]{--bk:var(--bk-stone)}html[data-design] [data-block=planks]{--bk:var(--bk-planks)}html[data-design] [data-block=nether]{--bk:var(--bk-nether)}html[data-design] [data-block=redstone]{--bk:var(--bk-redstone)}html[data-design] [data-block=emerald]{--bk:var(--bk-emerald)}html[data-design] [data-block=prismarine]{--bk:var(--bk-prismarine)}html[data-design] [data-block=sign]{--bk:var(--bk-sign)}html[data-design] [data-block=chest]{--bk:var(--bk-chest)}html[data-design] [data-block=books]{--bk:var(--bk-books)}html[data-design] [data-block=craft]{--bk:var(--bk-craft)}html[data-design] [data-block=tnt]{--bk:var(--bk-tnt)}
 html[data-design] :is([data-block],#mc):active:not(:disabled){box-shadow:inset 0 3px #0008,var(--mc-frame)!important;padding-top:3px!important}
 html[data-design] :is([data-block],#mc):disabled{filter:grayscale(.85);opacity:.55}
 /* Рамка хотбара: наведение, фокус и всё выбранное */
@@ -58,12 +58,12 @@ html[data-design][data-design=hotbar] :is([data-block],#mc){background:var(--car
 html[data-design][data-design=hotbar] :is([data-block],#mc):not(.primary,.mc-sel){box-shadow:inset 1px 1px #ffffff1f!important}
 html[data-design][data-design=hotbar] :is([data-block],#mc) span{color:inherit!important}
 html[data-design][data-design=hotbar] :is([data-block].primary,#mc){background:var(--btn-primary)!important;border-color:#e0566c!important;color:#fff!important}
-html[data-design][data-design=hotbar] :is([data-block=nether],[data-block=magma],#mc):not(.primary){color:var(--red)!important}
+html[data-design][data-design=hotbar] :is([data-block=nether],[data-block=tnt],#mc):not(.primary){color:var(--red)!important}
 html[data-design][data-design=hotbar] [data-block]:not([data-block=stone])::before{content:"";flex:none;width:20px;height:20px;background:var(--ib) center/contain no-repeat}
 html[data-design][data-design=hotbar] [data-block]:not([data-block=stone]) svg{display:none!important}
 html[data-design][data-design=hotbar] .quick-action-btn[data-block]::before{width:32px;height:32px}
 html[data-design][data-design=hotbar] td [data-block]::before{width:16px;height:16px}
-html[data-design][data-design=hotbar] [data-block=planks]{--ib:var(--it-dos)}html[data-design][data-design=hotbar] [data-block=nether]{--ib:var(--it-sword)}html[data-design][data-design=hotbar] [data-block=redstone]{--ib:var(--it-torch)}html[data-design][data-design=hotbar] [data-block=emerald]{--ib:var(--it-chest)}html[data-design][data-design=hotbar] [data-block=prismarine]{--ib:var(--it-compass)}html[data-design][data-design=hotbar] [data-block=copper]{--ib:var(--it-hopper)}html[data-design][data-design=hotbar] [data-block=magma]{--ib:var(--it-tnt)}
+html[data-design][data-design=hotbar] [data-block=planks]{--ib:var(--it-dos)}html[data-design][data-design=hotbar] [data-block=nether]{--ib:var(--it-sword)}html[data-design][data-design=hotbar] [data-block=redstone]{--ib:var(--it-torch)}html[data-design][data-design=hotbar] [data-block=emerald]{--ib:var(--it-chest)}html[data-design][data-design=hotbar] [data-block=prismarine]{--ib:var(--it-compass)}html[data-design][data-design=hotbar] [data-block=sign]{--ib:var(--it-paper)}html[data-design][data-design=hotbar] [data-block=chest]{--ib:var(--it-chest)}html[data-design][data-design=hotbar] [data-block=books]{--ib:var(--it-shelf)}html[data-design][data-design=hotbar] [data-block=craft]{--ib:var(--it-comparator)}html[data-design][data-design=hotbar] [data-block=tnt]{--ib:var(--it-tnt)}
 @media(hover:hover){html[data-design][data-design=hotbar] :is([data-block],#mc):hover:not(:disabled){box-shadow:var(--mc-frame)!important}}
 html[data-design][data-design=hotbar] :is([data-block],#mc):focus-visible{box-shadow:var(--mc-frame)!important}
 html[data-design] .modal-footer,html[data-design] .view-header{overflow:visible}
@@ -83,7 +83,12 @@ html[data-design] body.theme-light svg[data-icon=close]{--ic:var(--it-x)}
 /* Стиль «Блоки»: подпись на тёмной табличке, швы фактуры под буквами не видны. Табличка не шире 260px,
    поэтому у широкой кнопки по бокам остаётся сам блок. Иконку возле подписи не показываем. */
 html[data-design][data-design=blocks] :is([data-block],#mc){background:linear-gradient(var(--plate,#00000094),var(--plate,#00000094)) center/min(calc(100% - 10px),260px) calc(100% - 10px) no-repeat,var(--bk) center/48px 48px!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:.01em!important;text-align:center;justify-content:center;text-shadow:1px 1px #000!important}
-html[data-design][data-design=blocks] [data-block=magma]{--plate:#0b0303c4}
+html[data-design][data-design=blocks] [data-block=tnt]{--plate:#0b0303a8}
 html[data-design][data-design=blocks] [data-mc-text]:not(.quick-action-btn) svg{display:none!important}
 html[data-design][data-design=blocks] .quick-action-btn[data-block] .qa-label{font-size:14px!important;font-weight:700!important;letter-spacing:0}
 html[data-design][data-design=blocks] .quick-action-btn[data-block] .qa-sub{font-size:12px!important;font-weight:500!important}
+/* Табличка и сундук читаются по форме, поэтому без тёмной плашки. Табличка: тёмные буквы и гвозди по углам. Сундук: шов крышки и замок. */
+html[data-design][data-design=blocks] :is([data-block=sign],#mc){color:#24150a!important;text-shadow:none!important;background:radial-gradient(circle at 7px 7px,#3b2a14 0 2px,#0000 3px),radial-gradient(circle at calc(100% - 7px) 7px,#3b2a14 0 2px,#0000 3px),var(--bk-sign) center/48px!important;box-shadow:inset 0 0 0 2px #6e4c22!important}
+html[data-design][data-design=blocks] [data-block=sign] :is(span,svg){color:#24150a!important}
+html[data-design][data-design=blocks] :is([data-block=chest],#mc){position:relative;min-height:50px;padding-top:19px!important;text-shadow:1px 1px #000,0 0 4px #000!important;background:linear-gradient(#0000 14px,#1a1004 14px 16px,#b07a38 16px 17px,#0000 17px),var(--bk-chest) center/48px!important;box-shadow:inset 0 0 0 2px #2b1a08!important}
+html[data-design][data-design=blocks] [data-block=chest]::before{content:"";position:absolute;left:50%;top:9px;width:10px;height:11px;margin-left:-5px;background:linear-gradient(90deg,#f0f2f5 0 40%,#aeb3bc 40%);box-shadow:0 0 0 2px #1a1214}
