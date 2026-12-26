@@ -26,12 +26,12 @@ for (const width of [1440, 390])
     });
     await drawer.getByRole("button", { name: "Закрыть поиск" }).click();
     await page.evaluate(() => window.navigateTo("anticheat"));
-    await expect(page.locator("[data-tab=models]")).toHaveCount(0);
-    await page.locator("[data-tab=wave]").click();
-    await expect(page.locator(".wave-hero #wave-execute")).toBeDisabled();
+    await page.evaluate(() => window.navigateTo("anticheat:wave"));
+    await expect(page.locator("#wave-execute")).toBeEnabled();
+    await expect(page.locator(".wave-layout [data-wave-edit]")).toBeVisible();
     expect(
       await page
-        .locator(".wave-hero")
+        .locator(".wave-layout")
         .evaluate((el) => el.scrollWidth <= el.clientWidth),
     ).toBe(true);
     await page.screenshot({
@@ -70,11 +70,11 @@ test("a late stream result cannot replace the selected wave and there are no mod
     };
     void window.navigateTo("anticheat");
   });
-  await page.locator("[data-tab=wave]").click();
-  await expect(page.locator(".wave-hero")).toBeVisible();
+  await page.locator('#sidebar-nav [data-nav="anticheat:wave"]').click();
+  await expect(page.locator(".wave-layout")).toBeVisible();
   await page.evaluate(() => window.releaseStream());
   await page.waitForTimeout(100);
-  await expect(page.locator(".wave-hero")).toBeVisible();
+  await expect(page.locator(".wave-layout")).toBeVisible();
   await expect(page.locator("#anticheat-content-body")).not.toContainText(
     "StalePlayer",
   );
@@ -104,15 +104,15 @@ test("automatic punishment history filters and hides unnecessary pagination", as
           )
         : fetch(path, opts);
   });
-  await page.locator("[data-nav=anticheat]").click();
-  await page.locator("[data-tab=punishments]").click();
+  await page.evaluate(() => window.navigateTo("anticheat"));
+  await page.locator('#sidebar-nav [data-nav="anticheat:punishments"]').click();
   await expect(page.locator("[data-events] tbody tr")).toHaveCount(25);
   await expect(page.locator("[data-event-pager]")).toBeVisible();
   await page.locator("[data-event-search]").fill("Ada");
   await expect(page.locator("[data-events] tbody tr")).toHaveCount(1);
   await expect(page.locator("[data-event-pager]")).toBeHidden();
   await page.locator("[data-open-history]").click();
-  await expect(page.locator("[data-stage=history]")).toHaveClass(/active/);
+  await expect(page.locator("#content-area h2")).toHaveText("История наказаний");
 });
 test("dashboard quick actions respect permissions", async ({ page }) => {
   await page.goto("/preview/");
@@ -134,6 +134,6 @@ test('leaving anticheat before its first response does not install a late poller
   const fetch=window.fetch;window.fetch=(path,opts)=>String(path).includes('/api/vesuvio/violations')?new Promise(resolve=>window.releaseOldView=()=>resolve(new Response(JSON.stringify({success:true,data:[]}),{status:200,headers:{'Content-Type':'application/json'}}))):fetch(path,opts);
   void window.navigateTo('anticheat');
  });
- await expect(page.locator('#anticheat-tabs')).toBeVisible();await page.evaluate(()=>window.navigateTo('staff'));await page.evaluate(()=>window.releaseOldView());await page.waitForTimeout(150);
+ await expect(page.locator('#anticheat-content-body')).toBeVisible();await page.evaluate(()=>window.navigateTo('staff'));await page.evaluate(()=>window.releaseOldView());await page.waitForTimeout(150);
  const pollers=await page.evaluate(async()=>{const {state}=await import('/preview/js/state.js');return Object.keys(state.pollers);});expect(pollers).not.toContain('vesuvio_live_stream');await expect(page.locator('#topbar-page-title')).toContainText('Сотрудники');
 });

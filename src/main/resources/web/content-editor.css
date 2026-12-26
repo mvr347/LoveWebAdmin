@@ -35,17 +35,6 @@
   background: var(--border-light);
   margin: 0 4px;
 }
-.content-kinds-bar {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.content-kinds-bar::-webkit-scrollbar {
-  display: none;
-}
-.content-kind-tab {
-  flex: none;
-  white-space: nowrap;
-}
 .content-help {
   margin: 0 0 16px;
 }

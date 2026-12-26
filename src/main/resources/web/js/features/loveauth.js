@@ -18,7 +18,7 @@ import {
 
 export async function renderAuthView(mode = "web") {
   const area = document.getElementById("content-area");
-  let currentAuthTab = mode === "game" ? "loveauth" : "web";
+  const currentAuthTab = mode === "game" ? "loveauth" : "web";
   let inspectedPlayer = null;
   area.innerHTML = `
             <div class="view-header">
@@ -31,23 +31,12 @@ export async function renderAuthView(mode = "web") {
                 </div>
             </div>
 
-            <!-- Subtabs Navigation -->
-            <div class="sub-tabs-bar" id="auth-subtabs">
-                <button type="button" class="sub-tab-btn active" data-subtab="web" style="display:inline-flex; align-items:center; gap:6px;">
-                    ${renderSvgIcon("server", "violet", 15)} Веб-панель (сессии стаффа)
-                </button>
-                <button type="button" class="sub-tab-btn" data-subtab="loveauth" style="display:inline-flex; align-items:center; gap:6px;">
-                    ${renderSvgIcon("users", "violet", 15)} Игровой сервер (авторизация)
-                </button>
-            </div>
-
             <!-- Tab Content Container -->
             <div id="auth-tab-content">
                 <!-- Rendered dynamically -->
             </div>
         `;
 
-  area.querySelector("#auth-subtabs").hidden = true;
   area.querySelector("h2").textContent =
     mode === "game" ? "Безопасность аккаунтов" : "Авторизация панели";
   area.querySelector(".view-title-block p").textContent =
@@ -57,9 +46,6 @@ export async function renderAuthView(mode = "web") {
     const container = document.getElementById("auth-tab-content");
     const actions = document.getElementById("auth-header-actions");
     if (!container) return;
-    document.querySelectorAll("#auth-subtabs .sub-tab-btn").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.subtab === currentAuthTab);
-    });
     if (currentAuthTab === "web") {
       if (actions) {
         actions.innerHTML = `
@@ -214,7 +200,7 @@ export async function renderAuthView(mode = "web") {
                 <div class="loveauth-card" style="margin-bottom:20px;">
                     <h3 style="font-size:14px; margin-bottom:10px; color:var(--text-main);">Аккаунт игрока</h3>
                     <div style="display:flex; gap:10px; margin-bottom:14px;">
-                        <input type="text" id="loveauth-search-input" placeholder="Начните вводить ник игрока…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="account-suggestions" style="flex:1;">
+                        <input type="search" id="loveauth-search-input" placeholder="Начните вводить ник игрока…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="account-suggestions" style="flex:1;">
                     </div>
 
                     <div style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-dim); flex-wrap:wrap;">
@@ -689,13 +675,6 @@ export async function renderAuthView(mode = "web") {
     );
   };
 
-  // Subtab click handlers
-  document.querySelectorAll("#auth-subtabs .sub-tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentAuthTab = btn.dataset.subtab;
-      renderCurrentSubTab();
-    });
-  });
   await renderCurrentSubTab();
 }
 

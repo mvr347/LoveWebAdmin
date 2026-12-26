@@ -1,6 +1,7 @@
 import {api,esc,hasPerm,showToast,confirmAction} from "./ui.js";
 import {CONTENT_KINDS,ContentModel,contentName,contentLinks,contentErrors,assertContentDefinition} from "../core/content-model.js";
 import {state} from "../state.js";
+import {currentSubsection,syncSubsection} from "./subsections.js";
 
 const stepTypes=["VISIT_NPC","DELIVER_ITEM","VISIT_LOCATION","MINE_MATERIAL","CRAFT_ITEM","KILL_ENTITY","CATCH_FISH"];
 const kindHelp={
@@ -22,15 +23,15 @@ export async function renderContentEditor() {
   if(generation!==state.requestGeneration)return;
   const actor=state.me?.username;
   const cached=state.contentEditorSession?.actor===actor&&state.contentEditorSession.model.dirty?state.contentEditorSession:null;
-  let model=cached?.model||new ContentModel(draft.catalogs?draft:live),kind=cached?.kind||"contracts",selected=cached?.selected||Object.keys(model.catalogs[kind]||{})[0],errors=[],busy=false;
+  let model=cached?.model||new ContentModel(draft.catalogs?draft:live),kind=currentSubsection("content").id,selected=(cached?.kind===kind&&cached?.selected)||Object.keys(model.catalogs[kind]||{})[0],errors=[],busy=false;
   if(!state.contentEditorUnloadGuard){
     state.contentEditorUnloadGuard=true;
     window.addEventListener('beforeunload',event=>{const current=state.contentEditorSession;if(current?.actor===state.me?.username&&current?.model.dirty){event.preventDefault();event.returnValue='';}});
   }
   const manage=hasPerm("MANAGE_CONTENT"), publish=hasPerm("PUBLISH_CONTENT");
-  area.innerHTML=`<div class="view-header content-header"><div class="view-title-block"><h2>Контракты и награды</h2><p>Контракты, достижения и открываемое оформление${location.pathname.startsWith("/preview/")?" · Превью: синтетические каталоги, сервер не изменяется":""}</p><span id="content-status" class="content-status-pill" role="status"></span></div>
+  area.innerHTML=`<div class="view-header content-header"><div class="view-title-block"><h2 id="content-heading"></h2><p><span id="content-intro"></span>${location.pathname.startsWith("/preview/")?" · Превью: синтетические каталоги, сервер не изменяется":""}</p><span id="content-status" class="content-status-pill" role="status"></span></div>
     <div class="content-toolbar" role="toolbar" aria-label="Действия с каталогами"><div role="group" aria-label="Сервер и проверка"><button type="button" class="secondary" id="content-refresh">Загрузить с сервера</button>${manage?'<button type="button" class="secondary" id="content-check">Проверить</button>':''}<button type="button" class="secondary" id="content-history">История</button></div>${manage||publish?`<span role="separator" aria-orientation="vertical" class="content-toolbar-sep"></span><div role="group" aria-label="Сохранение и публикация">${manage?'<button type="button" class="secondary" id="content-save">Сохранить черновик</button>':''}${publish?'<button type="button" class="primary" id="content-publish">Применить на сервере</button>':''}</div>`:''}</div></div>
-    <div class="content-kinds-bar sub-tabs-bar" id="content-kinds" role="tablist" aria-label="Разделы содержимого"></div><section id="content-help" class="content-help"></section><div id="content-errors" role="alert"></div>
+    <section id="content-help" class="content-help"></section><div id="content-errors" role="alert"></div>
     <div class="content-workspace"><aside class="content-catalog"><input id="content-search" type="search" placeholder="Поиск по названию или ID" aria-label="Поиск содержимого"><div id="content-list"></div>${manage?'<form id="content-create"><input id="content-new-name" maxlength="120" placeholder="Название новой записи" aria-label="Название новой записи"><details><summary>Задать ID вручную</summary><input id="content-id" maxlength="64" pattern="[a-zA-Z0-9_-]+" placeholder="ID новой записи" aria-label="ID новой записи" autocorrect="off" autocapitalize="none" spellcheck="false"></details><button type="submit" class="primary">Добавить запись</button></form>':''}</aside>
     <section id="content-form"></section></div><details class="content-chain" id="content-links"><summary>Связи и награды: контракт → достижение → оформление</summary><p>Контракт → ачивка → пометка / оформление. Нажмите на карточку, чтобы открыть её.</p><div id="content-graph"></div>${manage?'<form id="content-connect"><select id="content-from" aria-label="Источник связи"></select><span>→</span><select id="content-to" aria-label="Цель связи"></select><button type="submit" class="secondary">Связать</button></form>':''}</details>`;
   const $=selector=>area.querySelector(selector);
@@ -129,9 +130,8 @@ export async function renderContentEditor() {
     const reason=!live.available[kind]?(diagnostic?.message||`Проверьте ${help.owner}: плагин может быть выключен или его сборка не поддерживает применение из веба.`):'';
     $("#content-help").innerHTML=`<div class="content-help-inline"><strong>${esc(CONTENT_KINDS[kind])}</strong><span>${esc(help.text)}</span><span class="muted">${esc(help.example)}</span></div>${reason?`<aside class="content-availability readonly"><strong>Только просмотр / раздел недоступен</strong><p>${esc(reason)}</p>${diagnostic?.state==='read_only'?'<p>После обновления указанного плагина перезапустите сервер. Прогресс игроков сохраняется.</p>':''}</aside>`:''}`;
     $("#content-create button")?.replaceChildren(document.createTextNode('Добавить: '+CONTENT_KINDS[kind]));
-    $("#content-kinds").innerHTML=Object.entries(CONTENT_KINDS).map(([k,label])=>`<button type="button" role="tab" aria-selected="${kind===k}" class="content-kind-tab sub-tab-btn ${kind===k?'active':''}" data-kind="${k}">${esc(label)}${live.available[k]?'':' · просмотр'}</button>`).join('');
-    $("#content-kinds").querySelectorAll('[data-kind]').forEach(button=>button.addEventListener('click',()=>{kind=button.dataset.kind;selected=Object.keys(model.catalogs[kind]||{})[0];render();}));
-    $("#content-kinds").querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+    syncSubsection('content',kind);
+    const page=currentSubsection('content');$("#content-heading").textContent=page.title;$("#content-intro").textContent=page.intro;
     drawList();drawForm();drawGraph();checkLocal();status();
   }
   async function action(work){if(busy)return;busy=true;try{await work();}catch(error){if(!error.stale&&generation===state.requestGeneration){status(error.message);showToast('Не удалось применить',error.message,'error');}}finally{busy=false;}}

@@ -47,17 +47,23 @@ test("text buttons carry only their label and there are no refresh buttons", asy
 
 test("selected tab and selected chip are clearly distinguishable", async ({ page }) => {
   await open(page);
-  await page.evaluate(() => window.navigateTo("chat-filter"));
-  const tabs = page.locator("#cf-tabs .ui-tab");
+  await page.evaluate(() => {
+    const bar = document.createElement("div");
+    bar.id = "tab-sample";
+    bar.className = "panel-tabs";
+    bar.innerHTML = '<button type="button" class="active">Первая</button><button type="button">Вторая</button><button type="button">Третья</button>';
+    document.querySelector("#content-area").prepend(bar);
+  });
+  const tabs = page.locator("#tab-sample .ui-tab");
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "false");
   const fill = (tab) => tab.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await fill(tabs.first())).not.toBe(await fill(tabs.nth(1)));
-  const wrap = await page.locator("#cf-tabs").evaluate((el) => getComputedStyle(el).flexWrap);
+  const wrap = await page.locator("#tab-sample").evaluate((el) => getComputedStyle(el).flexWrap);
   expect(wrap).toBe("nowrap");
-  await tabs.nth(1).focus();
+  await tabs.first().focus();
   await page.keyboard.press("ArrowRight");
-  await expect(tabs.nth(2)).toBeFocused();
+  await expect(tabs.nth(1)).toBeFocused();
 });
 
 test("journal filters live in a funnel menu with removable chips", async ({ page }) => {

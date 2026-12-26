@@ -103,7 +103,7 @@ export function exposeOpenQuickPlayerSearchModal() {
             <div class="modal-body">
                 <div class="form-group">
                     <label>Никнейм игрока</label>
-                    <input type="text" id="quick-dossier-search-name" placeholder="Введите ник игрока..." required autofocus autocomplete="off">
+                    <input type="search" id="quick-dossier-search-name" placeholder="Введите ник игрока..." required autofocus autocomplete="off">
                 </div>
                 <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">
                     Мгновенный переход к полному досье игрока: альты, история наказаний, активные ограничения и статистика.

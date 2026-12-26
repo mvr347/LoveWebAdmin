@@ -20,7 +20,7 @@ test("statistics keep the period and the inspector, keeps the period and the ins
   await page.locator(".ui-period-trigger").click();
   await page.locator('[data-period-preset="7d"]').click();
   await expect(page.locator("[data-period-label]")).toContainText("7 дней");
-  await page.locator('[data-db-tab="players"]').click();
+  await page.locator('#sidebar-nav [data-nav="database:players"]').click();
   await expect(page.locator("[data-period-label]")).toContainText("7 дней");
   await page.locator("#inspect-player-name").fill("Ada123");
   await page.locator("#btn-inspect-player").click();
@@ -32,12 +32,12 @@ test("every statistics tab draws a chart with a tooltip and a data table", async
   await ready(page);
   await database(page);
   for (const tab of ["online", "players", "performance", "moderation", "chat", "security"]) {
-    await page.locator('[data-db-tab="' + tab + '"]').click();
-    await expect(page.locator("#db-tab-" + tab)).toHaveAttribute("aria-selected", "true");
+    await page.locator('#sidebar-nav [data-nav="database:' + tab + '"]').click();
+    await expect(page.locator('#sidebar-nav [data-nav="database:' + tab + '"]')).toHaveAttribute("aria-current", "page");
     const svg = page.locator(".ui-chart svg").first();
     await expect(svg).toBeVisible();
-    const box = await svg.boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator("#db-body")).not.toHaveAttribute("aria-busy");
+    await svg.hover();
     await expect(page.locator(".ui-chart-tip").first()).toBeVisible();
     await expect(page.locator(".ui-chart-table").first()).toBeAttached();
   }

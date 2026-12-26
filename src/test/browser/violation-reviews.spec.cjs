@@ -19,8 +19,8 @@ test('staff can mark a real event as false positive; dates and VL are readable',
  await page.screenshot({path:'test-results/violation-review.png',fullPage:true});
 });
 test('ML review is available inside the stream without a model-management section',async({page})=>{
- await setup(page);await page.locator('#open-learning-reviews').click();const modal=page.locator('.learning-reviews');await expect(modal).toContainText('Клики');await modal.getByRole('button',{name:'Чистый',exact:true}).click();await page.locator('dialog button.primary').click();await expect(modal).toContainText('Образцов для обучения пока нет');expect((await page.evaluate(()=>window.reviewRequests))[0].path).toContain('/sample/S123/review');await expect(page.locator('[data-tab=models]')).toHaveCount(0);
+ await setup(page);await page.locator('#open-learning-reviews').click();const modal=page.locator('.learning-reviews');await expect(modal).toContainText('Клики');await modal.getByRole('button',{name:'Чистый',exact:true}).click();await page.locator('dialog button.primary').click();await expect(modal).toContainText('Образцов для обучения пока нет');expect((await page.evaluate(()=>window.reviewRequests))[0].path).toContain('/sample/S123/review');
 });
 test('legacy events cannot be assigned invented IDs',async({page})=>{
- await setup(page);await page.evaluate(()=>{delete window.reviewRows[0].id;});await page.locator('[data-tab=wave]').click();await page.locator('[data-tab=stream]').click();await expect(page.locator('.violation-card [data-review=legit]')).toBeDisabled();
+ await setup(page);await page.evaluate(()=>{delete window.reviewRows[0].id;});await page.locator('#sidebar-nav [data-nav="anticheat:wave"]').click();await page.locator('#sidebar-nav [data-nav="anticheat:stream"]').click();await expect(page.locator('.violation-card [data-review=legit]')).toBeDisabled();
 });

@@ -316,7 +316,7 @@ export async function renderPunishmentsView(
                         <button type="button" class="filter-tag-btn" data-status="EXPIRED">Истёкшие</button>
                     </div>
                     <div style="flex:1; min-width:260px;">
-                        <input type="text" id="reports-search-box" placeholder="Поиск по нарушителю, заявителю, причине или описанию...">
+                        <input type="search" id="reports-search-box" placeholder="Поиск по нарушителю, заявителю, причине или описанию...">
                     </div>
                 </div>
 

@@ -27,6 +27,16 @@ import { openAdminSettingsModal } from "./settings.js";
 import { renderPunishmentsView, updateReportsBadge, paintReportsBadge } from "./moderation.js";
 import { renderDashboardView } from "./dashboard.js";
 import { showSkeleton, hideSkeleton } from "../core/loading.js";
+import {
+  installSubsectionSwitch,
+  paintSubsections,
+  rememberSubsection,
+  renderNavBranch,
+  routeHash,
+  routeOf,
+  subsectionsOf,
+  toggleBranch,
+} from "./subsections.js";
 // Secondary routes are lazy-loaded in navigateTo() to reduce initial boot payload.
 // ---------- Main Application Layout (Sidebar + Viewport) ----------
 
@@ -133,9 +143,11 @@ export function renderAppLayout() {
                         )
                         .join("")}
                     </nav>
+                    <!-- Подразделы: телефон и свёрнутое боковое меню -->
+                    <div class="subsection-switch" id="subsection-switch" data-open="false" hidden></div>
 
                     <!-- Content Body -->
-                    <div class="ui-loading-status" id="content-status" role="status"></div>
+                    <div class="ui-loading-status" id="content-loading-status" role="status"></div>
                     <div class="content-area" id="content-area" tabindex="-1">
                         <!-- Active view renders here -->
                     </div>
@@ -199,6 +211,7 @@ export function renderAppLayout() {
       const item = event.target.closest("[data-compact-nav]");
       if (item) navigateTo(item.dataset.compactNav);
     });
+  installSubsectionSwitch(navigateTo);
   renderSidebarNav();
 
   document.getElementById("sidebar-brand-home")?.addEventListener("click", () => {
@@ -295,6 +308,12 @@ export function renderAppLayout() {
     }
     const item = e.target.closest(".nav-item");
     if (!item) return;
+    const branch = item.matches(".nav-branch-trigger") && item.closest("[data-nav-branch]");
+    // Стрелка только раскрывает список; повторное нажатие на открытый раздел сворачивает его.
+    if (branch && (e.target.closest("[data-branch-arrow]") || item.dataset.nav === state.activeNavSection)) {
+      toggleBranch(branch);
+      return;
+    }
     const navId = item.dataset.nav;
     if (navId) navigateTo(navId);
   });
@@ -375,11 +394,12 @@ export function renderAppLayout() {
   const route = new URLSearchParams(location.hash.slice(1));
   const section = route.get("section") || userPrefs.startPage;
   const visible = state.SECTIONS.filter(isSectionVisible);
+  const tab = route.get("tab");
   if (section && visible.some((s) => s.id === section))
     state.activeNavSection = section;
   else if (!visible.some((s) => s.id === state.activeNavSection))
     state.activeNavSection = visible[0]?.id || "dashboard";
-  navigateTo(state.activeNavSection, false);
+  navigateTo(tab && state.activeNavSection === section ? `${section}:${tab}` : state.activeNavSection, false);
   const player = route.get("player");
   if (player && /^[A-Za-z0-9_]{1,16}$/.test(player) && hasPerm("VIEW_PLAYERS"))
     window.viewPlayerProfile(player);
@@ -393,7 +413,7 @@ export function installHistoryNavigation() {
     const route = new URLSearchParams(location.hash.slice(1));
     const section = route.get("section") || "dashboard";
     if (state.SECTIONS.some((s) => s.id === section && isSectionVisible(s)))
-      navigateTo(section, false);
+      navigateTo(route.get("tab") ? `${section}:${route.get("tab")}` : section, false);
     const player = route.get("player");
     if (
       player &&
@@ -543,6 +563,8 @@ export function renderSidebarNav(force = false) {
     if (!s) return "";
     const isActive = s.id === state.activeNavSection;
     const keyShortcut = s.num === 10 ? "0" : s.num;
+    if (subsectionsOf(s.id).length > 1)
+      return renderNavBranch(s.id, customLabel || s.label, `${customLabel || s.label}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}`);
     return `<button type="button" class="nav-item ${isActive ? "active" : ""}" data-nav="${s.id}" ${isActive ? 'aria-current="page"' : ""} data-tooltip="${esc(customLabel || s.label)}${keyShortcut !== undefined ? ` (Клавиша: ${keyShortcut})` : ""}">
       <span class="nav-label">${esc(customLabel || s.label)}</span>
       ${s.id === "punishments" || s.id === "reports" ? '<span class="nav-counter-badge" id="reports-pending-badge" style="display:none;">0</span>' : ""}
@@ -713,11 +735,10 @@ function revealCompactNavItem() {
 }
 
 export async function navigateTo(sectionId, recordHistory = true) {
-  let settingsTab = null;
-  if (typeof sectionId === "string" && sectionId.startsWith("settings:")) {
-    settingsTab = sectionId.slice("settings:".length);
-    sectionId = "settings";
-  }
+  // «раздел:подраздел»: подразделы живут в боковом меню и открываются как обычные страницы.
+  const [base, subsection = null] = String(sectionId).split(":");
+  sectionId = base;
+  const settingsTab = base === "settings" ? subsection : null;
   if(sectionId === "punishments") sectionId="restrictions";
   if(sectionId === "bans"){state.punishmentWorkspace={...(state.punishmentWorkspace||{}),kind:"ban",stage:"active",page:0,query:"",actor:"",from:"",to:""};sectionId="restrictions";}
   const target = state.SECTIONS.find((s) => s.id === sectionId);
@@ -727,13 +748,14 @@ export async function navigateTo(sectionId, recordHistory = true) {
   // Панели фильтров живут в <body>: убираем прежние, чтобы не копились дубли полей.
   document.querySelectorAll("dialog.ui-drawer").forEach((drawer) => drawer.remove());
   captureView();
+  rememberSubsection(sectionId, subsection);
   if (recordHistory)
     history.pushState(
       {
         section: sectionId,
       },
       "",
-      "#section=" + encodeURIComponent(sectionId),
+      routeHash(sectionId),
     );
   clearPollers();
   state.activeNavSection = sectionId;
@@ -755,6 +777,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
     )
     .forEach((el) => {
       const navVal = el.dataset.nav || el.dataset.compactNav;
+      if (el.closest("[data-nav-branch]")) return; // этим занимается paintSubsections
       const isMatch =
         navVal === sectionId ||
         (sectionId === "settings" && navVal === `settings:${state.activeSettingsTab}`) ||
@@ -765,6 +788,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
       if (isMatch) el.setAttribute("aria-current", "page");
       else el.removeAttribute("aria-current");
     });
+  paintSubsections(sectionId);
   revealCompactNavItem();
 
   // Update topbar breadcrumbs on the left
@@ -793,6 +817,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
   }
   const area = document.getElementById("content-area");
   if (!area) return;
+  const route = routeOf(sectionId);
   // Скелетон нужен только пока показывать нечего; иначе прежний экран остаётся до готовности нового.
   const empty = !area.firstElementChild;
   if (empty) showSkeleton(area, sectionId === "dashboard" ? "cards" : "page");
@@ -898,11 +923,11 @@ export async function navigateTo(sectionId, recordHistory = true) {
   } catch (error) {
     console.error("Не удалось открыть раздел", sectionId, error);
     area.innerHTML = `<div class="reference-error" role="alert">Не удалось открыть раздел: ${esc(error?.message || "ошибка загрузки")}. <button type="button" class="secondary btn-sm" id="section-retry">Повторить</button></div>`;
-    area.querySelector("#section-retry")?.addEventListener("click", () => navigateTo(sectionId, false));
+    area.querySelector("#section-retry")?.addEventListener("click", () => navigateTo(route, false));
   } finally {
     hideSkeleton(area);
   }
-  await restoreView(sectionId);
+  await restoreView(route);
 }
 export function exposeNavigateTo() {
   window.navigateTo = navigateTo;

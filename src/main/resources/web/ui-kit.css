@@ -792,3 +792,76 @@ dialog.ui-filter-menu::backdrop { background: transparent; }
 
 /* Кнопки без собственного класса шрифта брали системный (Arial) и отличались от соседних. */
 button, input, select, textarea { font-family: inherit; }
+
+/* ---------- Подразделы: раскрывающийся пункт меню и список над страницей (телефон) ---------- */
+.nav-branch-trigger { padding-right: 4px; }
+.nav-branch-trigger .nav-label { flex: 1; }
+.nav-branch-arrow {
+  display: grid; place-items: center; flex: none; width: 28px; height: 26px; margin: -2px 0;
+  border-radius: 6px; color: var(--text-muted);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.nav-branch-arrow:hover { background: var(--border); color: var(--text-heading); }
+.nav-branch-arrow svg { transition: transform 260ms cubic-bezier(.22, 1, .36, 1); }
+[data-open="true"] > button .nav-branch-arrow svg { transform: rotate(90deg); }
+.nav-branch.current > .nav-branch-trigger { color: var(--text-heading); font-weight: 600; }
+.nav-branch-content {
+  display: grid; grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms cubic-bezier(.22, 1, .36, 1);
+}
+[data-open="true"] > .nav-branch-content { grid-template-rows: 1fr; }
+.nav-branch-inner {
+  min-height: 0; overflow: hidden; visibility: hidden; opacity: 0;
+  transition: opacity 200ms ease, visibility 0s 280ms;
+}
+[data-open="true"] > .nav-branch-content > .nav-branch-inner {
+  visibility: visible; opacity: 1; transition: opacity 260ms ease 40ms, visibility 0s;
+}
+.nav-branch-list {
+  display: flex; flex-direction: column; gap: 2px;
+  margin-left: 14px; padding: 2px 0 4px 8px; border-left: 1px solid var(--border-light);
+}
+.nav-branch-list .nav-item { min-height: 32px; color: var(--text-secondary); }
+.nav-branch-list .nav-item.active { color: var(--text-heading); }
+.nav-count { margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.app-sidebar.collapsed .nav-branch-arrow,
+.app-sidebar.collapsed .nav-branch-content { display: none; }
+
+.subsection-switch { display: none; position: relative; z-index: 20; flex: none; padding: 10px 12px; background: var(--bg-surface); border-bottom: 1px solid var(--border); }
+.app-sidebar.collapsed ~ .main-viewport .subsection-switch:not([hidden]) { display: block; }
+@media (max-width: 768px) { .subsection-switch:not([hidden]) { display: block; } }
+.subsection-switch-trigger {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 42px; padding: 8px 8px 8px 14px;
+  border: 1px solid var(--border-light); border-radius: 8px; background: var(--input-bg); color: var(--text-heading);
+  font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.subsection-switch[data-open="true"] .subsection-switch-trigger { border-color: var(--accent); }
+/* Список раскрывается вниз, поэтому и стрелка смотрит вниз, а у открытого — вверх. */
+.subsection-switch-trigger .nav-branch-arrow svg { transform: rotate(90deg); }
+.subsection-switch[data-open="true"] .subsection-switch-trigger .nav-branch-arrow svg { transform: rotate(-90deg); }
+.subsection-switch .nav-branch-list { margin: 0; padding: 6px 0 0; border: 0; }
+.subsection-switch .nav-item { min-height: 42px; font-size: 14px; }
+body.reduce-motion :is(.nav-branch-arrow, .nav-branch-arrow svg, .nav-branch-content, .nav-branch-inner) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-branch-arrow, .nav-branch-arrow svg, .nav-branch-content, .nav-branch-inner { transition: none !important; }
+}
+
+/* ---------- Лупа в каждом поле поиска. Отдельная разметка не нужна: достаточно type="search" ---------- */
+.ui-filterbar-search > input[type] { padding-left: 34px !important; }
+input[type="search"]:not(.ui-filterbar-search > *) {
+  padding-left: 34px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b8b93' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: 12px center !important;
+}
+
+/* ---------- Античит: списки в той же панели, что жалобы и обращения ---------- */
+.reference-panel-head .live-beacon { font: inherit; font-size: 12px; letter-spacing: 0; color: var(--text-muted); }
+.reference-panel-head .live-beacon-dot { width: 7px; height: 7px; box-shadow: none; }
+.anticheat-stream-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel-list .violation-card { margin: 0; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 16px; }
+.panel-list .violation-card:last-child { border-bottom: 0; }
+.panel-list .table-wrap { border: 0; border-radius: 0; margin: 0; }
+@media (min-width: 1200px) { .panel-list .violation-actions { flex-direction: row; } }
+@media (max-width: 600px) { .anticheat-stream-tools button { flex: 1 1 auto; } }
+.search-shortcut-badge { white-space: nowrap; }

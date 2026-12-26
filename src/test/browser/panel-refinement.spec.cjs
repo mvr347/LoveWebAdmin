@@ -91,9 +91,9 @@ test("punishment switches retain the workspace and only show real pagination", a
 });
 test("empty wave is styled and cannot be executed", async ({ page }) => {
   await page.goto("/preview/");
-  await page.locator("[data-nav=anticheat]").click();
-  await page.locator("[data-tab=wave]").click();
-  await expect(page.locator(".wave-hero")).toContainText("Волна наказаний");
+  await page.evaluate(() => window.navigateTo("anticheat"));
+  await page.locator('#sidebar-nav [data-nav="anticheat:wave"]').click();
+  await expect(page.locator("#content-area h2")).toContainText("Волна наказаний");
   await expect(page.locator("#wave-execute")).toBeDisabled();
   await expect(page.locator("#wave-entries")).toContainText(
     "Наказаний в очереди нет",

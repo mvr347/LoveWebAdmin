@@ -76,7 +76,7 @@ export async function renderJournalView(mode = "server") {
                 </div>
                 <div class="form-group">
                     <label for="journal-filter-staff">Сотрудник</label>
-                    <input type="text" id="journal-filter-staff" placeholder="Ник сотрудника">
+                    <input type="search" id="journal-filter-staff" placeholder="Ник сотрудника">
                 </div>
                 <div class="form-group">
                     <label for="journal-filter-action">Тип действия</label>

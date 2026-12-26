@@ -1,9 +1,9 @@
 import { filterMenuFromButtons } from "../core/filterbar.js";
-import { swapContent } from "../core/transition.js";
 import {permissionEditor} from "../core/permission-editor.js";
 import { bindValidation } from "../core/form-validation.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
+import { currentSubsection } from "./subsections.js";
 import {
   api,
   attachPlayerAutocomplete,
@@ -22,22 +22,21 @@ import {
 
 export async function renderStaffView() {
   const area = document.getElementById("content-area");
-  let sub = "personnel"; // personnel | roles
+  const page = currentSubsection("staff");
+  const sub = page.id; // personnel | roles
   let currentFilter = "active"; // active | invites | review
+  let nameQuery = "";
+  const named = (row) => String(row.username || "").toLowerCase().includes(nameQuery);
 
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>${sub==="roles"?"Роли и права":"Сотрудники"}</h2>
-                    <p>Сотрудники, приглашения и роли веб-панели</p>
+                    <h2>${esc(page.title)}</h2>
+                    <p>${esc(page.intro)}</p>
                 </div>
                 <div class="view-actions" id="staff-header-actions">
                     <button type="button" class="primary" id="btn-add-staff">Добавить сотрудника</button>
                 </div>
-            </div>
-            <div class="workspace-primary-tabs" id="staff-sub-tabs" style="margin-bottom:18px;">
-                <button type="button" class="filter-tag-btn ${sub === "roles" ? "" : "active"}" data-sub="personnel">Персонал</button>
-                <button type="button" class="filter-tag-btn ${sub === "roles" ? "active" : ""}" data-sub="roles">Роли</button>
             </div>
             <div id="staff-tab-body"></div>
         `;
@@ -45,7 +44,6 @@ export async function renderStaffView() {
   let adminsCache = [];
   let invitesCache = [];
   const mount = () => {
-    area.querySelector("h2").textContent=sub==="roles"?"Роли и права":"Сотрудники";
     const headerActions = document.getElementById("staff-header-actions");
     if (headerActions) {
       if (sub === "personnel") {
@@ -62,22 +60,16 @@ export async function renderStaffView() {
     }
     return sub === "personnel" ? renderPersonnelTab() : renderRolesTab();
   };
-  document.getElementById("staff-sub-tabs")?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-sub]");
-    if (!btn) return;
-    sub = btn.dataset.sub;
-    document
-      .querySelectorAll("#staff-sub-tabs .filter-tag-btn")
-      .forEach((b) => b.classList.toggle("active", b.dataset.sub === sub));
-    swapContent(mount);
-  });
 
   // ---------------- Personnel Tab ----------------
   async function renderPersonnelTab() {
     const container = document.getElementById("staff-tab-body");
     if (!container) return;
     container.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+                <section class="reference-panel panel-list">
+                <div class="reference-panel-head"><h3>Список сотрудников</h3></div>
+                <div class="reference-search">
+                    <div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" id="personnel-search" placeholder="Поиск по нику" aria-label="Поиск по нику" maxlength="32"></div>
                     <div class="filter-tags" id="personnel-filter-tags">
                         <button type="button" class="filter-tag-btn ${currentFilter === "active" ? "active" : ""}" data-filter="active">
                             <span>Активные сотрудники (<span id="count-active">0</span>)</span>
@@ -91,9 +83,14 @@ export async function renderStaffView() {
                     </div>
                 </div>
                 <div id="personnel-table-container">
-                    <div style="text-align:center; padding:30px; color:var(--text-muted);">Загрузка данных...</div>
+                    <p class="reference-empty muted">Загрузка списка…</p>
                 </div>
+                </section>
             `;
+    document.getElementById("personnel-search").addEventListener("input", (event) => {
+      nameQuery = event.target.value.trim().toLowerCase();
+      renderPersonnelList();
+    });
     document
       .getElementById("personnel-filter-tags")
       ?.addEventListener("click", (e) => {
@@ -107,7 +104,7 @@ export async function renderStaffView() {
           );
         renderPersonnelList();
       });
-    filterMenuFromButtons(document.getElementById("personnel-filter-tags"), { title: "Кого показать" });
+    filterMenuFromButtons(document.getElementById("personnel-filter-tags"), { anchor: container.querySelector(".ui-filterbar-search"), title: "Кого показать" });
     await loadPersonnelData();
   }
   async function loadPersonnelData() {
@@ -144,18 +141,15 @@ export async function renderStaffView() {
     const container = document.getElementById("personnel-table-container");
     if (!container) return;
     if (currentFilter === "invites") {
-      if (!invitesCache.length) {
+      const invites = invitesCache.filter(named);
+      if (!invites.length) {
         container.innerHTML = `
-                        <div style="text-align:center; padding:40px 20px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md); color:var(--text-muted);">
-                            <div style="margin-bottom:8px;">${renderSvgIcon("mail", "gray", 28)}</div>
-                            <div style="font-size:14px; font-weight:600; color:var(--text-main);">Нет активных приглашений</div>
-                            <div style="font-size:12px; margin-top:4px;">Нажмите «+ Добавить сотрудника», чтобы создать новый код приглашения</div>
-                        </div>
+                        <div class="reference-empty reference-empty-state"><h3>${nameQuery ? "Ничего не найдено" : "Нет активных приглашений"}</h3><p>${nameQuery ? "Проверьте ник." : "Нажмите «Добавить сотрудника», чтобы создать код приглашения."}</p></div>
                     `;
         return;
       }
       container.innerHTML = `
-                    <div class="table-wrap" style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md);">
+                    <div class="table-wrap">
                         <table>
                             <thead>
                                 <tr>
@@ -168,7 +162,7 @@ export async function renderStaffView() {
                                 </tr>
                             </thead>
                             <tbody>
-                                ${invitesCache
+                                ${invites
                                   .map((inv) => {
                                     const code = inv.code || "";
                                     const masked =
@@ -234,7 +228,7 @@ export async function renderStaffView() {
     }
 
     // Filter admins: active or review
-    let filteredAdmins = adminsCache.filter((a) => a.status === "ACTIVE");
+    let filteredAdmins = adminsCache.filter((a) => a.status === "ACTIVE" && named(a));
     if (currentFilter === "review") {
       filteredAdmins = filteredAdmins.filter((a) => {
         const expiry = a.roleExpiresAt || 0;
@@ -244,16 +238,12 @@ export async function renderStaffView() {
     }
     if (!filteredAdmins.length) {
       container.innerHTML = `
-                    <div style="text-align:center; padding:40px 20px; background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md); color:var(--text-muted);">
-                        <div style="font-size:14px; font-weight:600; color:var(--text-main);">
-                            ${currentFilter === "review" ? "Нет сотрудников, требующих решения по испытательному сроку" : "Нет активных сотрудников"}
-                        </div>
-                    </div>
+                    <div class="reference-empty reference-empty-state"><h3>${nameQuery ? "Ничего не найдено" : currentFilter === "review" ? "Нет сотрудников, требующих решения по испытательному сроку" : "Нет активных сотрудников"}</h3></div>
                 `;
       return;
     }
     container.innerHTML = `
-                <div class="table-wrap" style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md);">
+                <div class="table-wrap">
                     <table>
                         <thead>
                             <tr>

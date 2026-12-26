@@ -13,7 +13,7 @@ test('theme survives reload and login screen',async({page})=>{
  await page.evaluate(()=>LovePreview.model.scenario('login'));await page.reload();await expect(page.locator('#login-user')).toBeVisible();expect(await page.locator('body').evaluate(e=>e.classList.contains('theme-light'))).toBe(light);
 });
 test('permissions have groups, search and automatic read dependencies',async({page})=>{
- await ready(page);await page.locator('[data-nav=staff]').click();await page.locator('#staff-sub-tabs [data-sub=roles]').click();await page.locator('#btn-create-role').click();
+ await ready(page);await page.evaluate(() => window.navigateTo("staff"));await page.locator('#sidebar-nav [data-nav="staff:roles"]').click();await page.locator('#btn-create-role').click();
  await expect(page.locator('.permission-group')).toHaveCount(9);await expect(page.locator('.permission-group summary')).toContainText(['Игровое содержимое']);await expect(page.locator('.permission-card[data-permission=VIEW_PLAYER_INVENTORY]')).toHaveCount(0);
  await page.locator('.role-perm-cb[value=MANAGE_REPORTS]').check();await expect(page.locator('.role-perm-cb[value=VIEW_REPORTS]')).toBeChecked();
  await page.locator('.role-perm-cb[value=PUBLISH_CONTENT]').check();await expect(page.locator('.role-perm-cb[value=MANAGE_CONTENT]')).toBeChecked();await expect(page.locator('.role-perm-cb[value=VIEW_CONTENT]')).toBeChecked();

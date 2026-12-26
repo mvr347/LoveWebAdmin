@@ -1,5 +1,5 @@
 import { filterMenuFromButtons } from "../core/filterbar.js";
-import { swapContent } from "../core/transition.js";
+import { currentSubsection } from "./subsections.js";
 import { api, esc, fmtTime, hasPerm, showToast } from "./ui.js";
 
 // ==========================================================================
@@ -16,19 +16,15 @@ let wordLoad = 0;
 
 export async function renderChatFilterView() {
   const visit = ++viewLoad;
+  const page = currentSubsection("chat-filter");
   ++wordLoad;
   const area = document.getElementById("content-area");
   area.innerHTML = `
     <div class="view-header">
       <div class="view-title-block">
-        <h2>Фильтр чата</h2>
-        <p>Слова, проверка текста и настройки фильтра</p>
+        <h2>${esc(page.title)}</h2>
+        <p>${esc(page.intro)}</p>
       </div>
-    </div>
-    <div class="workspace-primary-tabs" id="cf-tabs" role="tablist" aria-label="Разделы фильтра чата">
-      <button type="button" class="sub-tab-btn active" role="tab" aria-selected="true" data-tab="words">Слова</button>
-      <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="check">Проверка текста</button>
-      <button type="button" class="sub-tab-btn" role="tab" aria-selected="false" data-tab="settings">Настройки</button>
     </div>
     <div id="cf-content"></div>`;
   const content = area.querySelector("#cf-content");
@@ -42,18 +38,12 @@ export async function renderChatFilterView() {
   }
   if (visit !== viewLoad || !area.querySelector("#cf-content")) return;
   if (!status.available) {
-    area.querySelector("#cf-tabs").hidden = true;
     content.innerHTML = `<div class="stat-card"><div class="stat-label">Фильтр чата недоступен</div><p>Модуль фильтра не установлен или ещё не загрузился. Откройте раздел позже.</p></div>`;
     return;
   }
   const tabs = { words: wordsTab, check: checkTab, settings: settingsTab };
   const open = async (name) => {
     ++wordLoad;
-    area.querySelectorAll("#cf-tabs .sub-tab-btn").forEach((b) => {
-      const active = b.dataset.tab === name;
-      b.classList.toggle("active", active);
-      b.setAttribute("aria-selected", String(active));
-    });
     content.replaceChildren();
     try {
       await tabs[name](content, canManage);
@@ -61,8 +51,7 @@ export async function renderChatFilterView() {
       content.innerHTML = `<p class="error">${esc(error.message)}</p>`;
     }
   };
-  area.querySelectorAll("#cf-tabs .sub-tab-btn").forEach((b) => b.addEventListener("click", () => swapContent(() => open(b.dataset.tab))));
-  await open("words");
+  await open(page.id);
 }
 
 // ---------------------------------------------------------------- слова
@@ -176,8 +165,7 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
 // ---------------------------------------------------------------- проверка текста
 
 async function checkTab(content, canManage) {
-  content.innerHTML = `<section class="ui-panel cf-check"><header><h3>Проверка текста</h3><p>Ничего не отправляется в чат: показывает, как фильтр обработает фразу.</p></header>
-    <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0 0 12px;">Проверка ничего не отправляет в чат: показывается, что сделает фильтр с текстом.</p>
+  content.innerHTML = `<section class="ui-panel cf-check"><header><h3>Сообщение</h3><p>Ничего не отправляется в чат.</p></header>
     <div class="form-group"><textarea id="cf-text" rows="4" maxlength="500" placeholder="Введите фразу для проверки"></textarea></div>
     <div style="margin-bottom:16px;"><button class="primary" type="button" id="cf-run">Проверить</button></div>
     <div id="cf-result"></div></section>`;

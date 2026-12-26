@@ -49,11 +49,7 @@ async function installChatFilterMock(page) {
 }
 
 async function nav(page, id) {
-  const desktop = page.locator(`[data-nav="${id}"]`);
-  await ((await desktop.isVisible())
-    ? desktop
-    : page.locator(`[data-compact-nav="${id}"]`)
-  ).click();
+  await page.evaluate((route) => window.navigateTo(route), id);
 }
 
 test("chatfilter words tab renders controls cleanly without null addEventListener errors", async ({
@@ -79,18 +75,12 @@ test("content editor omits green connected banner and workflow stepper, keeps to
 }) => {
   const errors = await gotoPreview(page);
   await nav(page, "content");
-  await expect(page.locator("#content-kinds")).toBeVisible();
+  await expect(page.locator("#content-area h2")).toHaveText("Контракты");
   await expect(page.locator(".content-workflow")).toHaveCount(0);
   await expect(page.locator(".content-availability")).toHaveCount(0);
   await expect(page.locator('[role="toolbar"]')).toBeVisible();
 
-  const tabTops = await page.locator('#content-kinds [role="tab"]').evaluateAll((els) =>
-    els.filter((el) => el.offsetParent !== null).map((el) => Math.round(el.getBoundingClientRect().top)),
-  );
-  expect(tabTops.length).toBeGreaterThan(1);
-  expect(Math.max(...tabTops) - Math.min(...tabTops)).toBeLessThanOrEqual(4);
-
-  await page.locator('#content-kinds [role="tab"]').nth(1).click();
+  await nav(page, "content:stories");
   await expect(page.locator("#content-list")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -99,8 +89,7 @@ test("server access whitelist and operators cards render and update players clea
   page,
 }) => {
   const errors = await gotoPreview(page);
-  await nav(page, "server");
-  await page.locator('#server-sub-tabs [data-sub="whitelist"]').click();
+  await nav(page, "server:whitelist");
 
   const whitelistCard = page.locator('.server-access-card[data-access="whitelist"]');
   const opsCard = page.locator('.server-access-card[data-access="ops"]');
@@ -174,6 +163,7 @@ test("journal hides action filter in server mode and provides routine command to
   await nav(page, "journal");
   await expect(page.locator("#journal-filter-action")).toBeHidden();
 
+  await page.locator("#content-area .ui-filter-trigger").first().click();
   await page.locator('[data-sub="COMMANDS"]').click();
   const routineToggle = page.locator("#journal-show-routine");
   await expect(routineToggle).toBeVisible();
@@ -275,7 +265,6 @@ test("standardized settings, anticheat toolbar, and chatfilter long regex cells 
     });
   });
   await nav(page, "chat-filter");
-  await expect(page.locator("#cf-tabs.workspace-primary-tabs")).toBeVisible();
   await expect(page.locator(".cf-word-cell").first()).toBeVisible();
   const cfOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

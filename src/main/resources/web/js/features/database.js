@@ -1,18 +1,10 @@
-import { swapContent } from "../core/transition.js";
+import { state } from "../state.js";
+import { currentSubsection } from "./subsections.js";
 import { trustScoreCard } from "../core/trust-score.js";
 import { createPeriodPicker, resolveRange } from "../core/period-picker.js";
 import { drawChart, formatNumber, heatmap, sparkline, topList } from "../core/charts.js";
 import { api, esc, fmtDuration, fmtTime, playerAvatarUrl, renderSvgIcon } from "./ui.js";
-// Информация: вкладки статистики в стиле Cloudflare Analytics. Период — справа в полосе вкладок.
-
-const TABS = [
-  ["online", "Онлайн"],
-  ["players", "Игроки"],
-  ["performance", "Производительность"],
-  ["moderation", "Модерация"],
-  ["chat", "Чат"],
-  ["security", "Безопасность"],
-];
+// Информация: подразделы статистики. Период — справа от заголовка.
 
 const card = (label, value, hint = "", spark = "") =>
   `<div class="stat-card ui-kpi"><div class="stat-label">${esc(label)}</div><div class="stat-value">${value}</div>${hint ? `<div class="stat-sub">${esc(hint)}</div>` : ""}${spark}</div>`;
@@ -24,18 +16,15 @@ export async function renderDatabaseView() {
   const area = document.getElementById("content-area");
   const lifetime = {};
   area.databaseOwner = lifetime;
-  let tab = "online";
-  let period = { preset: "24h" };
+  const page = currentSubsection("database");
+  const tab = page.id;
+  // Период общий для всех подразделов: переход между ними не должен его сбрасывать.
+  let period = state.databasePeriod || { preset: "24h" };
   let generation = 0;
   area.innerHTML = `
-    <div class="view-header"><div class="view-title-block"><h2>Информация</h2><p>Онлайн, игроки, производительность и активность сервера</p></div></div>
-    <div class="ui-tabs-bar">
-      <div class="ui-tabs" id="db-tabs" role="tablist" aria-label="Разделы статистики" data-activate-manual>
-        ${TABS.map(([id, label]) => `<button type="button" class="${id === tab ? "active" : ""}" role="tab" id="db-tab-${id}" aria-controls="db-body" data-db-tab="${id}">${esc(label)}</button>`).join("")}
-      </div>
-      <div class="ui-tabs-actions" id="db-periods"></div>
-    </div>
-    <div id="db-body" role="tabpanel" aria-labelledby="db-tab-online" class="ui-stats-body"></div>`;
+    <div class="view-header"><div class="view-title-block"><h2>${esc(page.title)}</h2><p>${esc(page.intro)}</p></div>
+      <div class="view-actions" id="db-periods"></div></div>
+    <div id="db-body" class="ui-stats-body"></div>`;
   const body = area.querySelector("#db-body");
   const range = () => resolveRange(period);
   const fetchSeries = (metric) => {
@@ -155,22 +144,11 @@ export async function renderDatabaseView() {
     }
   }
 
-  area.querySelector("#db-tabs").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-db-tab]");
-    if (!button || button.dataset.dbTab === tab) return;
-    tab = button.dataset.dbTab;
-    area.querySelectorAll("[data-db-tab]").forEach((item) => {
-      item.classList.toggle("active", item === button);
-      item.setAttribute("aria-selected", String(item === button));
-    });
-    body.setAttribute("aria-labelledby", button.id);
-    swapContent(load);
-  });
   createPeriodPicker({
     host: area.querySelector("#db-periods"),
     value: period,
     onChange: (next) => {
-      period = next;
+      period = state.databasePeriod = next;
       load();
     },
   });

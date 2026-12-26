@@ -2173,7 +2173,8 @@
                 status: "Тестовый подозреваемый",
               })),
           );
-        if (n === "violations" || n === "punishments") return [];
+        if (n === "violations") return clone(state.violations || []);
+        if (n === "punishments") return [];
         if (n === "player") {
           const pl =
             state.players.find((p) => p.uuid === parts[3]) || player(parts[3]);
@@ -2352,7 +2353,18 @@
         state.scenario = "onboarding";
       } else if(name==='support'){
         (state.support||=[]).push({id:id(),nick:'Ada123',topic:'question',topicLabel:'Вопрос по игре',body:'Тестовое обращение: как открыть торговую точку?',status:'OPEN',createdAt:clock(),hasChannel:false,assignee:''});
-      } else if(name==='cases'){scenario('report');scenario('appeal');scenario('support');}
+      } else if(name==='cases'){
+        scenario('report');scenario('appeal');scenario('support');
+        // Наполненные страницы античита: пустые очереди не показывают, как выглядит работа с ними.
+        const nick=(i)=>state.players[i%state.players.length].name, minute=60;
+        state.moderationWave=[
+          {event:'demo-1',name:nick(0),reason:'KillAura',duration:2592000,state:'QUEUED'},
+          {event:'demo-2',name:nick(1),reason:'Speed',duration:604800,state:'QUEUED'},
+          {event:'demo-3',name:nick(2),reason:'Fly',duration:-1,state:'REVIEW'},
+        ];
+        state.violations=[['KillAura',24.5,1],['Reach',6.2,4],['Speed',11,9],['Timer',3.5,16],['Scaffold',8,25]].map(([checkName,vl,ago],i)=>(
+          {id:900+i,revision:0,name:nick(i),playerName:nick(i),uuid:state.players[i%state.players.length].uuid,checkName,vl,timestamp:clock()-ago*minute,explanation:'Тестовое срабатывание'}));
+      }
       else if (name === "report") createReport();
       else if (name === "ban") createBan({ targetName: "Ada123" });
       else if (name === "appeal") {

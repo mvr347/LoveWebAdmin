@@ -1,9 +1,10 @@
 import { filterMenuFromButtons } from "../core/filterbar.js";
-import { swapContent, setMarkup } from "../core/transition.js";
+import { setMarkup } from "../core/transition.js";
 import {trustScoreCard} from "../core/trust-score.js";
 import { renderGameAccess } from "./server-access.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
+import { currentSubsection } from "./subsections.js";
 import {
   api,
   confirmAction,
@@ -20,52 +21,20 @@ import {
 // 5. СЕРВЕР (ИГРОКИ, КОНСОЛЬ, WHITELIST & OPs)
 // ==========================================================================
 
-export async function renderServerView(initialTab = "players") {
+export async function renderServerView() {
   const area = document.getElementById("content-area");
-  const tabs = [
-    ["players", "Список игроков", hasPerm("VIEW_PLAYERS")],
-    ["console", "Консоль сервера", hasPerm("EXECUTE_COMMANDS")],
-    [
-      "whitelist",
-      "Вход и операторы",
-      hasPerm("MANAGE_WHITELIST") || hasPerm("MANAGE_OPERATORS"),
-    ],
-  ].filter((t) => t[2]);
-  let subTab = tabs.some((t) => t[0] === initialTab)
-    ? initialTab
-    : tabs[0]?.[0];
-
+  const sub = currentSubsection("server");
+  const subTab = sub?.id;
   area.innerHTML = `
             <div class="view-header">
                 <div class="view-title-block">
-                    <h2>Управление сервером</h2>
-                    <p>Досье игроков, интерактивная консоль и администрирование списков доступа</p>
+                    <h2>${esc(sub?.title || "Управление сервером")}</h2>
+                    <p>${esc(sub?.intro || "Нет доступных подразделов")}</p>
                 </div>
             </div>
 
-            <!-- Sub Tabs -->
-            <div class="workspace-primary-tabs" id="server-sub-tabs" role="tablist" aria-label="Разделы сервера">
-                ${tabs.map(([id, label]) => `<button type="button" class="filter-tag-btn ${id === subTab ? "active" : ""}" role="tab" aria-selected="${id === subTab}" data-sub="${id}">${label}</button>`).join("")}
-            </div>
-
-            <div id="server-tab-container">
-                <!-- Dynamic tab view -->
-            </div>
+            <div id="server-tab-container"></div>
         `;
-  document.getElementById("server-sub-tabs")?.addEventListener("click", (e) => {
-    const btn = e.target.closest(".filter-tag-btn");
-    if (!btn) return;
-    document
-      .querySelectorAll("#server-sub-tabs .filter-tag-btn")
-      .forEach((b) => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
-      });
-    btn.classList.add("active");
-    btn.setAttribute("aria-selected", "true");
-    subTab = btn.dataset.sub;
-    swapContent(mountSubTab);
-  });
 
   // Server auto-refresh
   state.pollers["server_auto_refresh"] = setInterval(() => {
@@ -673,7 +642,7 @@ export async function renderServerConsoleTab(container) {
   container.innerHTML = `
             <div class="terminal-window">
                 <div class="terminal-header">
-                    <span style="font-family:'Outfit'; font-weight:700; color:var(--text-heading); font-size:13px;">Консоль сервера MINECRAFT</span>
+                    <span style="font-weight:600; color:#fff; font-size:13px;">Вывод сервера</span>
                     <span class="badge green">Доступ к командам сервера</span>
                 </div>
                 <div class="terminal-logs-body" id="console-logs-body">
