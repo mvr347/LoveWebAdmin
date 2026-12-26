@@ -1,3 +1,4 @@
+import { applyDesign, startExperienceBar } from "../core/design.js";
 import { swapContent } from "../core/transition.js";
 import {renderPunishments} from "./punishments.js";
 import { renderSeparatedCases, renderSeparatedPenalties } from "./separated-workspace.js";
@@ -24,6 +25,7 @@ import {
   updateNotificationsBadge,
 } from "./notifications.js";
 import { openAdminSettingsModal } from "./settings.js";
+import { savePreferences } from "./appearance.js";
 import { renderPunishmentsView, updateReportsBadge, paintReportsBadge } from "./moderation.js";
 import { renderDashboardView } from "./dashboard.js";
 import { showSkeleton, hideSkeleton } from "../core/loading.js";
@@ -76,7 +78,7 @@ export function renderAppLayout() {
                     <!-- Sticky Sidebar Footer (Kumo) -->
                     <div class="sidebar-footer">
                         <button type="button" class="sidebar-collapse-btn" id="sidebar-toggle-btn" aria-label="Свернуть или развернуть меню" data-tooltip="Свернуть / развернуть панель">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                            <svg data-icon="sidebar" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
                                 <path d="M21.25 6.72v10.56a2.97 2.97 0 0 1-2.97 2.97H5.72a2.97 2.97 0 0 1-2.97-2.97V6.72a2.97 2.97 0 0 1 2.97-2.97h12.56a2.97 2.97 0 0 1 2.97 2.97"></path>
                                 <path d="M8.5 4.2v15.6"></path>
                             </svg>
@@ -102,7 +104,7 @@ export function renderAppLayout() {
 
                         <div class="topbar-center">
                             <button type="button" class="global-search-trigger" aria-label="Быстрый поиск" id="topbar-search-trigger" data-tooltip="Игроки, наказания и обращения (Ctrl+K)">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                <svg data-icon="search" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                                 <span>Поиск игроков, наказаний и обращений…</span>
                                 <span class="search-shortcut-badge">Ctrl + K</span>
                             </button>
@@ -116,7 +118,7 @@ export function renderAppLayout() {
 
                             <!-- Notifications Bell -->
                             <button type="button" class="topbar-icon-btn" id="topbar-notif-btn" aria-label="Оповещения" data-tooltip="Уведомления персонала">
-                                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                <svg data-icon="bell" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                                 <span class="notif-badge" id="topbar-notif-badge" style="display:none;">0</span>
                             </button>
 
@@ -127,11 +129,11 @@ export function renderAppLayout() {
 
                             <!-- Admin Settings Button -->
                             <button type="button" class="topbar-icon-btn" id="topbar-settings-btn" aria-label="Настройки панели" data-tooltip="Настройки администратора панели">
-                                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                <svg data-icon="gear" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                             </button>
 
                             <button type="button" class="topbar-icon-btn logout-btn" id="topbar-logout-btn" aria-label="Выйти из системы" data-tooltip="Выйти из системы">
-                                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                <svg data-icon="logout" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                             </button>
                         </div>
                     </header>
@@ -162,6 +164,11 @@ export function renderAppLayout() {
     state.browserStorage.getItem("wa_theme") || userPrefs.theme || document.documentElement.dataset.theme || "dark";
   applyUserTheme(savedTheme);
 
+  const design = applyDesign(userPrefs.design || state.browserStorage.getItem("wa_design"));
+  try {
+    state.browserStorage.setItem("wa_design", design);
+  } catch {}
+
   // Theme button click
   document
     .getElementById("topbar-theme-btn")
@@ -169,12 +176,8 @@ export function renderAppLayout() {
       const isLightNow = document.body.classList.contains("theme-light");
       const newTheme = isLightNow ? "dark" : "light";
       applyUserTheme(newTheme);
-      userPrefs.theme = newTheme;
       try {
-        await api("PUT", "/api/me/preferences", {
-          uiPreferences: userPrefs,
-        });
-        state.me.uiPreferences = JSON.stringify(userPrefs);
+        await savePreferences({ theme: newTheme });
       } catch (_) {}
     });
 
@@ -211,7 +214,10 @@ export function renderAppLayout() {
       const item = event.target.closest("[data-compact-nav]");
       if (item) navigateTo(item.dataset.compactNav);
     });
-  installSubsectionSwitch(navigateTo);
+  installSubsectionSwitch(navigateTo, {
+    // Разделы настроек живут не в общем реестре, но с телефона нужны так же.
+    settings: () => ({ items: getVisibleSettingsSubitems().map((item) => ({ id: item.tab, label: item.label })), active: state.activeSettingsTab }),
+  });
   renderSidebarNav();
 
   document.getElementById("sidebar-brand-home")?.addEventListener("click", () => {
@@ -451,6 +457,7 @@ export function startTopbarStatusPoller() {
 }
 function getVisibleSettingsSubitems() {
   const items = [
+    { id: "settings:appearance", tab: "appearance", label: "Оформление", everyone: true, icon: renderSvgIcon("palette", "violet", 16) },
     { id: "settings:server", tab: "server", label: "Сайт и сессии", perm: "MANAGE_PANEL_SETTINGS", icon: renderSvgIcon("server", "violet", 16) },
     { id: "settings:panel-security", tab: "panel-security", label: "Правила входа", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("shield", "green", 16) },
     { id: "settings:blacklist", tab: "blacklist", label: "Команды веб-консоли", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("ban", "red", 16) },
@@ -461,12 +468,12 @@ function getVisibleSettingsSubitems() {
   ];
   return items.filter((item) => {
     if (item.ownerOnly) return Boolean(state.me?.isOwner);
-    return state.me?.isOwner || hasPerm(item.perm);
+    return item.everyone || state.me?.isOwner || hasPerm(item.perm);
   });
 }
 
 const SIDEBAR_BACK_ARROW = `<svg width="15" height="15" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232,200a8,8,0,0,1-16,0,88.1,88.1,0,0,0-88-88H51.31l34.35,34.34a8,8,0,0,1-11.32,11.32l-48-48a8,8,0,0,1,0-11.32l48-48A8,8,0,0,1,85.66,61.66L51.31,96H128A104.11,104.11,0,0,1,232,200Z"></path></svg>`;
-const PIN_ICON = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+const PIN_ICON = `<svg data-icon="pin" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
 const KUMO_CHEVRON = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" class="kumo-chevron" aria-hidden="true"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"></path></svg>`;
 const KUMO_RIGHT_ARROW = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 256 256" class="kumo-cat-arrow" aria-hidden="true"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"></path></svg>`;
 
@@ -522,7 +529,7 @@ function togglePinnedSection(sectionId) {
 
 function renderKumoSearchBtn() {
   return `<button type="button" class="kumo-search-btn" data-kumo-search data-tooltip="Быстрый поиск (Ctrl+K)">
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <svg data-icon="search" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     <span class="sidebar-hide-collapsed kumo-search-text">Быстрый поиск...</span>
     <kbd class="sidebar-hide-collapsed kumo-search-kbd">Ctrl K</kbd>
   </button>`;
@@ -648,7 +655,7 @@ export function renderSidebarNav(force = false) {
   } else if (cat === "site" || cat === "settings") {
     const teamItems = [visibleMap.get("staff"), visibleMap.get("auth")].filter(Boolean);
     const settingsGroups = [
-      ["set-web", "Веб-панель", "server", ["server", "maintenance", "danger"]],
+      ["set-web", "Веб-панель", "server", ["appearance", "server", "maintenance", "danger"]],
       ["set-sec", "Безопасность", "shield", ["panel-security", "blacklist"]],
       ["set-discord", "Discord", "bell", ["discord", "preview"]],
     ];
@@ -917,6 +924,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
       break;
   }
   };
+  const loaded = startExperienceBar();
   try {
     // На пустом экране переходить не из чего: view transition лишь отложил бы отрисовку и спрятал скелетон.
     await (empty ? render() : swapContent(render));
@@ -926,6 +934,7 @@ export async function navigateTo(sectionId, recordHistory = true) {
     area.querySelector("#section-retry")?.addEventListener("click", () => navigateTo(route, false));
   } finally {
     hideSkeleton(area);
+    loaded();
   }
   await restoreView(route);
 }

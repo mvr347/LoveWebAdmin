@@ -1,0 +1,146 @@
+// Дизайн панели: «Базовый», «Хотбар», «Блоки». Вид целиком в minecraft.css, здесь только разметка для него:
+// какой блок или предмет подходит кнопке, предмет у заголовка раздела и полоса опыта.
+export const DESIGNS = [
+  { id: "base", label: "Базовый" },
+  { id: "hotbar", label: "Хотбар" },
+  { id: "blocks", label: "Блоки" },
+];
+const root = document.documentElement;
+export const normalizeDesign = (value) => (DESIGNS.some((d) => d.id === value) ? value : "base");
+export const currentDesign = () => root.dataset.design || "base";
+
+// Порядок важен: побеждает первое совпадение («разбанить» раньше «бан»).
+const RULES = [
+  ["stone", /назад|верн|отмен|закры|предыдущ|следующ|вперёд|более |выше|ниже|позже/],
+  ["magma", /удал|убрат|снять доступ|завершить все|кик/],
+  ["emerald", /разбан|одобр|сохран|подтверд|примен|принят|добав|созда|готов|прикреп|чистый|оставить|завершить/],
+  ["nether", /(^|[^а-яё])бан([^а-яё]|$)|мут([^а-яё]|$)|наказ|^чит$|исключ|волну/],
+  ["copper", /настро|измен|редакт|роль|парол|связ|сброс|свойств|фильтр/],
+  ["prismarine", /провер|показ|наблюд|альт|выполн|отправ|телепорт|загруз/],
+  ["planks", /досье|инфо|истор|журнал|откры|игрок|флаг|профил|апелл|задач|архив|в работу|оформ|ввест|подроб/],
+];
+const SKIP = ".ui-tab,.ui-chip,.ui-icon-button,.ui-select-trigger,.nav-item,#love-preview-banner *,#love-preview-tools *";
+const BUTTONS =
+  "button:is(.primary,.secondary,.danger,.success,.quick-action-btn),a:is(.primary,.secondary),.modal-footer>button";
+export function blockFor(text, { danger = false, primary = false } = {}) {
+  const value = text.trim().toLowerCase();
+  const hit = RULES.find(([, pattern]) => pattern.test(value));
+  return hit ? hit[0] : danger ? "magma" : primary ? "redstone" : "stone";
+}
+const SECTION_ITEMS = {
+  dashboard: "compass",
+  database: "chest",
+  journal: "clock",
+  reports: "info",
+  appeals: "dos",
+  support: "info",
+  server: "grass",
+  staff: "shield",
+  settings: "torch",
+  anticheat: "sword",
+  "penalty-history": "ban",
+  punishments: "ban",
+  "chat-filter": "hopper",
+  "game-auth": "shield",
+  auth: "shield",
+  content: "dos",
+  notifications: "info",
+};
+
+function paint() {
+  if (!root.dataset.design) return;
+  for (const button of document.querySelectorAll(BUTTONS)) {
+    const kind = button.matches(SKIP)
+      ? ""
+      : blockFor(button.textContent, { danger: button.matches(".danger"), primary: button.matches(".primary") });
+    if (!kind) button.removeAttribute("data-block");
+    else if (button.dataset.block !== kind) button.dataset.block = kind;
+  }
+  const section = new URLSearchParams(location.hash.slice(1)).get("section") || "dashboard";
+  const title = document.querySelector("#content-area h2");
+  const item = SECTION_ITEMS[section] || "compass";
+  if (title && title.dataset.item !== item) {
+    title.dataset.item = item;
+    title.style.setProperty("--it", `var(--it-${item})`);
+  }
+  for (const element of document.querySelectorAll(":is(#content-area,.modal-overlay) :is(td,div,p)")) {
+    const loading = !element.childElementCount && /^Загрузка/.test(element.textContent.trim());
+    if (loading !== element.classList.contains("mc-load")) element.classList.toggle("mc-load", loading);
+  }
+}
+let observer = null;
+/** Включает дизайн сразу, без перезагрузки. Сохранение выбора остаётся за вызывающим. */
+export function applyDesign(value) {
+  const design = normalizeDesign(value);
+  if (design === "base") {
+    delete root.dataset.design;
+    observer?.disconnect();
+    observer = null;
+    return design;
+  }
+  root.dataset.design = design;
+  if (!observer) {
+    // Колбэк выполняется до отрисовки кадра, поэтому кнопка не мелькает в обычном виде.
+    observer = new MutationObserver((records) => {
+      // Консоль дописывает строки постоянно, кнопок в них нет.
+      if (records.some(({ target }) => !(target.nodeType === 1 ? target : target.parentElement)?.closest(".terminal-window")))
+        paint();
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  paint();
+  return design;
+}
+// Выбранный слот: рамка остаётся на последней нажатой кнопке (на телефоне наведения нет).
+document.addEventListener(
+  "click",
+  (event) => {
+    const hit = root.dataset.design && event.target.closest?.("[data-block]");
+    if (!hit) return;
+    document.querySelector(".mc-sel")?.classList.remove("mc-sel");
+    hit.classList.add("mc-sel");
+  },
+  true,
+);
+
+// ---------- Полоса опыта под шапкой при смене раздела ----------
+let bar = null;
+let timer = 0;
+let hiding = 0;
+let running = 0;
+const fill = (percent) => {
+  bar.percent = percent;
+  bar.style.setProperty("--p", percent + "%");
+};
+export function startExperienceBar() {
+  const top = document.querySelector(".topbar");
+  if (!root.dataset.design || !top) return () => {};
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "mc-xp";
+    bar.setAttribute("aria-hidden", "true");
+    bar.innerHTML = "<i></i>";
+  }
+  if (bar.parentNode !== top) top.append(bar);
+  running++;
+  clearTimeout(hiding);
+  clearInterval(timer);
+  fill(8);
+  bar.classList.add("on");
+  timer = setInterval(() => fill(bar.percent + (92 - bar.percent) * 0.35), 160);
+  let finished = false;
+  return () => {
+    if (finished) return;
+    finished = true;
+    if (--running) return;
+    // Быстрый раздел тоже показывает короткий ход полосы, а не вспышку.
+    hiding = setTimeout(() => {
+      clearInterval(timer);
+      fill(100);
+      hiding = setTimeout(() => {
+        bar.classList.remove("on");
+        fill(0);
+      }, 420);
+    }, 350);
+  };
+}

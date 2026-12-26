@@ -72,7 +72,7 @@ export function renderSvgIcon(name, colorType = "gray", size = 16) {
     shieldAlert: `<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>`,
   };
   const path = iconPaths[name] || iconPaths["gear"];
-  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; flex-shrink:0;">${path}</svg>`;
+  return `<svg data-icon="${iconPaths[name] ? name : "gear"}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; flex-shrink:0;">${path}</svg>`;
 }
 
 // ---------- Helpers ----------

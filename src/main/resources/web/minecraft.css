@@ -1,0 +1,82 @@
+/* Дизайны «Хотбар» и «Блоки» поверх обычных стилей. Без data-design на <html> файл ничего не меняет.
+   data-design="hotbar": обычная кнопка с предметом; data-design="blocks": у каждого действия свой блок.
+   Рисунки: minecraft-art.css. Что за блок у кнопки, решает js/core/design.js. #mc в :is() поднимает
+   вес правил выше тем и старых !important. */
+html[data-design]{--mc-frame:0 0 0 1px #000,0 0 0 4px #ececec,0 0 0 5px #000;--mc-slot:#090506;--mc-lo:#000;--mc-hi:#4a3a3e}
+html[data-design]:has(body.theme-light){--mc-frame:0 0 0 1px #fff,0 0 0 4px #2e2226,0 0 0 5px #fff;--mc-slot:#e9e1e3;--mc-lo:#a7969b;--mc-hi:#fff}
+/* Кнопки: у каждого действия свой блок */
+html[data-design] :is([data-block],#mc){background:linear-gradient(transparent,#0000 12%,var(--dim,#00000052) 34% 66%,transparent 90%),var(--bk) center/48px 48px!important;image-rendering:pixelated;color:#fff!important;border:2px solid #0c0708!important;text-shadow:1px 1px #000,0 0 3px #000c;font-weight:600!important;box-shadow:inset 0 2px #ffffff2b,inset 0 -3px #0000004d!important;transition:none!important}
+html[data-design] :is([data-block],#mc) :is(span,svg){color:#fff!important}html[data-design] :is([data-block],#mc) svg{stroke:#fff!important;opacity:1!important}
+html[data-design] body :is(*,*::before,*::after){border-radius:0!important}
+html[data-design] [data-block=stone]{--bk:var(--bk-stone)}html[data-design] [data-block=planks]{--bk:var(--bk-planks)}html[data-design] [data-block=nether]{--bk:var(--bk-nether)}html[data-design] [data-block=redstone]{--bk:var(--bk-redstone)}html[data-design] [data-block=emerald]{--bk:var(--bk-emerald)}html[data-design] [data-block=prismarine]{--bk:var(--bk-prismarine)}html[data-design] [data-block=copper]{--bk:var(--bk-copper)}html[data-design] [data-block=magma]{--bk:var(--bk-magma);--dim:#1a0805b8}
+html[data-design] :is([data-block],#mc):active:not(:disabled){box-shadow:inset 0 3px #0008,var(--mc-frame)!important;padding-top:3px!important}
+html[data-design] :is([data-block],#mc):disabled{filter:grayscale(.85);opacity:.55}
+/* Рамка хотбара: наведение, фокус и всё выбранное */
+@media(hover:hover){html[data-design] :is([data-block],#mc):hover:not(:disabled){box-shadow:inset 0 2px #ffffff40,var(--mc-frame)!important;position:relative;z-index:2}html[data-design] .ui-filter-trigger:hover{box-shadow:var(--mc-frame)!important}}
+html[data-design] :is([data-block],.ui-filter-trigger,#mc):focus-visible{outline:0!important;box-shadow:var(--mc-frame)!important;position:relative;z-index:2}
+html[data-design] :is(.sidebar-nav .nav-item,.compact-section-link).active,html[data-design] .filter-tags:not(.ui-filter-options)>.ui-chip:is(.active,[aria-pressed=true]),html[data-design] .ui-tabs>.ui-tab[aria-selected=true]{border:0!important;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #ececec,inset 0 0 0 4px #000!important;background:#ffffff14!important}
+html[data-design]:has(body.theme-light) :is(.sidebar-nav .nav-item,.compact-section-link).active,html[data-design]:has(body.theme-light) .filter-tags:not(.ui-filter-options)>.ui-chip:is(.active,[aria-pressed=true]),html[data-design]:has(body.theme-light) .ui-tabs>.ui-tab[aria-selected=true]{box-shadow:inset 0 0 0 3px #2e2226!important;background:#2e22260f!important}
+html[data-design] .reference-list-item.selected{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #ececec!important}
+html[data-design]:has(body.theme-light) .reference-list-item.selected{box-shadow:inset 0 0 0 3px #2e2226!important}
+/* Заголовок раздела: предмет в ячейке */
+html[data-design] #content-area h2[data-item]{display:flex;align-items:center;gap:12px}
+html[data-design] h2[data-item]::before{content:"";flex:none;width:40px;height:40px;background:var(--it) center/28px 28px no-repeat,var(--mc-slot);box-shadow:inset 2px 2px var(--mc-lo),inset -2px -2px var(--mc-hi)}
+/* Поля и галочки: углубление, как ячейка инвентаря */
+html[data-design] #content-area :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,.ui-select-trigger),html[data-design] .modal-overlay :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,.ui-select-trigger){background-color:var(--mc-slot)!important;border-color:transparent!important;box-shadow:inset 2px 2px var(--mc-lo),inset -2px -2px var(--mc-hi)!important}
+html[data-design] #content-area :is(input,textarea,.ui-select-trigger):focus-visible,html[data-design] .modal-overlay :is(input,textarea,.ui-select-trigger):focus-visible{outline:2px solid var(--text-heading)!important;outline-offset:0}
+html[data-design] input[type=checkbox]:not([switch],.setting-switch,.toggle-switch-input,[hidden]){appearance:none;-webkit-appearance:none;flex:none;width:22px!important;height:22px!important;min-height:0;padding:0!important;border:0!important;vertical-align:middle;background:var(--mc-slot);box-shadow:inset 2px 2px var(--mc-lo),inset -2px -2px var(--mc-hi)}
+html[data-design] input[type=checkbox]:not([switch],.setting-switch,.toggle-switch-input):checked{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11' shape-rendering='crispEdges'%3E%3Cpath fill='%233fbf4c' d='M2 5h1v1h1v1h1V6h1V5h1V4h1V3h1v2H8v1H7v1H6v1H5v1H4V8H3V7H2z'/%3E%3C/svg%3E") center/22px no-repeat,var(--mc-slot)}
+/* Переключатель: редстоуновая лампа */
+html[data-design] :is(body input[type=checkbox][switch],.settings-card input.setting-switch,.toggle-switch){width:48px!important;height:26px!important;background:var(--mc-slot)!important;border:0!important;box-shadow:inset 2px 2px var(--mc-lo),inset -2px -2px var(--mc-hi)!important}
+html[data-design] body input[type=checkbox][switch]::after,html[data-design] .settings-card input.setting-switch::before,html[data-design] .toggle-switch::after{top:2px!important;left:2px!important;width:22px!important;height:22px!important;background:var(--bk-lamp-off) 0/22px!important;image-rendering:pixelated;box-shadow:none!important;transition:transform .12s steps(4)!important}
+html[data-design] body input[type=checkbox][switch]:checked::after,html[data-design] .settings-card input.setting-switch:checked::before,html[data-design] .toggle-switch-input:checked+.toggle-switch::after{transform:translateX(22px)!important;background-image:var(--bk-lamp-on)!important;box-shadow:0 0 9px #ffb84d!important}
+/* Полосы: деления, как у полосы босса */
+html[data-design] :is(.stat-bar-track,.ui-toplist-bar,.password-strength-bar){height:10px!important;border:1px solid #000;background-color:var(--mc-slot)!important;position:relative}
+html[data-design] :is(.stat-bar-track,.ui-toplist-bar)::after{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff38 50%,#0000001f 50%),repeating-linear-gradient(90deg,transparent 0 14px,#0009 14px 16px)}
+/* Загрузка: полоса опыта */
+#mc-xp,html[data-design] .mc-load::after{--xp:repeating-linear-gradient(90deg,transparent 0 14px,#0a1503 14px 16px),linear-gradient(#c2f56a 50%,#6fae27 50%)}
+#mc-xp{position:absolute;left:0;right:0;top:100%;height:10px;border:2px solid #000;background:#17220d;z-index:30;opacity:0;pointer-events:none;overflow:hidden}
+#mc-xp.on{opacity:1}#mc-xp i{display:block;height:100%;background:var(--xp);clip-path:inset(0 calc(100% - var(--p,0%)) 0 0);transition:clip-path .35s steps(10)}
+html:not([data-design]) #mc-xp{display:none}
+html[data-design] .mc-load::after{content:"";display:block;width:min(240px,80%);height:10px;margin:10px 0 0;border:2px solid #000;background:var(--xp),#17220d;background-size:100% 100%,0 100%;background-repeat:no-repeat;animation:mc-fill 1.4s steps(12) infinite}
+html[data-design] :is(td,[style*="center"]).mc-load::after{margin-inline:auto}
+@keyframes mc-fill{to{background-size:100% 100%,100% 100%}}
+/* Уведомление как достижение, подсказка как у предмета */
+html[data-design] .toast-item{align-items:center!important;background:#212121!important;border:2px solid #000!important;box-shadow:inset 2px 2px #6b6b6b,inset -2px -2px #3a3a3a,0 8px 24px #0008!important;padding:12px 16px!important}
+html[data-design] .toast-item::before{content:"";flex:none;width:32px;height:32px;background:var(--it-info) center/contain no-repeat}html[data-design] .toast-item.success::before{background-image:var(--it-chest)}html[data-design] .toast-item:is(.danger,.error)::before{background-image:var(--it-tnt)}html[data-design] .toast-item.warning::before{background-image:var(--it-torch)}
+html[data-design] .toast-title{color:#ffe14d!important}html[data-design] .toast-item:is(.danger,.error) .toast-title{color:#ff8b8b!important}html[data-design] .toast-msg{color:#fff!important}
+html[data-design] :is(.wa-tooltip,#kumo-floating-tooltip){background:#140614f5!important;color:#fff!important;border:0!important;box-shadow:inset 0 0 0 1px #140614,inset 0 0 0 3px #3c0f86!important;padding:9px 12px!important}
+/* Пустой список: сундук */
+html[data-design] .reference-empty-state::before{content:"";width:48px;height:48px;background:var(--it-chest) center/contain no-repeat}
+html[data-design] .reference-empty-state>svg:first-child{display:none}
+@media(prefers-reduced-motion:reduce){html[data-design] .mc-load::after{animation:none;background-size:100% 100%,60% 100%}#mc-xp i{transition:none}}
+
+/* Рамка видна и без мыши: у главной кнопки всегда, у остальных после нажатия, как выбранный слот */
+html[data-design] :is([data-block].primary,[data-block].mc-sel,#mc):not(:disabled){box-shadow:var(--mc-frame)!important;position:relative;z-index:1}
+/* Стиль «Хотбар»: обычная кнопка сайта и предмет вместо фактуры блока */
+html[data-design][data-design=hotbar] :is([data-block],#mc){background:var(--card-bg-elevated,var(--card-bg))!important;color:var(--text-heading)!important;border:1px solid var(--border-light)!important;text-shadow:none;font-weight:500!important}
+html[data-design][data-design=hotbar] :is([data-block],#mc):not(.primary,.mc-sel){box-shadow:inset 1px 1px #ffffff1f!important}
+html[data-design][data-design=hotbar] :is([data-block],#mc) span{color:inherit!important}
+html[data-design][data-design=hotbar] :is([data-block].primary,#mc){background:var(--btn-primary)!important;border-color:#e0566c!important;color:#fff!important}
+html[data-design][data-design=hotbar] :is([data-block=nether],[data-block=magma],#mc):not(.primary){color:var(--red)!important}
+html[data-design][data-design=hotbar] [data-block]:not([data-block=stone])::before{content:"";flex:none;width:20px;height:20px;background:var(--ib) center/contain no-repeat}
+html[data-design][data-design=hotbar] [data-block]:not([data-block=stone]) svg{display:none!important}
+html[data-design][data-design=hotbar] .quick-action-btn[data-block]::before{width:32px;height:32px}
+html[data-design][data-design=hotbar] td [data-block]::before{width:16px;height:16px}
+html[data-design][data-design=hotbar] [data-block=planks]{--ib:var(--it-dos)}html[data-design][data-design=hotbar] [data-block=nether]{--ib:var(--it-sword)}html[data-design][data-design=hotbar] [data-block=redstone]{--ib:var(--it-torch)}html[data-design][data-design=hotbar] [data-block=emerald]{--ib:var(--it-chest)}html[data-design][data-design=hotbar] [data-block=prismarine]{--ib:var(--it-compass)}html[data-design][data-design=hotbar] [data-block=copper]{--ib:var(--it-hopper)}html[data-design][data-design=hotbar] [data-block=magma]{--ib:var(--it-tnt)}
+@media(hover:hover){html[data-design][data-design=hotbar] :is([data-block],#mc):hover:not(:disabled){box-shadow:var(--mc-frame)!important}}
+html[data-design][data-design=hotbar] :is([data-block],#mc):focus-visible{box-shadow:var(--mc-frame)!important}
+html[data-design] .modal-footer,html[data-design] .view-header{overflow:visible}
+
+/* Иконки панели -> предметы. Имя берётся из data-icon, соответствие лежит в minecraft-art.css */
+html[data-design] svg[data-icon]:not([data-icon=dot]){background:var(--ic) center/contain no-repeat;image-rendering:pixelated;min-width:18px;min-height:18px;opacity:1!important}
+html[data-design] svg[data-icon]:not([data-icon=dot])>*{visibility:hidden}
+html[data-design] .nav-icon svg[data-icon]{width:20px;height:20px}
+html[data-design][data-design=hotbar] .quick-action-btn[data-block]::before{display:none}
+html[data-design][data-design=hotbar] .quick-action-btn[data-block] :has(>svg){display:revert!important}
+html[data-design] .quick-action-btn[data-block] svg[data-icon]{display:inline-block!important;width:32px;height:32px;margin-bottom:4px}
+/* Кнопки с пиксельной иконкой внутри блока: предмет виден и на фактуре */
+html[data-design][data-design=hotbar] [data-block=stone] svg[data-icon]{display:inline-block!important}
+/* Подзорная труба вместо лупы в каждом поле поиска */
+html[data-design] input[type="search"]:not(.ui-filterbar-search > *){background-image:var(--it-spyglass)!important;background-size:18px 18px!important;background-position:10px center!important;image-rendering:pixelated}
+html[data-design] body.theme-light svg[data-icon=close]{--ic:var(--it-x)}

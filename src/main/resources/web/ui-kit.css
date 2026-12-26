@@ -865,3 +865,4 @@ input[type="search"]:not(.ui-filterbar-search > *) {
 @media (min-width: 1200px) { .panel-list .violation-actions { flex-direction: row; } }
 @media (max-width: 600px) { .anticheat-stream-tools button { flex: 1 1 auto; } }
 .search-shortcut-badge { white-space: nowrap; }
+body.theme-light .screenshot-dropzone:not(:hover,.dragover) { background-color: var(--card-bg-hover); }

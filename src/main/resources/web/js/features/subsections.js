@@ -137,10 +137,15 @@ function setSwitchOpen(host, open) {
   host.querySelector(".subsection-switch-trigger")?.setAttribute("aria-expanded", String(open));
 }
 
+/** Разделы, чьё меню собирает кто-то другой: имя -> () => ({ items, active }). */
+let extraSwitches = {};
+
 function paintSwitch(section, route) {
   const host = document.getElementById("subsection-switch");
   if (!host) return;
-  const items = subsectionsOf(section);
+  const outside = extraSwitches[section]?.();
+  const items = outside?.items || subsectionsOf(section);
+  if (outside) route = `${section}:${outside.active}`;
   host.hidden = items.length < 2;
   if (host.hidden) {
     host.dataset.section = "";
@@ -154,7 +159,7 @@ function paintSwitch(section, route) {
         .join("")}</div></div></div>`;
   }
   setSwitchOpen(host, false);
-  host.querySelector(".subsection-switch-trigger > span").textContent = currentSubsection(section).label;
+  host.querySelector(".subsection-switch-trigger > span").textContent = (outside ? items.find((item) => item.id === outside.active) || items[0] : currentSubsection(section)).label;
   for (const item of host.querySelectorAll("[data-switch-to]")) {
     const on = item.dataset.switchTo === route;
     item.classList.toggle("active", on);
@@ -164,7 +169,8 @@ function paintSwitch(section, route) {
 }
 
 let outsideInstalled = false;
-export function installSubsectionSwitch(open) {
+export function installSubsectionSwitch(open, extra = {}) {
+  extraSwitches = extra;
   const host = document.getElementById("subsection-switch");
   host?.addEventListener("click", (event) => {
     const item = event.target.closest("[data-switch-to]");

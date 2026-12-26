@@ -1,3 +1,4 @@
+import { appearanceRows, bindAppearance, savePreferences } from "./appearance.js";
 import {
   renderSettingsSection,
   renderPersonalNotifications,
@@ -87,6 +88,11 @@ export async function openAdminSettingsModal(
       icon: renderSvgIcon("gear", "violet", 16),
     },
     {
+      id: "appearance",
+      label: "Оформление",
+      icon: renderSvgIcon("palette", "violet", 16),
+    },
+    {
       id: "server",
       label: "Сайт и сессии",
       icon: renderSvgIcon("server", "violet", 16),
@@ -159,7 +165,7 @@ export async function openAdminSettingsModal(
     ["Личный аккаунт", ["general", "security", "notifications"]],
     [
       "Веб-панель",
-      ["server", "panel-security", "blacklist", "maintenance", "danger"],
+      ["appearance", "server", "panel-security", "blacklist", "maintenance", "danger"],
     ],
     ["Discord и тестирование", ["discord", "preview"]],
   ];
@@ -253,7 +259,7 @@ export async function openAdminSettingsModal(
                                 <span class="setting-person"><span class="sidebar-user-avatar">${esc((state.me.username || "A").substring(0, 2).toUpperCase())}</span><span><b>${esc(state.me.username)} <span class="badge purple">${esc(roleName)}</span></b><small>Защита входа: ${state.me.totpEnabled ? "включена (TOTP)" : "отключена"} · IP последнего входа: ${esc(state.me.last2faIp || "—")}</small></span></span>
                             </div>
                             <label class="setting-row"><span><b>Игровой ник Minecraft</b><small>Подставляется в игровые формы. Права панели задаются отдельно.</small></span><input type="text" id="gen-mc-nick" value="${esc(userPrefs.minecraftNick || state.me.username || "")}" placeholder="Ник в игре"></label>
-                            <div class="setting-row"><span><b>Тема оформления</b><small>Цветовая схема панели.</small></span><div class="setting-segment" role="group" aria-label="Тема оформления"><button type="button" class="${!isLight ? "active" : ""}" aria-pressed="${!isLight}" id="btn-theme-dark">${renderSvgIcon("moon", "violet", 16)} Тёмная</button><button type="button" class="${isLight ? "active" : ""}" aria-pressed="${isLight}" id="btn-theme-light">${renderSvgIcon("sun", "yellow", 16)} Светлая</button></div></div>
+                            ${appearanceRows()}
                             <div class="setting-row"><span><b>Плитки дашборда</b><small>Какие плитки показывать на главной.</small></span><button type="button" class="tool-button" onclick="window.openDashboardCustomizerModal()">${renderSvgIcon("gear", "gray", 14)} Настроить плитки</button></div>
                         </section>
                         <section class="settings-card personal-workspace-options">
@@ -271,30 +277,7 @@ export async function openAdminSettingsModal(
                             ${toggle("personal-reduced-motion", "Меньше анимаций", "Убирает плавные переходы.", userPrefs.reduceMotion)}
                         </section>
                     `;
-            document
-              .getElementById("btn-theme-dark")
-              ?.addEventListener("click", async () => {
-                applyUserTheme("dark");
-                userPrefs.theme = "dark";
-                try {
-                  await api("PUT", "/api/me/preferences", {
-                    uiPreferences: userPrefs,
-                  });
-                } catch (_) {}
-                switchSettingsTab("general");
-              });
-            document
-              .getElementById("btn-theme-light")
-              ?.addEventListener("click", async () => {
-                applyUserTheme("light");
-                userPrefs.theme = "light";
-                try {
-                  await api("PUT", "/api/me/preferences", {
-                    uiPreferences: userPrefs,
-                  });
-                } catch (_) {}
-                switchSettingsTab("general");
-              });
+            bindAppearance(contentPane.querySelector(".settings-card"));
             const saveProfile = async () => {
               userPrefs.minecraftNick = contentPane.querySelector("#gen-mc-nick").value.trim();
               userPrefs.startPage = contentPane.querySelector("#personal-start-page").value;
@@ -304,8 +287,8 @@ export async function openAdminSettingsModal(
               document.body.classList.toggle("compact-rows", userPrefs.compactRows);
               document.body.classList.toggle("reduce-motion", userPrefs.reduceMotion);
               try {
-                await api("PUT", "/api/me/preferences", { uiPreferences: userPrefs });
-                state.me.uiPreferences = JSON.stringify(userPrefs);
+                const { minecraftNick, startPage, compactRows, reduceMotion, rememberFilters } = userPrefs;
+                await savePreferences({ minecraftNick, startPage, compactRows, reduceMotion, rememberFilters });
                 showToast("Сохранено", "Настройки профиля обновлены", "success");
               } catch (e) {
                 showToast("Не сохранено", e.message, "error");
@@ -313,6 +296,9 @@ export async function openAdminSettingsModal(
             };
             for (const id of ["gen-mc-nick", "personal-start-page", "personal-compact", "personal-remember-filters", "personal-reduced-motion"])
               contentPane.querySelector("#" + id)?.addEventListener("change", saveProfile);
+          } else if (tabId === "appearance") {
+            contentPane.innerHTML = `<header class="settings-head"><p>Видно только вам. Сохраняется сразу и действует на всех ваших устройствах.</p></header><section class="settings-card">${appearanceRows()}</section>`;
+            bindAppearance(contentPane.querySelector(".settings-card"));
           } else if (
             [
               "server",
