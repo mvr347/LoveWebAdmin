@@ -9,7 +9,8 @@
 .dos-head { width: 80px; height: 80px; flex: none; image-rendering: pixelated; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 6px; }
 .dos-who { min-width: 0; }
 .dos-who h3 { font-size: 22px; line-height: 1.15; margin: 0 0 6px; color: var(--text-heading); overflow-wrap: anywhere; }
-.dos-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.dos-badges { display: inline-grid; gap: 6px; justify-items: stretch; align-self: flex-start; max-width: 100%; }
+.dos-badges .badge { display: flex; align-items: center; justify-content: center; min-height: 28px; margin: 0; }
 .dos-uuid { margin-top: 6px; font: 11.5px "JetBrains Mono", ui-monospace, monospace; color: var(--text-muted); overflow-wrap: anywhere; }
 .dos-trust { margin-top: 12px; }
 .dos-trust .trust-score { display: flex; gap: 4px; margin-bottom: 6px; }

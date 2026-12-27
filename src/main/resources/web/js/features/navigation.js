@@ -105,7 +105,7 @@ export function renderAppLayout() {
                         <div class="topbar-center">
                             <button type="button" class="global-search-trigger" aria-label="Быстрый поиск" id="topbar-search-trigger" data-tooltip="Игроки, наказания и обращения (Ctrl+K)">
                                 <svg data-icon="search" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                <span>Поиск игроков, наказаний и обращений…</span>
+                                <span>Поиск по панели</span>
                                 <span class="search-shortcut-badge">Ctrl + K</span>
                             </button>
                         </div>
@@ -113,7 +113,7 @@ export function renderAppLayout() {
                         <div class="topbar-right" style="display:flex; align-items:center; gap:8px;">
                             <div class="status-pill" id="topbar-status-pill">
                                 <span class="status-dot" id="server-status-dot"></span>
-                                <span id="server-status-text">Онлайн: ...</span>
+                                <span id="server-status-text">Онлайн: —</span>
                             </div>
 
                             <!-- Notifications Bell -->
@@ -393,9 +393,6 @@ export function renderAppLayout() {
     .getElementById("sidebar-user-btn")
     ?.addEventListener("click", openUserProfileModal);
 
-  // Start periodic server status monitor for topbar
-  startTopbarStatusPoller();
-
   // Navigate to initially selected section
   const route = new URLSearchParams(location.hash.slice(1));
   const section = route.get("section") || userPrefs.startPage;
@@ -406,6 +403,8 @@ export function renderAppLayout() {
   else if (!visible.some((s) => s.id === state.activeNavSection))
     state.activeNavSection = visible[0]?.id || "dashboard";
   navigateTo(tab && state.activeNavSection === section ? `${section}:${tab}` : state.activeNavSection, false);
+  // After the first navigation: it cancels reads still in flight, and the status stayed empty for 5 seconds.
+  startTopbarStatusPoller();
   const player = route.get("player");
   if (player && /^[A-Za-z0-9_]{1,16}$/.test(player) && hasPerm("VIEW_PLAYERS"))
     window.viewPlayerProfile(player);
@@ -531,7 +530,7 @@ function togglePinnedSection(sectionId) {
 function renderKumoSearchBtn() {
   return `<button type="button" class="kumo-search-btn" data-kumo-search data-tooltip="Быстрый поиск (Ctrl+K)">
     <svg data-icon="search" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <span class="sidebar-hide-collapsed kumo-search-text">Быстрый поиск...</span>
+    <span class="sidebar-hide-collapsed kumo-search-text">Поиск</span>
     <kbd class="sidebar-hide-collapsed kumo-search-kbd">Ctrl K</kbd>
   </button>`;
 }

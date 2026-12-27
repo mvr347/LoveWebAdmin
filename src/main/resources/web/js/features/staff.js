@@ -383,7 +383,7 @@ export async function renderStaffView() {
         <div class="role-foot">
           ${
             r.isOwner
-              ? `<div class="role-system">Полный доступ · системная роль</div>`
+              ? `<div class="role-system">Системная роль</div>`
               : `<div class="role-actions">
                   <button type="button" class="secondary" onclick="window.openEditRoleModal(${Number(r.id)})">Редактировать</button>
                   <button type="button" class="danger" ${staffCount ? 'disabled title="Нельзя удалить: к роли привязаны сотрудники"' : ""} data-name="${esc(r.name)}" onclick="window.deleteRole(${Number(r.id)}, this.dataset.name)">Удалить</button>

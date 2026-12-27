@@ -66,8 +66,7 @@ html[data-design] input[type="search"]:not(.ui-filterbar-search > *){background-
 html[data-design] body.theme-light svg[data-icon=close]{--ic:var(--it-x)}
 /* «Кубический»: подпись на тёмной табличке, швы фактуры под буквами не видны. Табличка не шире 260px,
    поэтому у широкой кнопки по бокам остаётся сам блок. Иконку возле подписи не показываем. */
-html[data-design][data-design=cubic] :is([data-block],#mc){background:linear-gradient(var(--plate,#00000094),var(--plate,#00000094)) center/min(calc(100% - 10px),260px) calc(100% - 10px) no-repeat,var(--bk) center/48px 48px!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:.01em!important;text-align:center;justify-content:center;text-shadow:1px 1px #000!important}
-html[data-design][data-design=cubic] [data-block=tnt]{--plate:#0b0303a8}
+html[data-design][data-design=cubic] :is([data-block],#mc){background:linear-gradient(#00000061,#00000061),var(--bk) center/48px 48px!important;font-size:15.5px!important;font-weight:700!important;line-height:1.2!important;letter-spacing:.06em!important;text-align:center;justify-content:center;text-shadow:1px 1px #000!important}
 html[data-design][data-design=cubic] [data-mc-text]:not(.quick-action-btn) svg{display:none!important}
 html[data-design][data-design=cubic] .quick-action-btn[data-block] .qa-label{font-size:14px!important;font-weight:700!important;letter-spacing:0}
 html[data-design][data-design=cubic] .quick-action-btn[data-block] .qa-sub{font-size:12px!important;font-weight:500!important}
@@ -83,7 +82,7 @@ html[data-design] .filter-tags:not(.ui-filter-options)>.ui-chip:is(.active,[aria
 /* The console is dark in every design, so its command field must not take the light input frame. */
 html[data-design] body .terminal-window input.terminal-input.terminal-input{background:#2a0c11!important;color:#fff!important}
 /* Книжная полка («Инфо») и кафедра («История»): табличка уже, чтобы полки и книга были видны. */
-html[data-design][data-design=cubic] :is([data-block=books],[data-block=lectern],#mc){position:relative;min-height:46px;background:linear-gradient(var(--plate,#000000a6),var(--plate,#000000a6)) center/min(calc(100% - 44px),180px) calc(100% - 14px) no-repeat,var(--bk) center/48px!important;padding-inline:26px!important}
+html[data-design][data-design=cubic] :is([data-block=books],[data-block=lectern],#mc){position:relative;min-height:46px;background:linear-gradient(#00000070,#00000070),var(--bk) center/48px!important;padding-inline:26px!important}
 html[data-design][data-design=cubic] [data-block=lectern]::before{content:"";position:absolute;left:5px;top:50%;width:16px;height:22px;margin-top:-11px;background:linear-gradient(90deg,#0000 0 7px,#8c7a5a 7px 9px,#0000 9px),repeating-linear-gradient(#0000 0 3px,#5b4a3a 3px 5px) 50% 50%/12px 16px no-repeat,#f1e7cf;box-shadow:0 0 0 2px #a1332b}
 
 /* Настройки и флаги (верстак и доски) в «Кубическом» выглядят как ячейка хотбара с предметом, а не цельный блок. */
@@ -95,18 +94,18 @@ html[data-design][data-design=cubic] :is([data-block=craft],[data-block=planks])
 html[data-design][data-design=cubic] :is([data-block=craft],[data-block=planks]) svg{display:none!important}
 html[data-design][data-design=cubic] .quick-action-btn:is([data-block=craft],[data-block=planks])::before{width:32px;height:32px}
 html[data-design][data-design=cubic] td :is([data-block=craft],[data-block=planks])::before{width:16px;height:16px}
-html[data-design][data-design=cubic] [data-block=planks]{--ib:var(--it-dos)}html[data-design][data-design=cubic] [data-block=nether]{--ib:var(--it-sword)}html[data-design][data-design=cubic] [data-block=redstone]{--ib:var(--it-torch)}html[data-design][data-design=cubic] [data-block=emerald]{--ib:var(--it-chest)}html[data-design][data-design=cubic] [data-block=prismarine]{--ib:var(--it-compass)}html[data-design][data-design=cubic] [data-block=sign]{--ib:var(--it-paper)}html[data-design][data-design=cubic] [data-block=chest]{--ib:var(--it-chest)}html[data-design][data-design=cubic] [data-block=books]{--ib:var(--it-shelf)}html[data-design][data-design=cubic] [data-block=craft]{--ib:var(--it-comparator)}html[data-design][data-design=cubic] [data-block=tnt]{--ib:var(--it-tnt)}
+html[data-design][data-design=cubic] [data-block=planks]{--ib:var(--it-dos)}html[data-design][data-design=cubic] [data-block=nether]{--ib:var(--it-ban)}html[data-design][data-design=cubic] [data-block=redstone]{--ib:var(--it-torch)}html[data-design][data-design=cubic] [data-block=emerald]{--ib:var(--it-chest)}html[data-design][data-design=cubic] [data-block=prismarine]{--ib:var(--it-compass)}html[data-design][data-design=cubic] [data-block=sign]{--ib:var(--it-paper)}html[data-design][data-design=cubic] [data-block=chest]{--ib:var(--it-chest)}html[data-design][data-design=cubic] [data-block=books]{--ib:var(--it-shelf)}html[data-design][data-design=cubic] [data-block=craft]{--ib:var(--it-comparator)}html[data-design][data-design=cubic] [data-block=tnt]{--ib:var(--it-tnt)}
 @media(hover:hover){html[data-design][data-design=cubic] :is([data-block=craft],[data-block=planks],#mc):hover:not(:disabled){box-shadow:var(--mc-frame)!important}}
 html[data-design][data-design=cubic] :is([data-block=craft],[data-block=planks],#mc):focus-visible{box-shadow:var(--mc-frame)!important}
 html[data-design][data-design=cubic] .quick-action-btn:is([data-block=craft],[data-block=planks])::before{display:none}
 html[data-design][data-design=cubic] .quick-action-btn:is([data-block=craft],[data-block=planks]) :has(>svg){display:revert!important}
 
-/* Шрифт кнопок «Кубического»: Monocraft (SIL OFL, fonts/LICENSE-Monocraft.txt), с кириллицей. */
+/* Шрифт «Кубического» (весь интерфейс, решение владельца 2026-12-27): Monocraft (SIL OFL, fonts/LICENSE-Monocraft.txt). */
 @font-face{font-family:Monocraft;font-weight:400 500;font-display:swap;src:url("fonts/monocraft-latin-400-normal.woff2") format("woff2");unicode-range:U+0020-007E,U+00A0-00AC,U+00AE-00FF,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2212}
 @font-face{font-family:Monocraft;font-weight:400 500;font-display:swap;src:url("fonts/monocraft-cyrillic-400-normal.woff2") format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1}
 @font-face{font-family:Monocraft;font-weight:600 900;font-display:swap;src:url("fonts/monocraft-latin-700-normal.woff2") format("woff2");unicode-range:U+0020-007E,U+00A0-00AC,U+00AE-00FF,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2212}
 @font-face{font-family:Monocraft;font-weight:600 900;font-display:swap;src:url("fonts/monocraft-cyrillic-700-normal.woff2") format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1}
-html[data-design][data-design=cubic] :is(button,a.primary,a.secondary,.ui-button,#mc),html[data-design][data-design=cubic] :is(button,a.primary,a.secondary,.ui-button) :is(span,b,strong,small){font-family:Monocraft,Inter,system-ui,sans-serif!important;letter-spacing:0!important}
+html[data-design][data-design=cubic] :is(body,body *,#mc){font-family:Monocraft,Inter,system-ui,sans-serif!important;letter-spacing:0!important}
 
 /* Действия в строке списка: квадратный блок без подписи, подпись всплывает при наведении. */
 html[data-design][data-design=cubic] :is([data-mc-icon],#mc){position:relative;flex:none;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;font-size:0!important;background:var(--bk) center/40px!important;box-shadow:inset 0 2px #ffffff2b,inset 0 -3px #0000004d!important}
@@ -118,3 +117,7 @@ html[data-design][data-design=cubic] :is([data-mc-icon][data-block=chest],#mc){p
 html[data-design][data-design=cubic] [data-mc-icon][data-block=chest]::after{display:none}
 html[data-design][data-design=cubic] [data-mc-icon][data-block=chest]::before{display:block;top:12px}
 @media(hover:hover){html[data-design][data-design=cubic] :is([data-mc-icon],#mc):hover:not(:disabled){box-shadow:var(--mc-frame)!important;z-index:2}}
+
+/* Подписи на блоках шире; «Быстрый поиск» в боковом меню в одну строку. */
+html[data-design][data-design=cubic] :is([data-block]:not([data-mc-icon]),#mc){letter-spacing:.06em!important}
+html[data-design][data-design=cubic] .kumo-search-kbd{white-space:nowrap}
