@@ -176,6 +176,10 @@ export async function renderServerPlayersTab(container) {
 }
 
 // Player Dossier Modal
+function dossierBar(percent, color) {
+  const width = Math.max(0, Math.min(100, Math.round(percent) || 0));
+  return `<div class="dos-xp" aria-hidden="true"><i style="width:${width}%; background:${color};"></i></div>`;
+}
 export function exposeViewPlayerProfile() {
   window.viewPlayerProfile = async function (playerName) {
     openModal(
@@ -196,40 +200,38 @@ export function exposeViewPlayerProfile() {
             "GET",
             `/api/players/${encodeURIComponent(playerName)}`,
           );
-          const trustColor = p.trustColor || "#10b981";
-          const trustGrade = p.trustGrade || "A";
-          const trustScore = p.trustScore != null ? p.trustScore : 85;
           const notes = p.staffNotes || [];
           const bans = p.bans || [];
           if (!body.isConnected) return;
+          const score = p.trustScore == null ? NaN : Number(p.trustScore);
+          const trustColor = /^#[0-9a-f]{3,8}$/i.test(p.trustColor || "") ? p.trustColor : "var(--green)";
+          const tab = (id, icon, label, active) =>
+            `<button type="button" class="dos-tab${active ? " active" : ""}" data-tab="${id}" aria-pressed="${!!active}">${renderSvgIcon(icon, "gray", 22)}<span>${label}</span></button>`;
           body.innerHTML = `
-                    <!-- Header Info Bar -->
-                    <div style="display:flex; align-items:center; justify-content:space-between; background:var(--card-inner-bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:16px; margin-bottom:18px;">
-                        <div style="display:flex; align-items:center; gap:14px;">
-                            <img src="${playerAvatarUrl(p.name)}" style="width:48px; height:48px; border-radius:6px; background:var(--bg-surface); border:1px solid var(--border-light);" alt="">
-                            <div>
-                                <h3 style="font-size:18px; margin-bottom:2px; color:var(--text-main);">${esc(p.name)}</h3>
-                                <div style="font-size:11.5px; color:var(--text-muted); font-family:'JetBrains Mono';">${esc(p.uuid)}</div>
-                                <div style="margin-top:4px;">
-                                    <span class="badge ${p.isOnline ? "green" : "gray"}">${p.isOnline ? `● В сети (${p.ping} мс)` : "Оффлайн"}</span>
+                    <div class="dos-hero">
+                        <div class="dos-hero-main">
+                            <img class="dos-head" src="${esc(playerAvatarUrl(p.name))}" alt="">
+                            <div class="dos-who">
+                                <h3>${esc(p.name)}</h3>
+                                <div class="dos-badges">
+                                    <span class="badge ${p.isOnline ? "green" : "gray"}">${p.isOnline ? `● В сети (${esc(String(p.ping))} мс)` : "Оффлайн"}</span>
                                     <span class="badge purple">IP: ${esc(p.ip || "—")}</span>
                                 </div>
+                                <div class="dos-uuid">${esc(p.uuid)}</div>
                             </div>
                         </div>
-
-                        <!-- Trust Score Pill -->
-                        <div style="text-align:right; background:var(--card-bg); padding:10px 14px; border-radius:8px; border:1px solid var(--border);">
+                        <div class="dos-trust">
                             ${trustScoreCard(p)}
+                            ${Number.isFinite(score) ? dossierBar(score, trustColor) : ""}
                         </div>
                     </div>
 
-                    <!-- Dossier Sub-tabs -->
-                    <div class="filter-tags" id="dossier-tabs" style="margin-bottom:14px;">
-                        <button type="button" class="filter-tag-btn active" data-tab="overview">Обзор</button>
-                        <button type="button" class="filter-tag-btn" data-tab="behavior">Порядочность</button>
-                        <button type="button" class="filter-tag-btn" data-tab="actions">Быстрые действия</button>
-                        <button type="button" class="filter-tag-btn" data-tab="notes">Заметки стаффа (${notes.length})</button>
-                        <button type="button" class="filter-tag-btn" data-tab="bans">Наказания (${bans.length})</button>
+                    <div class="dos-tabs" id="dossier-tabs">
+                        ${tab("overview", "user", "Обзор", true)}
+                        ${tab("behavior", "shield", "Порядочность")}
+                        ${tab("actions", "plug", "Быстрые действия")}
+                        ${tab("notes", "message", `Заметки стаффа (${notes.length})`)}
+                        ${tab("bans", "ban", `Наказания (${bans.length})`)}
                     </div>
 
                     <div id="dossier-tab-content">
@@ -239,49 +241,64 @@ export function exposeViewPlayerProfile() {
           const dossierContainer = document.getElementById(
             "dossier-tab-content",
           );
+          const bigButton = (id, icon, label, hint) =>
+            `<button type="button" class="quick-action-btn dos-big" id="${id}"><span class="qa-icon">${renderSvgIcon(icon, "gray", 32)}</span><span class="dos-big-text"><span class="qa-label">${label}</span><span class="qa-sub">${hint}</span></span></button>`;
+          const bindAlts = () =>
+            document
+              .getElementById("act-alts")
+              ?.addEventListener("click", () => window.openPlayerAltsModal(p.name));
+          const confirmUnmute = (done, fail) =>
+            confirmAction(
+              "Снятие авто-мута порядочности",
+              `Восстановить очки вежливости игрока ${p.name} и выполнить размут?`,
+              async () => {
+                try {
+                  const updated = await api(
+                    "POST",
+                    `/api/players/${encodeURIComponent(p.name)}/behavior`,
+                    { action: "unmute" },
+                  );
+                  showToast("Авто-мут снят", `${p.name}: вежливость восстановлена`, "success");
+                  done(updated);
+                } catch (ex) {
+                  fail(ex.message || "Не удалось снять авто-мут");
+                }
+              },
+              "Снять авто-мут",
+              false,
+            );
+          const scaleCard = (title, level, levelName, points, max, color) => `
+                  <div class="behavior-scale-card">
+                    <div class="behavior-scale-head">
+                      <span class="stat-label" style="margin:0;">${title}</span>
+                      <span class="dos-muted">${esc(levelName || "")}</span>
+                    </div>
+                    <div class="dos-level" style="color:${color}">Ур. ${Number(level ?? 0)}</div>
+                    ${dossierBar((points / max) * 100, color)}
+                    <div class="behavior-scale-points">${points} <small>/ ${max} очков</small></div>
+                  </div>`;
+          const scaleCards = (b) => {
+            const max = Math.max(1, Number(b.maxPoints || 7000));
+            const polite = Number(b.politenessPoints || 0);
+            return `<div class="behavior-cards-grid">
+                  ${scaleCard("Вежливость", b.politenessLevel, b.politenessLevelName, polite, max, polite < 2000 ? "var(--red)" : "var(--dos-purple)")}
+                  ${scaleCard("Стиль игры", b.playstyleLevel, b.playstyleLevelName, Number(b.playstylePoints || 0), max, "var(--green)")}
+                </div>`;
+          };
           const renderOverview = () => {
+            const stat = (kind, icon, label, value) =>
+              `<div class="dos-stat" data-stat="${kind}"><span class="dos-slot">${renderSvgIcon(icon, "gray", 24)}</span><div><div class="stat-label">${label}</div><div class="dos-value">${value}</div></div></div>`;
             dossierContainer.innerHTML = `
-                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
-                            <div class="stat-card" style="padding:12px;">
-                                <div class="stat-label">Первый вход</div>
-                                <div class="font-mono" style="font-size:13px; color:var(--text);">${fmtTime(p.firstJoinedAt)}</div>
-                            </div>
-                            <div class="stat-card" style="padding:12px;">
-                                <div class="stat-label">Последняя активность</div>
-                                <div class="font-mono" style="font-size:13px; color:var(--text);">${fmtTime(p.lastSeenAt)}</div>
-                            </div>
-                            <div class="stat-card" style="padding:12px;">
-                                <div class="stat-label">Общее время в игре</div>
-                                <div style="font-size:16px; font-weight:700; color:var(--accent-light);">${fmtDuration(p.playtimeSeconds || 0)}</div>
-                            </div>
-                            <div class="stat-card" style="padding:12px;">
-                                <div class="stat-label">Баланс монет (Экономика)</div>
-                                <div style="font-size:16px; font-weight:700; color:var(--text-main);">${p.economy?.balance != null ? p.economy.balance.toLocaleString() + " монет" : "Нет актуальных данных"}</div>
-                            </div>
+                        <div class="dos-stats">
+                            ${stat("first", "user", "Первый вход", esc(fmtTime(p.firstJoinedAt)))}
+                            ${stat("last", "clock", "Последняя активность", esc(fmtTime(p.lastSeenAt)))}
+                            ${stat("played", "zap", "Общее время в игре", esc(fmtDuration(p.playtimeSeconds || 0)))}
+                            ${stat("coins", "scales", "Баланс монет (Экономика)", p.economy?.balance != null ? esc(p.economy.balance.toLocaleString()) + " монет" : "Нет актуальных данных")}
                         </div>
-
-                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card-inner-bg); padding:12px; border-radius:6px; border:1px solid var(--border); margin-bottom:12px;">
-                            <span style="font-size:12px; color:var(--text-muted);">Проверка на связанные аккаунты по IP графу:</span>
-                            <button type="button" class="secondary btn-sm" onclick="window.openPlayerAltsModal('${esc(p.name)}')">Проверить альты</button>
-                        </div>
-
-                        ${
-                          p.behavior?.available
-                            ? `<div class="behavior-cards-grid" style="margin-bottom:0;">
-                                <div class="behavior-scale-card">
-                                  <div class="behavior-scale-head"><span class="stat-label" style="margin:0;">Вежливость</span><span class="badge purple">Ур. ${Number(p.behavior.politenessLevel ?? 0)}</span></div>
-                                  <div class="behavior-scale-points">${Number(p.behavior.politenessPoints ?? 0)} <small>/ ${Number(p.behavior.maxPoints ?? 7000)}</small></div>
-                                  <div class="stat-bar-track"><div class="stat-bar-fill purple" style="width:${Math.min(100, Math.round(((Number(p.behavior.politenessPoints ?? 0)) / Math.max(1, Number(p.behavior.maxPoints ?? 7000))) * 100))}%;"></div></div>
-                                </div>
-                                <div class="behavior-scale-card">
-                                  <div class="behavior-scale-head"><span class="stat-label" style="margin:0;">Стиль игры</span><span class="badge green">Ур. ${Number(p.behavior.playstyleLevel ?? 0)}</span></div>
-                                  <div class="behavior-scale-points">${Number(p.behavior.playstylePoints ?? 0)} <small>/ ${Number(p.behavior.maxPoints ?? 7000)}</small></div>
-                                  <div class="stat-bar-track"><div class="stat-bar-fill" style="background:var(--green); width:${Math.min(100, Math.round(((Number(p.behavior.playstylePoints ?? 0)) / Math.max(1, Number(p.behavior.maxPoints ?? 7000))) * 100))}%;"></div></div>
-                                </div>
-                              </div>`
-                            : ""
-                        }
+                        ${bigButton("act-alts", "search", "Проверить альты", "аккаунты по IP")}
+                        ${p.behavior?.available ? scaleCards(p.behavior) : ""}
                     `;
+            bindAlts();
           };
           const renderBehavior = async () => {
             dossierContainer.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-muted);">Загрузка данных о поведении…</div>`;
@@ -303,10 +320,6 @@ export function exposeViewPlayerProfile() {
                 return;
               }
               const maxPts = Math.max(1, Number(b.maxPoints || 7000));
-              const pPts = Number(b.politenessPoints || 0);
-              const sPts = Number(b.playstylePoints || 0);
-              const pPct = Math.min(100, Math.round((pPts / maxPts) * 100));
-              const sPct = Math.min(100, Math.round((sPts / maxPts) * 100));
               const canManageBehavior = hasPerm("MANAGE_BEHAVIOR");
               const history = Array.isArray(payload.history) ? payload.history : [];
               const actionNames = {
@@ -315,24 +328,7 @@ export function exposeViewPlayerProfile() {
                 ADMIN_ADJUSTMENT: "Коррекция",
               };
               dossierContainer.innerHTML = `
-                <div class="behavior-cards-grid">
-                  <div class="behavior-scale-card">
-                    <div class="behavior-scale-head">
-                      <span class="stat-label" style="margin:0;">Вежливость</span>
-                      <span class="badge purple">Ур. ${Number(b.politenessLevel ?? 0)}${b.politenessLevelName ? " · " + esc(b.politenessLevelName) : ""}</span>
-                    </div>
-                    <div class="behavior-scale-points">${pPts} <small>/ ${maxPts}</small></div>
-                    <div class="stat-bar-track"><div class="stat-bar-fill ${pPts < 2000 ? "red" : "purple"}" style="width:${pPct}%;"></div></div>
-                  </div>
-                  <div class="behavior-scale-card">
-                    <div class="behavior-scale-head">
-                      <span class="stat-label" style="margin:0;">Стиль игры</span>
-                      <span class="badge green">Ур. ${Number(b.playstyleLevel ?? 0)}${b.playstyleLevelName ? " · " + esc(b.playstyleLevelName) : ""}</span>
-                    </div>
-                    <div class="behavior-scale-points">${sPts} <small>/ ${maxPts}</small></div>
-                    <div class="stat-bar-track"><div class="stat-bar-fill" style="background:var(--green); width:${sPct}%;"></div></div>
-                  </div>
-                </div>
+                ${scaleCards(b)}
                 ${
                   canManageBehavior
                     ? `<form id="behavior-manage-form" class="behavior-manage-card">
@@ -375,28 +371,26 @@ export function exposeViewPlayerProfile() {
                       </form>`
                     : ""
                 }
-                <div>
-                  <div style="font-size:12px; font-weight:700; color:var(--text-dim); text-transform:uppercase; margin-bottom:8px;">История репутации (${history.length})</div>
-                  <div class="table-wrap" style="max-height:220px; overflow:auto;">
-                    <table>
-                      <thead><tr><th>Время</th><th>Событие</th><th>От кого</th><th>Детали</th></tr></thead>
-                      <tbody>
-                        ${
-                          history.length
-                            ? history
-                                .map(
-                                  (h) => `<tr>
-                                    <td class="font-mono" style="font-size:11.5px; white-space:nowrap;">${fmtTime(h.timestamp)}</td>
-                                    <td><span class="badge ${h.action === "PRAISE" ? "green" : h.action === "COMPLAIN" ? "red" : "purple"}">${esc(actionNames[h.action] || h.action)}</span></td>
-                                    <td>${esc(h.giverName || "Система")}</td>
-                                    <td style="font-size:12px; color:var(--text-muted);">${esc(h.details || "—")}</td>
-                                  </tr>`,
-                                )
-                                .join("")
-                            : '<tr><td colspan="4" class="muted" style="text-align:center;">Записей истории пока нет</td></tr>'
-                        }
-                      </tbody>
-                    </table>
+                <div class="dos-history">
+                  <div class="dos-caption">История репутации (${history.length})</div>
+                  <div class="dos-history-list">
+                    ${
+                      history.length
+                        ? history
+                            .map(
+                              (h) => `<div class="dos-event">
+                                <span class="dos-slot">${renderSvgIcon(h.action === "PRAISE" ? "plus" : h.action === "COMPLAIN" ? "alert" : "message", "gray", 20)}</span>
+                                <div>
+                                  <span class="badge ${h.action === "PRAISE" ? "green" : h.action === "COMPLAIN" ? "red" : "purple"}">${esc(actionNames[h.action] || h.action)}</span>
+                                  <span class="dos-muted">${esc(h.giverName || "Система")}</span>
+                                  <div>${esc(h.details || "—")}</div>
+                                  <div class="dos-muted">${esc(fmtTime(h.timestamp))}</div>
+                                </div>
+                              </div>`,
+                            )
+                            .join("")
+                        : '<div class="dos-empty">Записей истории пока нет</div>'
+                    }
                   </div>
                 </div>`;
               const form = document.getElementById("behavior-manage-form");
@@ -429,43 +423,36 @@ export function exposeViewPlayerProfile() {
                   if (errEl) errEl.textContent = ex.message || "Не удалось обновить порядочность";
                 }
               });
-              document.getElementById("behavior-unmute-btn")?.addEventListener("click", () => {
-                confirmAction(
-                  "Снятие авто-мута порядочности",
-                  `Восстановить очки вежливости игрока ${p.name} и выполнить размут?`,
-                  async () => {
-                    try {
-                      const updated = await api(
-                        "POST",
-                        `/api/players/${encodeURIComponent(p.name)}/behavior`,
-                        { action: "unmute" },
-                      );
-                      showToast("Авто-мут снят", `${p.name}: вежливость восстановлена`, "success");
-                      drawBehavior(updated);
-                    } catch (ex) {
-                      if (errEl) errEl.textContent = ex.message || "Не удалось снять авто-мут";
-                    }
-                  },
-                  "Снять авто-мут",
-                  false,
-                );
-              });
+              document.getElementById("behavior-unmute-btn")?.addEventListener("click", () =>
+                confirmUnmute(drawBehavior, (message) => {
+                  if (errEl) errEl.textContent = message;
+                }),
+              );
             };
             drawBehavior(data);
           };
           const renderActions = () => {
-            if (!p.isOnline) {
-              dossierContainer.innerHTML = `<div style="text-align:center; padding:24px; color:var(--text-dim);">Игрок не в сети. Интерактивные действия доступны только когда игрок онлайн на сервере.</div>`;
-              return;
-            }
+            const canUnmute = hasPerm("MANAGE_BEHAVIOR") && p.behavior?.available;
             dossierContainer.innerHTML = `
-                        <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
-                            <button type="button" class="quick-action-btn" id="act-kick" style="min-width:160px; flex:1; padding:18px;">
-                                <span class="qa-icon" style="margin-bottom:6px;">${renderSvgIcon("userMinus", "red", 24)}</span>
-                                <span style="font-weight:700;">Кикнуть игрока</span>
-                            </button>
+                        <div class="dos-actions">
+                            ${
+                              p.isOnline
+                                ? bigButton("act-kick", "userMinus", "Кикнуть игрока", "спросит причину")
+                                : '<div class="dos-empty">Игрок не в сети. Интерактивные действия доступны только когда игрок онлайн на сервере.</div>'
+                            }
+                            ${bigButton("act-alts", "search", "Проверить альты", "аккаунты по IP")}
+                            ${canUnmute ? bigButton("act-unmute", "bell", "Снять авто-мут", "восстановить вежливость") : ""}
                         </div>
                     `;
+            bindAlts();
+            document.getElementById("act-unmute")?.addEventListener("click", () =>
+              confirmUnmute(
+                (updated) => {
+                  p.behavior = updated.behavior || p.behavior;
+                },
+                (message) => showToast("Ошибка действия", message, "danger"),
+              ),
+            );
             const execPlayerAction = async (action, bodyObj = {}) => {
               try {
                 const res = await api(
@@ -512,36 +499,35 @@ export function exposeViewPlayerProfile() {
           };
           const renderNotes = () => {
             dossierContainer.innerHTML = `
-                        <div style="margin-bottom:14px; background:var(--card-inner-bg); padding:12px; border-radius:6px; border:1px solid var(--border);">
-                            <label>Добавить внутреннюю заметку стаффа:</label>
-                            <div style="display:flex; gap:8px;">
-                                <input type="text" id="new-note-text" placeholder="Заметка о поведении игрока (видна только стаффу)...">
-                                <button type="button" class="primary btn-sm" id="btn-add-note">Добавить</button>
-                            </div>
-                        </div>
-
-                        <div id="notes-list-box" style="max-height:220px; overflow-y:auto;">
+                        <div id="notes-list-box">
                             ${
                               notes.length
                                 ? notes
                                     .map(
                                       (n) => `
-                                <div style="background:var(--card-inner-bg); padding:10px 12px; border-radius:6px; border:1px solid var(--border); margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start;">
-                                    <div>
-                                        <div style="font-size:11px; color:var(--text-dim); margin-bottom:3px;">
-                                            Автор: <b style="color:var(--accent-light);">${esc(n.author)}</b> • ${fmtTime(n.createdAt)}
-                                        </div>
-                                        <div style="color:var(--text-main); font-size:13px;">${esc(n.note)}</div>
+                                <div class="dos-book">
+                                    <div class="dos-paper">
+                                        <div class="dos-paper-meta">Автор: <b>${esc(n.author)}</b> • ${esc(fmtTime(n.createdAt))}</div>
+                                        <p>${esc(n.note)}</p>
+                                        <button type="button" class="danger btn-sm" data-note-delete="${esc(String(n.id))}">${renderSvgIcon("trash", "white", 14)} Удалить</button>
                                     </div>
-                                    <button type="button" class="secondary btn-sm" onclick="window.deleteStaffNote('${esc(p.name)}', ${n.id})" style="color:var(--red); padding:4px 8px; display:inline-flex; align-items:center;">${renderSvgIcon("trash", "red", 13)}</button>
-                                </div>
-                            `,
+                                </div>`,
                                     )
                                     .join("")
-                                : '<div style="color:var(--text-dim); font-size:12px; text-align:center; padding:16px;">Заметок пока нет</div>'
+                                : '<div class="dos-empty">Заметок пока нет</div>'
                             }
                         </div>
+                        <div class="dos-note-form">
+                            <label for="new-note-text">Добавить внутреннюю заметку стаффа:</label>
+                            <input type="text" id="new-note-text" placeholder="Заметка о поведении игрока (видна только стаффу)...">
+                            <button type="button" class="primary btn-sm" id="btn-add-note">Добавить</button>
+                        </div>
                     `;
+            dossierContainer.querySelectorAll("[data-note-delete]").forEach((button) =>
+              button.addEventListener("click", () =>
+                window.deleteStaffNote(p.name, Number(button.dataset.noteDelete)),
+              ),
+            );
             document
               .getElementById("btn-add-note")
               ?.addEventListener("click", async () => {
@@ -573,37 +559,41 @@ export function exposeViewPlayerProfile() {
           };
           const renderBans = () => {
             dossierContainer.innerHTML = `
-                        <div style="max-height:240px; overflow-y:auto;">
+                        <div class="dos-timeline">
                             ${
                               bans.length
                                 ? bans
                                     .map(
                                       (b) => `
-                                <div style="background:var(--card-inner-bg); padding:10px 12px; border-radius:6px; border:1px solid var(--border); margin-bottom:8px;">
-                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                        <span class="badge red">${esc(b.ruleReason)}</span>
-                                        <span class="badge ${b.status === "ACTIVE" ? "red" : "green"}">${b.status === "ACTIVE" ? "АКТИВЕН" : "СНЯТ"}</span>
+                                <div class="dos-tl ${b.status === "ACTIVE" ? "is-active" : ""}">
+                                    <div class="dos-tl-card">
+                                        <div class="dos-row">
+                                            <span class="badge red">${esc(b.ruleReason)}</span>
+                                            <span class="badge ${b.status === "ACTIVE" ? "red" : "green"}">${b.status === "ACTIVE" ? "АКТИВЕН" : "СНЯТ"}</span>
+                                        </div>
+                                        <p>${esc(b.description || "Без описания")}</p>
+                                        <div class="dos-muted">Источник: ${esc(b.sourceDisplay || b.creatorName)} • ${esc(fmtTime(b.createdAt))}</div>
                                     </div>
-                                    <div style="font-size:12px; color:var(--text-muted);">${esc(b.description || "Без описания")}</div>
-                                    <div style="font-size:11px; color:var(--text-dim); margin-top:4px;">Источник: ${esc(b.sourceDisplay || b.creatorName)} • ${fmtTime(b.createdAt)}</div>
-                                </div>
-                            `,
+                                </div>`,
                                     )
                                     .join("")
-                                : '<div style="color:var(--text-dim); font-size:12px; text-align:center; padding:20px;">Наказаний нет</div>'
+                                : '<div class="dos-empty">Наказаний нет</div>'
                             }
+                            <div class="dos-tl is-join"><div class="dos-tl-card"><b>Первый вход</b><div class="dos-muted">${esc(fmtTime(p.firstJoinedAt))}</div></div></div>
                         </div>
                     `;
           };
           document
             .getElementById("dossier-tabs")
             ?.addEventListener("click", (e) => {
-              const btn = e.target.closest(".filter-tag-btn");
+              const btn = e.target.closest(".dos-tab");
               if (!btn) return;
               document
-                .querySelectorAll("#dossier-tabs .filter-tag-btn")
-                .forEach((b) => b.classList.remove("active"));
-              btn.classList.add("active");
+                .querySelectorAll("#dossier-tabs .dos-tab")
+                .forEach((b) => {
+                  b.classList.toggle("active", b === btn);
+                  b.setAttribute("aria-pressed", String(b === btn));
+                });
               const tab = btn.dataset.tab;
               if (tab === "overview") renderOverview();
               else if (tab === "behavior") renderBehavior();

@@ -16,6 +16,11 @@ http
       return;
     }
     const name = url.pathname.slice("/preview/".length) || "index.html";
+    if (/^fonts\/[a-z0-9-]+\.woff2$/.test(name) && fs.existsSync(path.join(root, name))) {
+      res.setHeader("Content-Type", "font/woff2");
+      res.end(fs.readFileSync(path.join(root, name)));
+      return;
+    }
     if ((!/^[a-z0-9.-]+$/.test(name) && !/^js\/[a-zA-Z0-9_/-]+\.js$/.test(name)) || name.includes("..")) {
       res.writeHead(404);
       res.end();

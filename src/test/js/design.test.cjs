@@ -2,10 +2,10 @@ const {test,before}=require('node:test');const assert=require('node:assert/stric
 const web=path.join(__dirname,'../../main/resources/web');let design;
 before(async()=>{global.document={documentElement:{dataset:{}},addEventListener(){}};design=await import('data:text/javascript,'+encodeURIComponent(fs.readFileSync(path.join(web,'js/core/design.js'),'utf8')));});
 test('each action gets its own block and similar words do not mix',()=>{
- for(const [text,block] of [['Выдать бан','nether'],['Разбанить','emerald'],['Выдать права доступа','stone'],['Снять доступ','tnt'],['Сохранить','emerald'],['Завершить другие сессии','tnt'],['Завершить','emerald'],['Отмена','stone'],['Открыть досье','chest'],['Инфо','sign'],['Настроить','craft'],['История','books'],['Открыть дело','planks']])assert.equal(design.blockFor(text),block,text);
+ for(const [text,block] of [['Выдать бан','nether'],['Разбанить','emerald'],['Выдать права доступа','stone'],['Снять доступ','tnt'],['Сохранить','emerald'],['Завершить другие сессии','tnt'],['Завершить','emerald'],['Отмена','stone'],['Открыть досье','chest'],['Инфо','books'],['Подробнее','sign'],['Настроить','craft'],['История','lectern'],['Открыть дело','planks']])assert.equal(design.blockFor(text),block,text);
  assert.equal(design.blockFor('Ок',{primary:true}),'redstone');assert.equal(design.blockFor('Ок',{danger:true}),'tnt');
 });
-test('unknown design falls back to the basic one',()=>{for(const v of [null,undefined,'','minecraft'])assert.equal(design.normalizeDesign(v),'base');assert.equal(design.normalizeDesign('blocks'),'blocks');});
+test('unknown design falls back to the basic one',()=>{for(const v of [null,undefined,'','minecraft'])assert.equal(design.normalizeDesign(v),'base');assert.equal(design.normalizeDesign('cubic'),'cubic');for(const old of ['hotbar','blocks'])assert.equal(design.normalizeDesign(old),'cubic');});
 test('every icon of the panel has a minecraft picture',()=>{
  const css=fs.readFileSync(path.join(web,'minecraft-art.css'),'utf8');const ui=fs.readFileSync(path.join(web,'js/features/ui.js'),'utf8');
  const body=ui.slice(ui.indexOf('iconPaths = {'),ui.indexOf('return `<svg data-icon'));

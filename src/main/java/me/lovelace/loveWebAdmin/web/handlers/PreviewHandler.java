@@ -22,6 +22,8 @@ public final class PreviewHandler extends HttpServlet {
           "ui-kit.css",
           "minecraft-art.css",
           "minecraft.css",
+          "dossier.css",
+          "roles.css",
           "portal.html",
           "portal.js",
           "ban.html",
@@ -69,7 +71,8 @@ public final class PreviewHandler extends HttpServlet {
     }
     String path = req.getPathInfo();
     String name = path == null || path.equals("/") ? "index.html" : path.substring(1);
-    if (!ASSETS.contains(name) && !name.matches("js/[a-zA-Z0-9_/-]+\\.js")) {
+    if (!ASSETS.contains(name) && !name.matches("js/[a-zA-Z0-9_/-]+\\.js")
+        && !name.matches("fonts/[a-z0-9-]+\\.woff2")) {
       resp.sendError(404);
       return;
     }
@@ -80,6 +83,11 @@ public final class PreviewHandler extends HttpServlet {
     try (var in = PreviewHandler.class.getResourceAsStream("/web/" + file)) {
       if (in == null) {
         resp.sendError(404);
+        return;
+      }
+      if (name.endsWith(".woff2")) {
+        resp.setContentType("font/woff2");
+        in.transferTo(resp.getOutputStream());
         return;
       }
       String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
