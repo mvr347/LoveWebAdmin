@@ -3,7 +3,7 @@ import { currentSubsection } from "./subsections.js";
 import { trustScoreCard } from "../core/trust-score.js";
 import { createPeriodPicker, resolveRange } from "../core/period-picker.js";
 import { drawChart, formatNumber, heatmap, sparkline, topList } from "../core/charts.js";
-import { api, esc, fmtDuration, fmtTime, playerAvatarUrl, renderSvgIcon } from "./ui.js";
+import { api, attachPlayerAutocomplete, esc, fmtDuration, fmtTime, playerAvatarUrl, renderSvgIcon } from "./ui.js";
 // Информация: подразделы статистики. Период — справа от заголовка.
 
 const card = (label, value, hint = "", spark = "") =>
@@ -22,8 +22,8 @@ export async function renderDatabaseView() {
   let period = state.databasePeriod || { preset: "24h" };
   let generation = 0;
   area.innerHTML = `
-    <div class="view-header"><div class="view-title-block"><h2>${esc(page.title)}</h2><p>${esc(page.intro)}</p></div>
-      <div class="view-actions" id="db-periods"></div></div>
+    <div class="view-header"><div class="view-title-block"><h2>${esc(page.title)}</h2><p>${esc(page.intro)}</p></div></div>
+    <div class="view-toolbar"><div class="view-actions" id="db-periods"></div></div>
     <div id="db-body" class="ui-stats-body"></div>`;
   const body = area.querySelector("#db-body");
   const range = () => resolveRange(period);
@@ -155,6 +155,7 @@ export async function renderDatabaseView() {
 
   let inspectorGeneration = 0;
   function wireInspector() {
+  attachPlayerAutocomplete(document.getElementById("inspect-player-name"), () => document.getElementById("btn-inspect-player").click());
   const doInspectPlayer = async () => {
     const request=++inspectorGeneration;
     const name = document.getElementById("inspect-player-name")?.value.trim();

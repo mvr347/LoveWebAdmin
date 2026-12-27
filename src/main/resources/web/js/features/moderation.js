@@ -117,9 +117,6 @@ export async function renderPunishmentsView(
                     <h2>Управление наказаниями</h2>
                     <p>Единый центр обработки жалоб игроков, управления банами и работы с апелляциями</p>
                 </div>
-                <div class="view-actions" id="punishments-top-actions">
-                    <button type="button" class="secondary" id="btn-ban-archive">Архив</button><button type="button" class="primary" id="btn-create-ban-top">Выдать бан</button>
-                </div>
             </div>
 
             <!-- Subtabs Navigation -->
@@ -131,6 +128,8 @@ export async function renderPunishmentsView(
                     <button type="button" class="${state.currentPunishmentsSubtab === "support" ? "active" : ""}" data-subtab="support">Поддержка</button>
                 </div>
             </div>
+
+            <div class="view-toolbar"><button type="button" class="secondary" id="btn-ban-archive">Архив</button><button type="button" class="primary" id="btn-create-ban-top">Выдать бан</button></div>
 
             <!-- Subtab Content Area -->
             <div id="punishments-subtab-container"></div>

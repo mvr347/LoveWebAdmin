@@ -1,12 +1,13 @@
-// Дизайн панели: «Базовый», «Хотбар», «Блоки». Вид целиком в minecraft.css, здесь только разметка для него:
+// Дизайн панели: «Базовый» и «Кубический» (блоки и хотбар вместе). Вид целиком в minecraft.css, здесь только разметка для него:
 // какой блок или предмет подходит кнопке, предмет у заголовка раздела и полоса опыта.
 export const DESIGNS = [
   { id: "base", label: "Базовый" },
-  { id: "hotbar", label: "Хотбар" },
-  { id: "blocks", label: "Блоки" },
+  { id: "cubic", label: "Кубический" },
 ];
 const root = document.documentElement;
-export const normalizeDesign = (value) => (DESIGNS.some((d) => d.id === value) ? value : "base");
+// «Хотбар» и «Блоки» объединены в «Кубический»: сохранённый старый выбор остаётся кубическим.
+export const normalizeDesign = (value) =>
+  value === "hotbar" || value === "blocks" ? "cubic" : DESIGNS.some((d) => d.id === value) ? value : "base";
 export const currentDesign = () => root.dataset.design || "base";
 
 // Порядок важен: побеждает первое совпадение («разбанить» раньше «бан»).
@@ -15,9 +16,10 @@ const RULES = [
   ["tnt", /удал|убрат|снять доступ|завершить все|завершить друг|кик/],
   ["emerald", /разбан|одобр|сохран|подтверд|примен|принят|добав|созда|готов|прикреп|чистый|оставить|завершить/],
   ["nether", /(^|[^а-яё])бан([^а-яё]|$)|мут([^а-яё]|$)|наказ|^чит$|исключ|волну/],
-  ["sign", /инфо|подроб|свед/],
+  ["sign", /подроб|свед/],
+  ["books", /инфо/],
   ["chest", /досье|профил|игрок/],
-  ["books", /истор|журнал|переписк|архив/],
+  ["lectern", /истор|журнал|переписк|архив/],
   ["craft", /настро|измен|редакт|роль|парол|связ|сброс|свойств|фильтр/],
   ["prismarine", /провер|показ|наблюд|альт|выполн|отправ|телепорт|загруз/],
   ["planks", /откры|задач|флаг|апелл|в работу|оформ|ввест/],
@@ -60,6 +62,14 @@ function paint() {
     else if (button.dataset.block !== kind) button.dataset.block = kind;
     // Кнопку без подписи нельзя оставить без иконки: «Блоки» прячут её только у подписанных.
     button.toggleAttribute("data-mc-text", !!kind && !!button.textContent.trim());
+    // Действия в строках списков: только блок, подпись всплывает при наведении (текст остаётся для чтения с экрана).
+    const label = button.textContent.trim();
+    const compact = !!kind && !!label && !!button.closest(".row-actions");
+    button.toggleAttribute("data-mc-icon", compact);
+    if (compact) {
+      if (!button.dataset.tooltip) button.dataset.tooltip = label;
+      if (!button.title && !button.hasAttribute("aria-label")) button.setAttribute("aria-label", label);
+    }
   }
   const section = new URLSearchParams(location.hash.slice(1)).get("section") || "dashboard";
   const title = document.querySelector("#content-area h2");
@@ -88,7 +98,9 @@ export function applyDesign(value) {
     // Колбэк выполняется до отрисовки кадра, поэтому кнопка не мелькает в обычном виде.
     observer = new MutationObserver((records) => {
       // Консоль дописывает строки постоянно, кнопок в них нет.
-      if (records.some(({ target }) => !(target.nodeType === 1 ? target : target.parentElement)?.closest(".terminal-window")))
+      // Кроме первой замены «Загрузка…»: иначе под журналом остаётся полоска опыта.
+      const settled = (element) => !element?.closest(".terminal-window") || element.classList.contains("mc-load");
+      if (records.some(({ target }) => settled(target.nodeType === 1 ? target : target.parentElement)))
         paint();
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });

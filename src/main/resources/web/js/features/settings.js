@@ -113,6 +113,11 @@ export async function openAdminSettingsModal(
       icon: renderSvgIcon("ban", "red", 16),
     },
     {
+      id: "chatfilter",
+      label: "Фильтр чата",
+      icon: renderSvgIcon("message", "violet", 16),
+    },
+    {
       id: "discord",
       label: "Бот и обращения",
       icon: renderSvgIcon("bell", "violet", 16),
@@ -144,6 +149,7 @@ export async function openAdminSettingsModal(
         discord: hasPerm("MANAGE_INTEGRATIONS"),
         preview: hasPerm("MANAGE_PREVIEW"),
         "panel-security": hasPerm("MANAGE_SECURITY_SETTINGS"),
+        chatfilter: hasPerm("VIEW_CHATFILTER"),
         blacklist: hasPerm("MANAGE_SECURITY_SETTINGS"),
         maintenance: hasPerm("MANAGE_MAINTENANCE"),
         danger: state.me.isOwner,
@@ -165,7 +171,7 @@ export async function openAdminSettingsModal(
     ["Личный аккаунт", ["general", "security", "notifications"]],
     [
       "Веб-панель",
-      ["appearance", "server", "panel-security", "blacklist", "maintenance", "danger"],
+      ["appearance", "server", "panel-security", "chatfilter", "blacklist", "maintenance", "danger"],
     ],
     ["Discord и тестирование", ["discord", "preview"]],
   ];
@@ -319,6 +325,10 @@ export async function openAdminSettingsModal(
               drafts,
               unavailable: configError,
             });
+          } else if (tabId === "chatfilter") {
+            contentPane.innerHTML = `<header class="settings-head"><p>Правила для чата и команд.</p></header><div></div>`;
+            const { renderChatFilterSettings } = await import("./chatfilter.js");
+            await renderChatFilterSettings(contentPane.lastElementChild);
           } else if (tabId === "notifications") {
             renderPersonalNotifications(contentPane, {
               api,

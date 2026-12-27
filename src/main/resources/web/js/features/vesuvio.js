@@ -1,3 +1,4 @@
+import { isPaused, liveToggle } from "../core/live-toggle.js";
 import { createFilterDrawer } from "../core/filterbar.js";
 import { openTrainingWindows } from "./training-windows.js";
 import { openBanReviews } from "./ban-reviews.js";
@@ -7,6 +8,7 @@ import { renderWave } from "./waves.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { confirmDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
+import { checkInfoHtml } from "../core/check-names.js";
 import { currentSubsection, setSubsectionCount } from "./subsections.js";
 import { api, hasPerm, esc, fmtTime, playerAvatarUrl, renderSvgIcon, showToast } from "./ui.js";
 // ==========================================================================
@@ -24,7 +26,6 @@ export async function renderAnticheatView() {
   const activeTab = page.id;
   let currentCheckFilter = "";
   let query = "";
-  let isStreamPaused = false;
 
   const tools = [
     hasPerm("MANAGE_VESUVIO") && '<button type="button" class="tool-button" id="open-training-windows">Обучающие данные</button><button type="button" class="tool-button" id="open-learning-reviews">Пограничные образцы</button>',
@@ -32,10 +33,10 @@ export async function renderAnticheatView() {
   ].filter(Boolean).join("");
   const body = {
     stream: () => `<section class="reference-panel panel-list">
-        <div class="reference-panel-head"><h3>Срабатывания</h3><span class="live-beacon" role="status"><span class="live-beacon-dot" id="radar-beacon-dot"></span><span id="radar-beacon-text">Обновляется</span></span></div>
+        <div class="reference-panel-head"><h3>Срабатывания</h3>${liveToggle("stream")}</div>
         <div class="reference-search">${searchBox("anticheat-search", "Игрок или проверка")}
           <div id="anticheat-filter-fields" hidden><div class="form-group"><label for="anticheat-filter-category">Проверка</label><select id="anticheat-filter-category"><option value="">Все проверки</option></select></div></div>
-          ${tools ? `<div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">${tools}</div>` : ""}</div>
+          ${tools ? `<details class="tool-menu toolbar-action"><summary class="tool-button">Разбор и обучение</summary><div class="tool-menu-list">${tools}</div></details>` : ""}</div>
         <div id="anticheat-content-body"></div></section>`,
     suspects: () => `<section class="reference-panel panel-list">
         <div class="reference-panel-head"><h3>Под наблюдением</h3></div>
@@ -48,7 +49,7 @@ export async function renderAnticheatView() {
                     <h2>${esc(page.title)}</h2>
                     <p>${esc(page.intro)}</p>
                 </div>
-                <div class="view-actions" id="anticheat-actions">${activeTab === "stream" ? '<button type="button" class="secondary" id="vesuvio-pause-btn" aria-pressed="false">Остановить обновление</button>' : ""}</div>
+                <div class="view-actions" id="anticheat-actions"></div>
             </div>
             ${body ? body() : '<div id="anticheat-content-body"></div>'}
         `;
@@ -69,17 +70,12 @@ export async function renderAnticheatView() {
       currentCheckFilter = e.target.value;
       renderStream(activePanel);
     });
+    const toolMenu = area.querySelector(".tool-menu");
+    toolMenu?.addEventListener("click", (e) => { if (e.target.closest("button")) toolMenu.open = false; });
+    toolMenu?.addEventListener("focusout", (e) => { if (!toolMenu.contains(e.relatedTarget)) setTimeout(() => { if (!toolMenu.contains(document.activeElement)) toolMenu.open = false; }, 150); });
     area.querySelector("#open-learning-reviews")?.addEventListener("click", openLearningReviews);
     area.querySelector("#open-training-windows")?.addEventListener("click", openTrainingWindows);
     area.querySelector("#open-ban-reviews")?.addEventListener("click", openBanReviews);
-    const pauseBtn = area.querySelector("#vesuvio-pause-btn");
-    pauseBtn.addEventListener("click", () => {
-      isStreamPaused = !isStreamPaused;
-      pauseBtn.textContent = isStreamPaused ? "Продолжить обновление" : "Остановить обновление";
-      pauseBtn.setAttribute("aria-pressed", String(isStreamPaused));
-      area.querySelector("#radar-beacon-dot").style.animationPlayState = isStreamPaused ? "paused" : "running";
-      area.querySelector("#radar-beacon-text").textContent = isStreamPaused ? "Остановлено" : "Обновляется";
-    });
   }
   area.querySelector("#anticheat-search,#suspects-search")?.addEventListener("input", (e) => {
     query = e.target.value.trim().toLocaleLowerCase("ru");
@@ -259,7 +255,7 @@ export async function renderAnticheatView() {
                                                     .slice(0, 3)
                                                     .map(
                                                       (c) =>
-                                                        `<span class="badge gray" style="margin-right:4px;">${esc(c)}</span>`,
+                                                        `<div class="check-line"><span class="badge gray">${esc(c)}</span>${checkInfoHtml(c)}</div>`,
                                                     )
                                                     .join("")
                                                 : '<span style="color:var(--text-dim);">—</span>'
@@ -295,7 +291,7 @@ export async function renderAnticheatView() {
       document.querySelector(".modal-overlay,dialog[open]")
     )
       return;
-    if (!isStreamPaused && activeTab === "stream") renderStream(activePanel);
+    if (!isPaused("stream") && activeTab === "stream") renderStream(activePanel);
     if (
       activeTab === "wave" &&
       !document.querySelector(".modal-overlay,dialog[open]")
@@ -593,6 +589,7 @@ export function exposeOpenObservationView() {
                                     <span class="badge red" style="font-size:11px;">${esc(check)}</span>
                                     <span class="font-mono" style="font-size:11px; color:var(--text-dim);">${fmtTime(v.timestamp || Date.now() / 1000)}</span>
                                 </div>
+                                ${checkInfoHtml(check)}
                                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">
                                     ${esc(v.details || v.description || "Эвристическое отклонение пакетов")}
                                 </div>

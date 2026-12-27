@@ -20,6 +20,27 @@ import {
 // 7. ПЕРСОНАЛ И РОЛИ (СОТРУДНИКИ, ПРИГЛАШЕНИЯ, ИСПЫТАТЕЛЬНЫЙ СРОК, РОЛИ)
 // ==========================================================================
 
+const METER_SEGMENTS = 18;
+// The colour goes into a style attribute, so only plain hex is accepted.
+const roleColor = (value) =>
+  /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value || "") ? value : "#ef4d5d";
+// White or near-black text, whichever has the higher WCAG contrast on the colour.
+function inkFor(hex) {
+  const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, "$&$&") : hex;
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.0565 ? "#ffffff" : "#120c0e";
+}
+const plural = (n) =>
+  n % 10 === 1 && n % 100 !== 11
+    ? "право"
+    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+      ? "права"
+      : "прав";
+
 export async function renderStaffView() {
   const area = document.getElementById("content-area");
   const page = currentSubsection("staff");
@@ -34,9 +55,6 @@ export async function renderStaffView() {
                     <h2>${esc(page.title)}</h2>
                     <p>${esc(page.intro)}</p>
                 </div>
-                <div class="view-actions" id="staff-header-actions">
-                    <button type="button" class="primary" id="btn-add-staff">Добавить сотрудника</button>
-                </div>
             </div>
             <div id="staff-tab-body"></div>
         `;
@@ -44,20 +62,6 @@ export async function renderStaffView() {
   let adminsCache = [];
   let invitesCache = [];
   const mount = () => {
-    const headerActions = document.getElementById("staff-header-actions");
-    if (headerActions) {
-      if (sub === "personnel") {
-        headerActions.innerHTML = `<button type="button" class="primary" id="btn-add-staff">Добавить сотрудника</button>`;
-        document
-          .getElementById("btn-add-staff")
-          ?.addEventListener("click", openInviteWizardModal);
-      } else {
-        headerActions.innerHTML = `<button type="button" class="primary" id="btn-create-role">Создать роль</button>`;
-        document
-          .getElementById("btn-create-role")
-          ?.addEventListener("click", openCreateRoleModal);
-      }
-    }
     return sub === "personnel" ? renderPersonnelTab() : renderRolesTab();
   };
 
@@ -81,6 +85,7 @@ export async function renderStaffView() {
                             <span>Требуют решения (<span id="count-review">0</span>)</span>
                         </button>
                     </div>
+                    <button type="button" class="primary toolbar-action" id="btn-add-staff">Добавить сотрудника</button>
                 </div>
                 <div id="personnel-table-container">
                     <p class="reference-empty muted">Загрузка списка…</p>
@@ -104,6 +109,7 @@ export async function renderStaffView() {
           );
         renderPersonnelList();
       });
+    document.getElementById("btn-add-staff").addEventListener("click", openInviteWizardModal);
     filterMenuFromButtons(document.getElementById("personnel-filter-tags"), { anchor: container.querySelector(".ui-filterbar-search"), title: "Кого показать" });
     await loadPersonnelData();
   }
@@ -338,6 +344,56 @@ export async function renderStaffView() {
   }
 
   // ---------------- Roles Tab ----------------
+  function roleRow(r, admins) {
+    const color = roleColor(r.color);
+    const staffCount = admins.filter((a) => a.roleId === r.id).length;
+    // Empty description or a copy of the name is not worth repeating.
+    let description = (r.description || "").trim();
+    if (!description || description.toLowerCase() === String(r.name).toLowerCase())
+      description = "Без описания";
+    const permissions = r.permissions || [];
+    const count = permissions.length;
+    const total = Math.max(state.ALL_PERMISSIONS?.length || 0, count, 1);
+    const filled = r.isOwner ? METER_SEGMENTS : Math.ceil((count / total) * METER_SEGMENTS);
+    const item = r.isOwner
+      ? "gem"
+      : permissions.some((p) => !p.startsWith("VIEW_"))
+        ? "sword"
+        : "spyglass";
+    return `
+      <article class="role-row" data-role="${esc(r.id)}" style="--role:${color}; --role-ink:${inkFor(color)}">
+        <div class="role-flag">
+          <div class="role-pennant">
+            <i class="role-item" style="--it-role:var(--it-${item})" aria-hidden="true"></i>
+            <b>${count}</b>
+            <span>${plural(count)}</span>
+          </div>
+        </div>
+        <div class="role-body">
+          <div class="role-name"><h4>${esc(r.name)}</h4></div>
+          <div class="role-meter" role="img" aria-label="Выдано прав: ${count} из ${total}">
+            ${Array.from({ length: METER_SEGMENTS }, (_, i) => `<i${i < filled ? ' class="on"' : ""}></i>`).join("")}
+          </div>
+          <div class="role-info">
+            <span><b>${r.isOwner ? "Владелец" : esc(r.category || "Роль")}</b>${r.lpGroup ? ` · LP: ${esc(r.lpGroup)}` : ""}</span>
+            <span>Сотрудников: <b>${staffCount}</b></span>
+            <span>${esc(description)}</span>
+          </div>
+        </div>
+        <div class="role-foot">
+          ${
+            r.isOwner
+              ? `<div class="role-system">Системная роль</div>`
+              : `<div class="role-actions">
+                  <button type="button" class="secondary" onclick="window.openEditRoleModal(${Number(r.id)})">Редактировать</button>
+                  <button type="button" class="danger" ${staffCount ? 'disabled title="Нельзя удалить: к роли привязаны сотрудники"' : ""} data-name="${esc(r.name)}" onclick="window.deleteRole(${Number(r.id)}, this.dataset.name)">Удалить</button>
+                </div>
+                ${staffCount ? `<p class="role-why">Удалить нельзя: есть сотрудники</p>` : ""}`
+          }
+        </div>
+      </article>`;
+  }
+
   async function renderRolesTab() {
     const container = document.getElementById("staff-tab-body");
     if (!container) return;
@@ -369,97 +425,24 @@ export async function renderStaffView() {
         grouped[c].push(r);
       });
       container.innerHTML = `
-                    <div style="display:flex; flex-direction:column; gap:24px;">
-                        ${catOrder
-                          .map((cat) => {
-                            const list = grouped[cat];
-                            if (!list || !list.length) return "";
-                            return `
-                                <div>
-                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
-                                        <h3 style="font-size:14px; font-weight:700; color:var(--text-heading); margin:0;">${esc(catLabels[cat] || cat)}</h3>
-                                        <span class="badge gray" style="font-size:11px;">${list.length}</span>
-                                    </div>
-                                    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:14px;">
-                                        ${list
-                                          .map((r) => {
-                                            const rCol =
-                                              r.color ||
-                                              "#ef4d5d";
-                                            const assignedAdmins =
-                                              admins.filter(
-                                                (a) => a.roleId === r.id,
-                                              );
-                                            const hasAdmins =
-                                              assignedAdmins.length > 0;
-                                            const canDelete =
-                                              !r.isOwner && !hasAdmins;
-
-                                            // Description rule: if empty or equals name, don't show duplicate; if empty show "Без описания"
-                                            let descText = (
-                                              r.description || ""
-                                            ).trim();
-                                            let isBlank = false;
-                                            if (
-                                              !descText ||
-                                              descText.toLowerCase() ===
-                                                r.name.toLowerCase()
-                                            ) {
-                                              descText = "Без описания";
-                                              isBlank = true;
-                                            }
-                                            const permsCount = (
-                                              r.permissions || []
-                                            ).length;
-                                            const lpText = r.lpGroup
-                                              ? ` · LP: ${esc(r.lpGroup)}`
-                                              : "";
-                                            return `
-                                                <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
-                                                    <div>
-                                                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
-                                                            <div style="display:flex; align-items:center; gap:8px;">
-                                                                <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${esc(rCol)}; box-shadow:0 0 6px ${esc(rCol)};"></span>
-                                                                <h4 style="margin:0; font-size:15px; color:var(--text-heading);">${esc(r.name)}</h4>
-                                                            </div>
-                                                            <span class="badge" style="background:${rCol}22; color:${rCol}; border:1px solid ${rCol}44; font-size:10.5px;">
-                                                                ${r.isOwner ? "Владелец" : esc(r.category || "Роль")}
-                                                            </span>
-                                                        </div>
-                                                        <p style="font-size:12px; color:${isBlank ? "var(--text-dim)" : "var(--text-muted)"}; margin:4px 0 10px 0; line-height:1.4;">
-                                                            ${esc(descText)}
-                                                        </p>
-                                                        <div style="font-size:11.5px; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
-                                                            <span><b>${permsCount}</b> прав</span>${lpText}
-                                                            <span style="color:var(--text-dim);">•</span>
-                                                            <span>${assignedAdmins.length} сотр.</span>
-                                                        </div>
-                                                    </div>
-                                                    <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--border); padding-top:10px;">
-                                                        ${
-                                                          !r.isOwner
-                                                            ? `
-                                                            <button type="button" class="secondary btn-sm" onclick="window.openEditRoleModal(${r.id})">Редактировать</button>
-                                                            <button type="button" class="danger btn-sm" ${!canDelete ? 'disabled title="Нельзя удалить: к роли привязаны сотрудники"' : ""} onclick="window.deleteRole(${r.id}, '${esc(r.name)}')">
-                                                                Удалить
-                                                            </button>
-                                                        `
-                                                            : `
-                                                            <span style="font-size:11.5px; color:var(--text-dim); padding:4px 0;">Полный доступ (системная роль)</span>
-                                                        `
-                                                        }
-                                                    </div>
-                                                </div>
-                                            `;
-                                          })
-                                          .join("")}
-                                    </div>
-                                </div>
-                            `;
-                          })
-                          .join("")}
-                    </div>
-                `;
+        <div class="view-toolbar roles-toolbar"><button type="button" class="primary" id="btn-create-role">Создать роль</button></div>
+        <div class="roles-list">
+          ${catOrder
+            .map((cat) => {
+              const list = grouped[cat];
+              if (!list.length) return "";
+              return `
+                <section>
+                  <div class="roles-cat">
+                    <h3>${esc(catLabels[cat])}</h3>
+                    <span class="badge gray">${list.length}</span>
+                  </div>
+                  <div class="roles-grid">${list.map((r) => roleRow(r, admins)).join("")}</div>
+                </section>`;
+            })
+            .join("")}
+        </div>`;
+      container.querySelector("#btn-create-role").addEventListener("click", openCreateRoleModal);
     } catch (e) {
       container.innerHTML = `<div style="text-align:center; color:var(--red); padding:20px;">Ошибка загрузки ролей: ${esc(e.message)}</div>`;
     }

@@ -1,6 +1,6 @@
+import { isPaused, liveToggle } from "../core/live-toggle.js";
 import { setMarkup } from "../core/transition.js";
 import { mountWorkSummary } from "../core/work-summary.js";
-import { noticeDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
 import {
   api,
@@ -66,28 +66,15 @@ export function exposeOpenQuickActionsConfigModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
-                <button type="button" class="primary" id="btn-save-qa-config">Сохранить</button>
+                <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
             </div>
         `,
       () => {
-        document
-          .getElementById("btn-save-qa-config")
-          ?.addEventListener("click", () => {
-            const selected = Array.from(
-              document.querySelectorAll(".qa-toggle-cb:checked"),
-            ).map((cb) => cb.value);
-            saveActiveQuickActions(
-              selected.length ? selected : ["ban", "mute", "kick"],
-            );
-            closeModal();
-            showToast(
-              "Сохранено",
-              "Список быстрых действий обновлен",
-              "success",
-            );
-            renderDashboardView();
-          });
+        document.querySelectorAll(".qa-toggle-cb").forEach((box) => box.addEventListener("change", () => {
+          const selected = Array.from(document.querySelectorAll(".qa-toggle-cb:checked")).map((cb) => cb.value);
+          saveActiveQuickActions(selected.length ? selected : ["ban", "mute", "kick"]);
+          renderDashboardView();
+        }));
       },
     );
   };
@@ -251,11 +238,9 @@ export async function renderDashboardView() {
                     <h2>Дашборд</h2>
                     <p>Оперативная сводка сервера и быстрое реагирование</p>
                 </div>
-                <div class="view-actions">
-                    <button type="button" class="secondary" id="dash-customize-btn" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("gear", "gray", 14)} Настройка плиток</button>
-                </div>
             </div>
 
+            <div class="view-toolbar"><button type="button" class="secondary" id="dash-customize-btn" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("gear", "gray", 14)} Настройка плиток</button></div>
             <section class="tile" id="dashboard-work-summary"></section>
             <!-- Dynamic Tiles Grid -->
             <div class="dashboard-tiles-grid" id="dashboard-grid">
@@ -347,7 +332,7 @@ export function getTileContainerHtml(key) {
                     <div class="tile tile-lg" id="tile-server_stats">
                         <div class="tile-header">
                             <span class="tile-title" style="display:flex; align-items:center; gap:8px;">${renderSvgIcon("server", "violet", 16)} СТАТИСТИКА СЕРВЕРА</span>
-                            <span class="badge purple">LIVE 3S</span>
+                            ${liveToggle("dashboard")}
                         </div>
                         <div class="tile-body" id="tile-body-server_stats">Загрузка метрик...</div>
                     </div>`;
@@ -490,7 +475,7 @@ export async function mountTileLogic(key) {
       }
     };
     await refresh();
-    state.pollers["dash_server_stats"] = setInterval(refresh, 3000);
+    state.pollers["dash_server_stats"] = setInterval(() => { if (!isPaused("dashboard")) refresh(); }, 3000);
   }
   if (key === "vesuvio_flags") {
     const body = document.getElementById("tile-body-vesuvio_flags");
@@ -725,32 +710,20 @@ export function openDashboardCustomizerModal() {
             </div>
             <div class="modal-footer">
                 <button type="button" class="secondary" id="dash-reset-default">По умолчанию</button>
-                <button type="button" class="primary" id="dash-save-tiles">Сохранить</button>
+                <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
             </div>
         `,
     () => {
-      document
-        .getElementById("dash-save-tiles")
-        ?.addEventListener("click", async () => {
-          const checked = Array.from(
-            document.querySelectorAll(".dash-tile-cb:checked"),
-          ).map((cb) => cb.value);
-          if (!checked.length) {
-            await noticeDialog(
-              "\u0423\u0432\u0435\u0434\u043E\u043C\u043B\u0435\u043D\u0438\u0435",
-              "Выберите хотя бы одну плитку",
-            );
-            return;
-          }
-          saveDashboardTiles(checked);
-          closeModal();
-          renderDashboardView();
-          showToast(
-            "Раскладка сохранена",
-            "Дашборд успешно обновлен",
-            "success",
-          );
-        });
+      document.querySelectorAll(".dash-tile-cb").forEach((box) => box.addEventListener("change", () => {
+        const checked = Array.from(document.querySelectorAll(".dash-tile-cb:checked")).map((cb) => cb.value);
+        if (!checked.length) {
+          box.checked = true;
+          showToast("Уведомление", "Выберите хотя бы одну плитку", "info");
+          return;
+        }
+        saveDashboardTiles(checked);
+        renderDashboardView();
+      }));
       document
         .getElementById("dash-reset-default")
         ?.addEventListener("click", () => {

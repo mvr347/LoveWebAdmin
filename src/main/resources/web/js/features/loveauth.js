@@ -11,6 +11,7 @@ import {
   playerAvatarUrl,
   renderSvgIcon,
   showToast,
+  playerOptionHtml,
 } from "./ui.js";
 // ==========================================================================
 // 6. АУТЕНТИФИКАЦИЯ (СЕССИИ, ИСТОРИЯ ВХОДОВ, LOVEAUTH)
@@ -25,9 +26,6 @@ export async function renderAuthView(mode = "web") {
                 <div class="view-title-block">
                     <h2>Аутентификация и безопасность</h2>
                     <p></p>
-                </div>
-                <div class="view-actions" id="auth-header-actions">
-                    <!-- Dynamic actions per subtab -->
                 </div>
             </div>
 
@@ -44,36 +42,12 @@ export async function renderAuthView(mode = "web") {
   // Switcher Logic
   const renderCurrentSubTab = async () => {
     const container = document.getElementById("auth-tab-content");
-    const actions = document.getElementById("auth-header-actions");
     if (!container) return;
     if (currentAuthTab === "web") {
-      if (actions) {
-        actions.innerHTML = `
-                        <button type="button" class="danger" id="btn-terminate-all-other">Завершить все чужие сессии</button>
-                    `;
-        document
-          .getElementById("btn-terminate-all-other")
-          ?.addEventListener("click", () => {
-            confirmAction(
-              "Завершение сессий",
-              "Завершить все активные сессии на всех других устройствах?",
-              async () => {
-                await api("POST", "/api/me/sessions/other/terminate");
-                showToast(
-                  "Готово",
-                  "Все остальные сессии были завершены",
-                  "info",
-                );
-                refreshWebAuthData();
-              },
-              "Завершить все",
-            );
-          });
-      }
       container.innerHTML = `
                     <!-- Active Sessions Card -->
                     <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:var(--radius-md); padding:18px; margin-bottom:20px;">
-                        <h3 style="font-size:15px; margin-bottom:12px; color:var(--text-heading);">Активные сессии веб-панели</h3>
+                        <div class="card-toolbar"><h3 style="font-size:15px; color:var(--text-heading);">Активные сессии веб-панели</h3><button type="button" class="danger" id="btn-terminate-all-other">Завершить все чужие сессии</button></div>
                         <div class="table-wrap">
                             <table>
                                 <thead>
@@ -112,12 +86,27 @@ export async function renderAuthView(mode = "web") {
                         </div>
                     </div>
                 `;
+        document
+          .getElementById("btn-terminate-all-other")
+          ?.addEventListener("click", () => {
+            confirmAction(
+              "Завершение сессий",
+              "Завершить все активные сессии на всех других устройствах?",
+              async () => {
+                await api("POST", "/api/me/sessions/other/terminate");
+                showToast(
+                  "Готово",
+                  "Все остальные сессии были завершены",
+                  "info",
+                );
+                refreshWebAuthData();
+              },
+              "Завершить все",
+            );
+          });
       await refreshWebAuthData();
     } else {
       // LoveAuth Subtab
-      if (actions) {
-        actions.innerHTML = "";
-      }
       await renderLoveAuthSubTab();
     }
   };
@@ -275,7 +264,7 @@ export async function renderAuthView(mode = "web") {
             const option = document.createElement("button");
             option.type = "button";
             option.role = "option";
-            option.textContent = entry.name;
+            option.innerHTML = playerOptionHtml(entry);
             option.onclick = () => {
               searchInput.value = entry.name;
               dismiss();

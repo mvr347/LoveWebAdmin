@@ -61,8 +61,9 @@ test("chatfilter words tab renders controls cleanly without null addEventListene
   await expect(page.locator("#cf-refresh")).toHaveCount(0);
   await expect(page.locator("#cf-list-status")).toBeVisible();
   await expect(page.locator("#cf-filter")).toBeVisible();
-  await expect(page.locator("#cf-prev")).toBeVisible();
-  await expect(page.locator("#cf-next")).toBeVisible();
+  // One page of words: the pager stays out of the way.
+  await expect(page.locator("#cf-prev")).toBeHidden();
+  await expect(page.locator("#cf-next")).toBeHidden();
 
   await page.locator('#cf-add input[name="word"]').fill("тестслово99");
   await page.locator('#cf-add button[type="submit"]').click();

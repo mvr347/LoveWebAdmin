@@ -304,10 +304,11 @@ input:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
 /* Шапка: ширина колонок не зависит от длины заголовка и текста статуса */
 .topbar-left{min-width:0}
 .topbar-page-title{overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@media(min-width:901px){.topbar-left{flex:0 0 380px}}
+@media(min-width:901px){.topbar-left{flex:0 1 380px}.topbar .topbar-center{flex:1 0 270px}}
+@media(max-width:1500px){.topbar .global-search-trigger .search-shortcut-badge{display:none}}
 .topbar-center{flex:1 1 auto;min-width:0;max-width:440px;margin-inline:auto}
 .topbar-right{flex:0 0 auto}
-.status-pill{min-width:196px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.status-pill{min-width:132px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #server-status-text{overflow:hidden;text-overflow:ellipsis}
 
 /* Боковое меню: рамка активного пункта (style.css) имеет ту же толщину, что и прозрачная — текст не сдвигается */
@@ -327,3 +328,7 @@ input:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
   .page-enter,.page-enter>*{animation:none!important}
   *{scroll-behavior:auto!important}
 }
+/* Шапка и боковое меню не режут подписи: название раздела переносится, в узком окне крошка «WebAdmin» прячется. */
+.app-sidebar:not(.collapsed) .nav-item .nav-label{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+@media(min-width:901px) and (max-width:1320px){.cf-breadcrumbs .cf-crumb-root,.cf-breadcrumbs .cf-crumb-root+.cf-crumb-sep{display:none!important}}
+@media(min-width:901px) and (max-width:1100px){.cf-breadcrumbs .cf-crumb-cat,.cf-breadcrumbs .cf-crumb-sep{display:none!important}.topbar .status-pill{display:none}}

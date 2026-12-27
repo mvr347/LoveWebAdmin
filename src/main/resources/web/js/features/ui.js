@@ -315,6 +315,13 @@ export function confirmAction(
 }
 
 // ---------- Player Autocomplete Engine ----------
+// Mini head, nick and short tags: the same row in every nickname field.
+export function playerOptionHtml(p) {
+  const online = p.isOnline ?? p.online;
+  const tag = online === undefined ? "" : `<span class="badge ${online ? "green" : "gray"}">${online ? "в сети" : "не в сети"}</span>`;
+  const played = p.playtimeSeconds ? `<span class="autocomplete-item-sub">${fmtDuration(p.playtimeSeconds)}</span>` : "";
+  return `<img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt="" style="width:20px; height:20px; border-radius:3px;"><span class="autocomplete-item-name">${esc(p.name)}</span>${tag}${played}`;
+}
 export function attachPlayerAutocomplete(inputEl, onSelect) {
   if (!inputEl) return;
   let parent = inputEl.parentElement;
@@ -348,10 +355,7 @@ export function attachPlayerAutocomplete(inputEl, onSelect) {
     dropdown.innerHTML = players
       .map(
         (p, idx) => `
-                <div class="autocomplete-item" data-idx="${idx}">
-                    <img src="${playerAvatarUrl(p.name)}" class="player-avatar-sm" alt="" style="width:20px; height:20px; border-radius:3px;">
-                    <span class="autocomplete-item-name">${esc(p.name)}</span>
-                    <span class="autocomplete-item-sub">${p.playtimeSeconds ? fmtDuration(p.playtimeSeconds) : "Игрок"}</span>
+                <div class="autocomplete-item" data-idx="${idx}">${playerOptionHtml(p)}
                 </div>
             `,
       )
@@ -533,14 +537,11 @@ export function openGlobalSearchModal() {
     `
             <div class="search-modal">
                 <div class="search-input-header">
-                    <span style="display:inline-flex; align-items:center;">${renderSvgIcon("search", "violet", 18)}</span>
-                    <input type="text" id="global-search-input" placeholder="Игроки, наказания и обращения… (Esc для выхода)" autofocus>
+                    <input type="search" id="global-search-input" placeholder="Игроки, наказания и обращения… (Esc для выхода)" autofocus>
                     <button type="button" class="close-btn" data-modal-close aria-label="Закрыть поиск">×</button>
                 </div>
                 <div class="search-results-list" id="global-search-results">
-                    <div style="padding:16px; text-align:center; color:var(--text-dim); font-size:12.5px;">
-                        Введите ник, причину наказания или текст обращения…
-                    </div>
+                    <div class="search-results-empty">Ничего не введено</div>
                 </div>
             </div>
         `,
@@ -556,8 +557,8 @@ export function openGlobalSearchModal() {
       const renderSectionMatches = (q) => {
         const needle = q.toLowerCase();
         const matches = (state.SECTIONS || [])
-          .filter((s) => isSectionVisible(s) && (!needle || s.label.toLowerCase().includes(needle)))
-          .slice(0, needle ? 4 : 6);
+          .filter((s) => isSectionVisible(s) && s.label.toLowerCase().includes(needle))
+          .slice(0, 4);
         const nodes = [];
         for (const s of matches) {
           const card = document.createElement("article");
@@ -582,13 +583,15 @@ export function openGlobalSearchModal() {
         }
         return nodes;
       };
-      if (results) results.replaceChildren(...renderSectionMatches(""));
       input?.addEventListener("input", () => {
         clearTimeout(debounceTimer);
         const request = ++version,
           q = input.value.trim();
         if (!q) {
-          results.replaceChildren(...renderSectionMatches(""));
+          const empty = document.createElement("div");
+          empty.className = "search-results-empty";
+          empty.textContent = "Ничего не введено";
+          results.replaceChildren(empty);
           return;
         }
         debounceTimer = setTimeout(async () => {
@@ -878,6 +881,7 @@ export function exposeOpenQuickVanishModal() {
             </div>
         `,
       () => {
+        attachPlayerAutocomplete(document.getElementById("quick-vanish-name"));
         document
           .getElementById("btn-submit-quick-vanish")
           ?.addEventListener("click", async () => {
@@ -956,6 +960,7 @@ export function exposeOpenQuickMuteModal() {
             </div>
         `,
       () => {
+        attachPlayerAutocomplete(document.getElementById("quick-mute-name"));
         document
           .getElementById("btn-submit-quick-mute")
           ?.addEventListener("click", async () => {

@@ -105,7 +105,7 @@ export function renderAppLayout() {
                         <div class="topbar-center">
                             <button type="button" class="global-search-trigger" aria-label="Быстрый поиск" id="topbar-search-trigger" data-tooltip="Игроки, наказания и обращения (Ctrl+K)">
                                 <svg data-icon="search" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                <span>Поиск игроков, наказаний и обращений…</span>
+                                <span>Поиск по панели</span>
                                 <span class="search-shortcut-badge">Ctrl + K</span>
                             </button>
                         </div>
@@ -113,7 +113,7 @@ export function renderAppLayout() {
                         <div class="topbar-right" style="display:flex; align-items:center; gap:8px;">
                             <div class="status-pill" id="topbar-status-pill">
                                 <span class="status-dot" id="server-status-dot"></span>
-                                <span id="server-status-text">Онлайн: ...</span>
+                                <span id="server-status-text">Онлайн: —</span>
                             </div>
 
                             <!-- Notifications Bell -->
@@ -393,9 +393,6 @@ export function renderAppLayout() {
     .getElementById("sidebar-user-btn")
     ?.addEventListener("click", openUserProfileModal);
 
-  // Start periodic server status monitor for topbar
-  startTopbarStatusPoller();
-
   // Navigate to initially selected section
   const route = new URLSearchParams(location.hash.slice(1));
   const section = route.get("section") || userPrefs.startPage;
@@ -406,6 +403,8 @@ export function renderAppLayout() {
   else if (!visible.some((s) => s.id === state.activeNavSection))
     state.activeNavSection = visible[0]?.id || "dashboard";
   navigateTo(tab && state.activeNavSection === section ? `${section}:${tab}` : state.activeNavSection, false);
+  // After the first navigation: it cancels reads still in flight, and the status stayed empty for 5 seconds.
+  startTopbarStatusPoller();
   const player = route.get("player");
   if (player && /^[A-Za-z0-9_]{1,16}$/.test(player) && hasPerm("VIEW_PLAYERS"))
     window.viewPlayerProfile(player);
@@ -460,6 +459,7 @@ function getVisibleSettingsSubitems() {
     { id: "settings:appearance", tab: "appearance", label: "Оформление", everyone: true, icon: renderSvgIcon("palette", "violet", 16) },
     { id: "settings:server", tab: "server", label: "Сайт и сессии", perm: "MANAGE_PANEL_SETTINGS", icon: renderSvgIcon("server", "violet", 16) },
     { id: "settings:panel-security", tab: "panel-security", label: "Правила входа", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("shield", "green", 16) },
+    { id: "settings:chatfilter", tab: "chatfilter", label: "Фильтр чата", perm: "VIEW_CHATFILTER", icon: renderSvgIcon("message", "violet", 16) },
     { id: "settings:blacklist", tab: "blacklist", label: "Команды веб-консоли", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("ban", "red", 16) },
     { id: "settings:discord", tab: "discord", label: "Бот и обращения", perm: "MANAGE_INTEGRATIONS", icon: renderSvgIcon("bell", "violet", 16) },
     { id: "settings:preview", tab: "preview", label: "Центр проверок", perm: "MANAGE_PREVIEW", icon: renderSvgIcon("zap", "violet", 16) },
@@ -530,7 +530,7 @@ function togglePinnedSection(sectionId) {
 function renderKumoSearchBtn() {
   return `<button type="button" class="kumo-search-btn" data-kumo-search data-tooltip="Быстрый поиск (Ctrl+K)">
     <svg data-icon="search" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <span class="sidebar-hide-collapsed kumo-search-text">Быстрый поиск...</span>
+    <span class="sidebar-hide-collapsed kumo-search-text">Поиск</span>
     <kbd class="sidebar-hide-collapsed kumo-search-kbd">Ctrl K</kbd>
   </button>`;
 }
@@ -655,7 +655,7 @@ export function renderSidebarNav(force = false) {
   } else if (cat === "site" || cat === "settings") {
     const teamItems = [visibleMap.get("staff"), visibleMap.get("auth")].filter(Boolean);
     const settingsGroups = [
-      ["set-web", "Веб-панель", "server", ["appearance", "server", "maintenance", "danger"]],
+      ["set-web", "Веб-панель", "server", ["appearance", "server", "chatfilter", "maintenance", "danger"]],
       ["set-sec", "Безопасность", "shield", ["panel-security", "blacklist"]],
       ["set-discord", "Discord", "bell", ["discord", "preview"]],
     ];

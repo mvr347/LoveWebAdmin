@@ -37,14 +37,12 @@ test('subsections open under their section with an arrow and work as ordinary pa
  await branch.locator('[data-branch-arrow]').click();
  await expect(trigger).toHaveAttribute('aria-expanded','false');await expect(wave).toBeHidden();
  await expect(page.locator('#content-area h2')).toHaveText('Волна наказаний');
- // Стрелка чужого раздела раскрывает его, не открывая.
- const filter=page.locator('#sidebar-nav [data-nav-branch="chat-filter"]');
- await filter.locator('[data-branch-arrow]').click();
- await expect(filter.locator('[data-nav="chat-filter:check"]')).toBeVisible();
- await expect(page.locator('#content-area h2')).toHaveText('Волна наказаний');
- await filter.locator('[data-nav="chat-filter:check"]').click();
- await expect(page.locator('#content-area h2')).toHaveText('Проверка текста');
- await page.goBack();
+ // Заголовок чужой группы открывает её первый раздел, а его подразделы доступны из того же меню.
+ await page.locator('#sidebar-nav [data-kumo-accordion="srv-extra"]').click();
+ await expect(page.locator('#content-area h2')).toHaveText('Список игроков');
+ await page.locator('#sidebar-nav [data-nav="server:console"]').click();
+ await expect(page.locator('#content-area h2')).toHaveText('Консоль сервера');
+ await page.goBack();await page.goBack();
  await expect(page.locator('#content-area h2')).toHaveText('Волна наказаний');
  await page.reload();
  await expect(page.locator('#content-area h2')).toHaveText('Волна наказаний');

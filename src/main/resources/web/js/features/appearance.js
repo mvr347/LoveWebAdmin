@@ -26,7 +26,7 @@ export function appearanceRows() {
     { id: "dark", label: "Тёмная", icon: renderSvgIcon("moon", "violet", 16) },
     { id: "light", label: "Светлая", icon: renderSvgIcon("sun", "yellow", 16) },
   ];
-  return `<div class="setting-row"><span><b>Дизайн панели</b><small>«Хотбар»: кнопки с предметами и рамкой слота. «Блоки»: у каждого действия свой блок.</small></span>${segment("Дизайн панели", "data-design-choice", DESIGNS, currentDesign())}</div>
+  return `<div class="setting-row"><span><b>Дизайн панели</b><small>«Кубический»: кнопки в виде блоков и предметов, шрифт как в игре.</small></span>${segment("Дизайн панели", "data-design-choice", DESIGNS, currentDesign())}</div>
     <div class="setting-row"><span><b>Тема оформления</b><small>Цветовая схема панели.</small></span>${segment("Тема оформления", "data-theme-choice", themes, theme)}</div>`;
 }
 
