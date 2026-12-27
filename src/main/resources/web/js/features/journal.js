@@ -62,6 +62,7 @@ export async function renderJournalView(mode = "server") {
                 </button>
             </div>
 
+            <section class="reference-panel panel-list journal-panel">
             <!-- Поиск и фильтры: остальные условия лежат в выезжающей панели -->
             <div class="ui-filterbar" id="journal-filterbar">
                 <div class="ui-filterbar-search">
@@ -112,6 +113,7 @@ export async function renderJournalView(mode = "server") {
                     </tbody>
                 </table>
             </div>
+            </section>
         `;
   const ROUTINE_COMMANDS = new Set([
     "home", "homes", "sethome", "delhome", "spawn", "warp", "warps", "rtp", "wild", "back",

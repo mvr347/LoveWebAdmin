@@ -22,8 +22,8 @@ export async function renderDatabaseView() {
   let period = state.databasePeriod || { preset: "24h" };
   let generation = 0;
   area.innerHTML = `
-    <div class="view-header"><div class="view-title-block"><h2>${esc(page.title)}</h2><p>${esc(page.intro)}</p></div>
-      <div class="view-actions" id="db-periods"></div></div>
+    <div class="view-header"><div class="view-title-block"><h2>${esc(page.title)}</h2><p>${esc(page.intro)}</p></div></div>
+    <div class="view-toolbar"><div class="view-actions" id="db-periods"></div></div>
     <div id="db-body" class="ui-stats-body"></div>`;
   const body = area.querySelector("#db-body");
   const range = () => resolveRange(period);

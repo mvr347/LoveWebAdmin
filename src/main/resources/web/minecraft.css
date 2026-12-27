@@ -74,7 +74,8 @@ html[data-design] svg[data-icon]:not([data-icon=dot])>*{visibility:hidden}
 html[data-design] .nav-icon svg[data-icon]{width:20px;height:20px}
 html[data-design][data-design=hotbar] .quick-action-btn[data-block]::before{display:none}
 html[data-design][data-design=hotbar] .quick-action-btn[data-block] :has(>svg){display:revert!important}
-html[data-design] .quick-action-btn[data-block] svg[data-icon]{display:inline-block!important;width:32px;height:32px;margin-bottom:4px}
+html[data-design] .quick-action-btn[data-block] svg[data-icon]{display:inline-block!important;width:32px;height:32px;margin:0}
+html[data-design][data-design] .quick-action-btn[data-block] .qa-icon{display:flex!important;width:32px;height:32px;flex:none}
 /* Кнопки с пиксельной иконкой внутри блока: предмет виден и на фактуре */
 html[data-design][data-design=hotbar] [data-block=stone] svg[data-icon]{display:inline-block!important}
 /* Подзорная труба вместо лупы в каждом поле поиска */

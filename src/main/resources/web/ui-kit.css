@@ -900,3 +900,8 @@ button[data-batch]:disabled, #cf-prev:disabled, #cf-next:disabled, #support-prev
 :has(> #support-prev):not(:has(> button:enabled)),
 .reference-source-pages:not(:has(button:enabled)) { display: none !important; }
 .account-suggestions button { display: flex; align-items: center; gap: 10px; flex: none; }
+
+/* Journals: search, filter and list are one block; type tags share one width. */
+.journal-panel > #journal-filterbar { margin: 0; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.journal-panel > .ui-filter-chips:not([hidden]) { margin: 0; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.journal-panel .badge { display: inline-block; min-width: 96px; text-align: center; white-space: nowrap; }
