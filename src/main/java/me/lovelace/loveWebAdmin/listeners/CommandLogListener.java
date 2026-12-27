@@ -66,6 +66,8 @@ public class CommandLogListener implements Listener {
         if (me.lovelace.loveWebAdmin.utils.CommandRedactor.isAuthCommand(message)) return;
         if (message != null && message.startsWith("/")) {
             String cmdOnly = message.substring(1).split("\\s+",2)[0];
+            plugin.getLogManager().record(playerName + " issued server command: "
+                    + me.lovelace.loveWebAdmin.utils.CommandRedactor.redact(message.substring(1)).replaceFirst("^/?", "/"));
             plugin.io().run(() -> {
                 plugin.getDatabaseManager().recordCommandExecution(cmdOnly);
             });

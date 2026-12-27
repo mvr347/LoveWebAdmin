@@ -1,12 +1,14 @@
 import { installInterfaceControls } from "./interface-controls.js";
 import { workspaceBack } from "./view-state.js";
 import { confirmDialog } from "./dialogs.js";
+import { applyDesign } from "./design.js";
 export { confirmDialog };
 export function installWorkspace() {
   workspaceBack();
   const storage = window.LovePreview?.storage || localStorage;
   if (storage.getItem("wa_theme") === "light")
     document.body.classList.add("theme-light");
+  applyDesign(storage.getItem("wa_design"));
   const scope =
     (location.pathname.startsWith("/preview/")
       ? "preview:" + window.LovePreview?.contextId + ":"

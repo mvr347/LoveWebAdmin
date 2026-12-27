@@ -6,11 +6,16 @@ async function moderation(page, body) {
     body,
   );
 }
+async function pickView(page, selector) {
+  await page.locator('.punishment-toolbar .ui-filter-trigger').click();
+  await page.locator(selector).click();
+  await expect(page.locator('.ui-filter-menu')).toHaveCount(0);
+}
 async function openRestrictions(page, kind="mute") {
   await page.locator('[data-nav="restrictions"]').click();
   await expect(page.locator(".punishments-workspace")).toBeVisible();
-  await page.locator(`[data-punishment-kind="${kind === 'pending' ? 'ban' : kind}"]`).click();
-  if(kind==='pending') await page.locator('[data-stage="pending"]').click();
+  await pickView(page, `[data-punishment-kind="${kind === 'pending' ? 'ban' : kind}"]`);
+  if(kind==='pending') await pickView(page, '[data-stage="pending"]');
 }
 
 test("navigation separates work, moderation and settings; personal security excludes global rules", async ({
@@ -223,10 +228,11 @@ test("mute-only staff can open restrictions without seeing bans or settings", as
   await expect(page.locator('[data-nav="punishments"]')).toHaveCount(0);
   await expect(page.locator('[data-nav="settings"]')).toHaveCount(0);
   await openRestrictions(page);
-  await expect(page.locator("[data-punishment-kind=mute]")).toBeVisible();
+  await page.locator('.punishment-toolbar .ui-filter-trigger').click();
   await expect(page.locator("[data-punishment-kind=ban]")).toHaveCount(
     0,
   );
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Предварительный бан", exact: true }),
   ).toHaveCount(0);
@@ -302,7 +308,7 @@ test("kick remains outside the punishment workspace", async ({ page }) => {
   await page.goto("/preview/");
   await openRestrictions(page);
   await expect(page.locator(".punishments-workspace").getByRole("button", { name: "Кик", exact: true })).toHaveCount(0);
-  await page.locator('[data-punishment-kind="mute"]').click();
+  await pickView(page, '[data-punishment-kind="mute"]');
   await expect(page.locator(".punishments-workspace").getByRole("button", { name: "Выдать мут", exact: true })).toBeVisible();
   await page.evaluate(() => LovePreview.model.request("PUT", "/api/roles/2", { permissions: ["KICK_PLAYERS"] }));
   await page.locator("#preview-role").selectOption("2");

@@ -1,3 +1,4 @@
+import { appearanceRows, bindAppearance, savePreferences } from "./appearance.js";
 import {
   renderSettingsSection,
   renderPersonalNotifications,
@@ -87,6 +88,11 @@ export async function openAdminSettingsModal(
       icon: renderSvgIcon("gear", "violet", 16),
     },
     {
+      id: "appearance",
+      label: "Оформление",
+      icon: renderSvgIcon("palette", "violet", 16),
+    },
+    {
       id: "server",
       label: "Сайт и сессии",
       icon: renderSvgIcon("server", "violet", 16),
@@ -159,7 +165,7 @@ export async function openAdminSettingsModal(
     ["Личный аккаунт", ["general", "security", "notifications"]],
     [
       "Веб-панель",
-      ["server", "panel-security", "blacklist", "maintenance", "danger"],
+      ["appearance", "server", "panel-security", "blacklist", "maintenance", "danger"],
     ],
     ["Discord и тестирование", ["discord", "preview"]],
   ];
@@ -244,131 +250,55 @@ export async function openAdminSettingsModal(
           if (tabId === "general") {
             // TAB 1: ОБЩИЕ
             const isLight = document.body.classList.contains("theme-light");
+            const toggle = (id, title, hint, checked) =>
+              `<label class="setting-row"><span><b>${title}</b><small>${hint}</small></span><input type="checkbox" class="setting-switch" id="${id}" ${checked ? "checked" : ""}></label>`;
             contentPane.innerHTML = `
-                        <h4 style="color:var(--text-heading); margin-bottom:14px;">Профиль сотрудника</h4>
-                        <div style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:16px;">
-                            <div style="display:flex; align-items:center; gap:12px;">
-                                <div class="sidebar-user-avatar" style="width:46px; height:46px; font-size:18px;">
-                                    ${esc((state.me.username || "A").substring(0, 2).toUpperCase())}
-                                </div>
-                                <div>
-                                    <div style="font-size:17px; font-weight:800; color:var(--text-heading);">
-                                        ${esc(state.me.username)} <span class="badge purple">${esc(roleName)}</span>
-                                    </div>
-                                    <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                                        Защита входа: <b>${state.me.totpEnabled ? "Включена (TOTP)" : "Отключена"}</b> • IP последнего входа: ${esc(state.me.last2faIp || "—")}
-                                    </div>
-                                </div>
+                        <header class="settings-head"><h4>Профиль сотрудника</h4><p>Изменения сохраняются сразу.</p></header>
+                        <section class="settings-card">
+                            <div class="setting-row">
+                                <span class="setting-person"><span class="sidebar-user-avatar">${esc((state.me.username || "A").substring(0, 2).toUpperCase())}</span><span><b>${esc(state.me.username)} <span class="badge purple">${esc(roleName)}</span></b><small>Защита входа: ${state.me.totpEnabled ? "включена (TOTP)" : "отключена"} · IP последнего входа: ${esc(state.me.last2faIp || "—")}</small></span></span>
                             </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Привязанный игровой никнейм Minecraft</label>
-                            <input type="text" id="gen-mc-nick" value="${esc(userPrefs.minecraftNick || state.me.username || "")}" placeholder="Никнейм в игре...">
-                            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Используется для автозаполнения игровых форм. Права панели задаются отдельно.</div>
-                        </div>
-
-                        <div style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:16px;">
-                            <b style="color:var(--text-heading); font-size:13.5px;">Тема оформления интерфейса</b>
-                            <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Выберите цветовую схему для комфортной работы:</div>
-
-                            <div style="display:flex; gap:12px;">
-                                <button type="button" class="secondary ${!isLight ? "active" : ""}" id="btn-theme-dark" style="flex:1; padding:12px; display:flex; align-items:center; justify-content:center; gap:8px;">
-                                    ${renderSvgIcon("moon", "violet", 16)} Тёмная тема
-                                </button>
-                                <button type="button" class="secondary ${isLight ? "active" : ""}" id="btn-theme-light" style="flex:1; padding:12px; display:flex; align-items:center; justify-content:center; gap:8px;">
-                                    ${renderSvgIcon("sun", "yellow", 16)} Светлая тема
-                                </button>
-                            </div>
-                        </div>
-
-                        <div style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:16px;">
-                            <b style="color:var(--text-heading); font-size:13.5px;">Раскладка дашборда</b>
-                            <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
-                                Плитки дашборда можно свободно перетаскивать и настраивать прямо на главной странице.
-                            </div>
-                            <button type="button" class="secondary btn-sm" onclick="window.openDashboardCustomizerModal()" style="display:inline-flex; align-items:center; gap:6px;">
-                                ${renderSvgIcon("gear", "gray", 14)} НАСТРОИТЬ АКТИВНЫЕ ПЛИТКИ
-                            </button>
-                        </div>
-
-                        <fieldset class="personal-workspace-options"><legend>Рабочее пространство</legend><label>Начальная страница<select id="personal-start-page">${state.SECTIONS.filter(
-                          (t) => !t.perm || hasPerm(t.perm),
-                        )
-                          .map(
-                            (t) =>
-                              `<option value="${esc(t.id)}" ${userPrefs.startPage === t.id ? "selected" : ""}>${esc(t.label)}</option>`,
-                          )
-                          .join(
-                            "",
-                          )}</select></label><label><input type="checkbox" id="personal-compact" ${userPrefs.compactRows ? "checked" : ""}> Компактные строки списков</label><label><input type="checkbox" id="personal-remember-filters" ${userPrefs.rememberFilters !== false ? "checked" : ""}> Запоминать фильтры списков в браузере</label><label><input type="checkbox" id="personal-reduced-motion" ${userPrefs.reduceMotion ? "checked" : ""}> Уменьшить анимации интерфейса</label></fieldset>
-                        <button type="button" class="primary btn-sm" id="btn-save-general-settings" style="width:100%; margin-top:6px; display:flex; align-items:center; justify-content:center; gap:6px;">
-                            Сохранить
-                        </button>
+                            <label class="setting-row"><span><b>Игровой ник Minecraft</b><small>Подставляется в игровые формы. Права панели задаются отдельно.</small></span><input type="text" id="gen-mc-nick" value="${esc(userPrefs.minecraftNick || state.me.username || "")}" placeholder="Ник в игре"></label>
+                            ${appearanceRows()}
+                            <div class="setting-row"><span><b>Плитки дашборда</b><small>Какие плитки показывать на главной.</small></span><button type="button" class="tool-button" onclick="window.openDashboardCustomizerModal()">${renderSvgIcon("gear", "gray", 14)} Настроить плитки</button></div>
+                        </section>
+                        <section class="settings-card personal-workspace-options">
+                            <h5>Рабочее пространство</h5>
+                            <label class="setting-row"><span><b>Начальная страница</b><small>Открывается после входа.</small></span><select id="personal-start-page">${state.SECTIONS.filter(
+                              (t) => !t.perm || hasPerm(t.perm),
+                            )
+                              .map(
+                                (t) =>
+                                  `<option value="${esc(t.id)}" ${userPrefs.startPage === t.id ? "selected" : ""}>${esc(t.label)}</option>`,
+                              )
+                              .join("")}</select></label>
+                            ${toggle("personal-compact", "Компактные строки", "Больше записей в списках.", userPrefs.compactRows)}
+                            ${toggle("personal-remember-filters", "Запоминать фильтры", "Выбранные фильтры остаются в этом браузере.", userPrefs.rememberFilters !== false)}
+                            ${toggle("personal-reduced-motion", "Меньше анимаций", "Убирает плавные переходы.", userPrefs.reduceMotion)}
+                        </section>
                     `;
-            document
-              .getElementById("btn-theme-dark")
-              ?.addEventListener("click", async () => {
-                applyUserTheme("dark");
-                userPrefs.theme = "dark";
-                try {
-                  await api("PUT", "/api/me/preferences", {
-                    uiPreferences: userPrefs,
-                  });
-                } catch (_) {}
-                switchSettingsTab("general");
-              });
-            document
-              .getElementById("btn-theme-light")
-              ?.addEventListener("click", async () => {
-                applyUserTheme("light");
-                userPrefs.theme = "light";
-                try {
-                  await api("PUT", "/api/me/preferences", {
-                    uiPreferences: userPrefs,
-                  });
-                } catch (_) {}
-                switchSettingsTab("general");
-              });
-            document
-              .getElementById("btn-save-general-settings")
-              ?.addEventListener("click", async () => {
-                userPrefs.minecraftNick = document
-                  .getElementById("gen-mc-nick")
-                  .value.trim();
-                userPrefs.startPage = document.getElementById(
-                  "personal-start-page",
-                ).value;
-                userPrefs.compactRows =
-                  document.getElementById("personal-compact").checked;
-                userPrefs.reduceMotion = document.getElementById(
-                  "personal-reduced-motion",
-                ).checked;
-                userPrefs.rememberFilters = document.getElementById(
-                  "personal-remember-filters",
-                ).checked;
-                document.body.classList.toggle(
-                  "compact-rows",
-                  userPrefs.compactRows,
-                );
-                document.body.classList.toggle(
-                  "reduce-motion",
-                  userPrefs.reduceMotion,
-                );
-                try {
-                  await api("PUT", "/api/me/preferences", {
-                    uiPreferences: userPrefs,
-                  });
-                  state.me.uiPreferences = JSON.stringify(userPrefs);
-                  showToast(
-                    "Сохранено",
-                    "Общие настройки профиля обновлены",
-                    "success",
-                  );
-                } catch (e) {
-                  showToast("Ошибка", e.message, "error");
-                }
-              });
+            bindAppearance(contentPane.querySelector(".settings-card"));
+            const saveProfile = async () => {
+              userPrefs.minecraftNick = contentPane.querySelector("#gen-mc-nick").value.trim();
+              userPrefs.startPage = contentPane.querySelector("#personal-start-page").value;
+              userPrefs.compactRows = contentPane.querySelector("#personal-compact").checked;
+              userPrefs.reduceMotion = contentPane.querySelector("#personal-reduced-motion").checked;
+              userPrefs.rememberFilters = contentPane.querySelector("#personal-remember-filters").checked;
+              document.body.classList.toggle("compact-rows", userPrefs.compactRows);
+              document.body.classList.toggle("reduce-motion", userPrefs.reduceMotion);
+              try {
+                const { minecraftNick, startPage, compactRows, reduceMotion, rememberFilters } = userPrefs;
+                await savePreferences({ minecraftNick, startPage, compactRows, reduceMotion, rememberFilters });
+                showToast("Сохранено", "Настройки профиля обновлены", "success");
+              } catch (e) {
+                showToast("Не сохранено", e.message, "error");
+              }
+            };
+            for (const id of ["gen-mc-nick", "personal-start-page", "personal-compact", "personal-remember-filters", "personal-reduced-motion"])
+              contentPane.querySelector("#" + id)?.addEventListener("change", saveProfile);
+          } else if (tabId === "appearance") {
+            contentPane.innerHTML = `<header class="settings-head"><p>Видно только вам. Сохраняется сразу и действует на всех ваших устройствах.</p></header><section class="settings-card">${appearanceRows()}</section>`;
+            bindAppearance(contentPane.querySelector(".settings-card"));
           } else if (
             [
               "server",
@@ -402,30 +332,11 @@ export async function openAdminSettingsModal(
           } else if (tabId === "security") {
             // TAB 3: БЕЗОПАСНОСТЬ (СИСТЕМА + СМЕНА ПАРОЛЯ + 2FA)
             contentPane.innerHTML = `
-                        <h4 style="color:var(--text-heading); margin-bottom:14px;">БЕЗОПАСНОСТЬ И АВТОРИЗАЦИЯ</h4>
-
-                        <p class="settings-intro">Настройки только вашей учётной записи. Общие требования к паролям находятся в разделе «Правила входа».</p>
-                        <!-- Sessions & 2FA Info Card -->
-                        <div style="background:var(--card-inner-bg); padding:14px; border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:16px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center;">
-                                <div>
-                                    <b style="color:var(--text-heading); font-size:13px;">Управление сессиями вашей учетной записи</b>
-                                    <div style="font-size:11.5px; color:var(--text-muted);">Завершите активные сессии на всех остальных смартфонах и ПК</div>
-                                </div>
-                                <button type="button" class="danger btn-sm" id="btn-sec-terminate-other" style="display:flex; align-items:center; gap:6px;">
-                                    Завершить другие сессии
-                                </button>
-                            </div>
-                            ${
-                              state.me.totpEnabled
-                                ? `
-                                <button type="button" class="secondary btn-sm" id="btn-sec-regen-codes" style="width:100%; font-size:11px; margin-top:10px; display:flex; align-items:center; justify-content:center; gap:6px;">
-                                    Сгенерировать новые резервные коды 2FA
-                                </button>
-                            `
-                                : ""
-                            }
-                        </div>
+                        <header class="settings-head"><h4>Пароль и вход</h4><p>Только ваша учётная запись. Общие требования к паролям — в разделе «Правила входа».</p></header>
+                        <section class="settings-card">
+                            <div class="setting-row"><span><b>Сессии на других устройствах</b><small>Выйти на всех остальных телефонах и компьютерах.</small></span><button type="button" class="danger" id="btn-sec-terminate-other">Завершить другие сессии</button></div>
+                            ${state.me.totpEnabled ? '<div class="setting-row"><span><b>Резервные коды 2FA</b><small>Старые коды перестанут действовать.</small></span><button type="button" class="tool-button" id="btn-sec-regen-codes">Создать новые коды</button></div>' : ""}
+                        </section>
 
                         <!-- Trusted 2FA IPs Card -->
                         <div id="sec-trusted-ips-card" style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border); margin-bottom:16px;">
@@ -440,14 +351,14 @@ export async function openAdminSettingsModal(
                             <form id="trusted-ip-add-form" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
                                 <input type="text" id="trusted-ip-input" placeholder="IPv4 или IPv6 (например 203.0.113.5)" autocorrect="off" autocapitalize="none" spellcheck="false" style="flex:2 1 180px; min-width:0;">
                                 <input type="text" id="trusted-ip-label" placeholder="Метка (Дом, Телефон…)" maxlength="60" style="flex:1 1 130px; min-width:0;">
-                                <button type="submit" class="primary btn-sm" style="flex-shrink:0;">ДОБАВИТЬ IP</button>
+                                <button type="submit" class="primary btn-sm" style="flex-shrink:0;">Добавить IP</button>
                             </form>
                             <div id="trusted-ips-list" style="font-size:12px; color:var(--text-muted);">Загрузка списка…</div>
                         </div>
 
                         <!-- Password Change -->
                         <div style="background:var(--card-inner-bg); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border);">
-                            <div style="font-weight:700; color:var(--text-heading); margin-bottom:4px; font-size:13.5px;">СМЕНА ПАРОЛЯ УЧЁТНОЙ ЗАПИСИ</div>
+                            <div style="font-weight:700; color:var(--text-heading); margin-bottom:4px; font-size:13.5px;">Смена пароля учётной записи</div>
                             <div style="font-size:11.5px; color:var(--yellow); margin-bottom:12px;">
                                 Внимание: ввод неверного старого пароля приведёт к аннулированию сессии!
                             </div>
@@ -477,7 +388,7 @@ export async function openAdminSettingsModal(
 
                             <div id="sec-pass-err" class="error" style="display:none; margin-bottom:10px;"></div>
                             <button type="button" class="primary" id="btn-submit-change-pass" style="width:100%; display:flex; align-items:center; justify-content:center; gap:6px;">
-                                ${renderSvgIcon("key", "white", 14)} ИЗМЕНИТЬ ПАРОЛЬ
+                                ${renderSvgIcon("key", "white", 14)} Изменить пароль
                             </button>
                         </div>
                     `;
@@ -565,7 +476,7 @@ export async function openAdminSettingsModal(
               .getElementById("btn-sec-terminate-other")
               ?.addEventListener("click", () => {
                 confirmAction(
-                  "ЗАВЕРШЕНИЕ СЕССИЙ",
+                  "Завершение сессий",
                   "Завершить все активные сессии на всех других устройствах?",
                   async () => {
                     try {
@@ -579,14 +490,14 @@ export async function openAdminSettingsModal(
                       showToast("Ошибка", e.message, "error");
                     }
                   },
-                  "ЗАВЕРШИТЬ",
+                  "Завершить",
                 );
               });
             document
               .getElementById("btn-sec-regen-codes")
               ?.addEventListener("click", async () => {
                 confirmAction(
-                  "РЕГЕНЕРАЦИЯ КОДОВ 2FA",
+                  "Регенерация кодов 2FA",
                   "Старые резервные коды станут недействительными. Будут сгенерированы 8 новых кодов.",
                   async () => {
                     try {
@@ -656,34 +567,17 @@ export async function openAdminSettingsModal(
           } else if (tabId === "danger") {
             // TAB 7: ОПАСНЫЕ ЗОНЫ
             contentPane.innerHTML = `
-                        <h4 style="color:var(--red); margin-bottom:14px;">ОПАСНЫЕ ЗОНЫ И СБРОС</h4>
-                        <div style="display:flex; flex-direction:column; gap:14px;">
-                            <div style="background:rgba(239, 68, 68, 0.08); border:1px solid rgba(239, 68, 68, 0.3); border-radius:var(--radius-sm); padding:16px;">
-                                <b style="color:var(--text-heading);">Принудительный выход всех сотрудников</b>
-                                <div style="font-size:12px; color:var(--text-muted); margin-top:2px; margin-bottom:12px;">
-                                    Немедленно аннулирует все выданные сессии и токены всех пользователей, кроме вашей текущей сессии.
-                                </div>
-                                <button type="button" class="danger btn-sm" id="btn-danger-term-all" style="display:flex; align-items:center; gap:6px;">
-                                    ${renderSvgIcon("ban", "white", 14)} ЗАВЕРШИТЬ ВСЕ СЕССИИ ПЕРСОНАЛА
-                                </button>
-                            </div>
-
-                            <div style="background:var(--card-inner-bg); border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px;">
-                                <b style="color:var(--text-heading);">Перезагрузка конфигурации плагина</b>
-                                <div style="font-size:12px; color:var(--text-muted); margin-top:2px; margin-bottom:12px;">
-                                    Выполняет команду /lovewebadmin reload на сервере без перезапуска ядра Minecraft.
-                                </div>
-                                <button type="button" class="secondary btn-sm" id="btn-danger-reload-plugin" style="display:flex; align-items:center; gap:6px;">
-                                    ${renderSvgIcon("refresh", "gray", 14)} ПЕРЕЗАГРУЗИТЬ LOVEWEBADMIN
-                                </button>
-                            </div>
-                        </div>
+                        <p class="settings-help settings-lead">Действия для всей панели. Доступны только управляющему.</p>
+                        <section class="settings-card">
+                            <div class="setting-row"><span><b>Принудительный выход всех сотрудников</b><small>Завершает все сессии, кроме вашей текущей.</small></span><button type="button" class="danger" id="btn-danger-term-all">Завершить все сессии</button></div>
+                            <div class="setting-row"><span><b>Перезагрузка настроек плагина</b><small>Выполняет /lovewebadmin reload без перезапуска сервера.</small></span><button type="button" class="tool-button" id="btn-danger-reload-plugin">${renderSvgIcon("refresh", "gray", 14)} Перезагрузить</button></div>
+                        </section>
                     `;
             document
               .getElementById("btn-danger-term-all")
               ?.addEventListener("click", () => {
                 confirmAction(
-                  "СБРОС ВСЕХ СЕССИЙ",
+                  "Сброс всех сессий",
                   "Вы действительно хотите принудительно разлогинить всех сотрудников на всех устройствах?",
                   async () => {
                     try {
@@ -697,7 +591,7 @@ export async function openAdminSettingsModal(
                       showToast("Ошибка", e.message, "error");
                     }
                   },
-                  "ЗАВЕРШИТЬ ВСЕ",
+                  "Завершить все",
                 );
               });
             document

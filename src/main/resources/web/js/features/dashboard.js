@@ -66,8 +66,8 @@ export function exposeOpenQuickActionsConfigModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                <button type="button" class="primary" id="btn-save-qa-config">СОХРАНИТЬ</button>
+                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                <button type="button" class="primary" id="btn-save-qa-config">Сохранить</button>
             </div>
         `,
       () => {
@@ -103,15 +103,15 @@ export function exposeOpenQuickPlayerSearchModal() {
             <div class="modal-body">
                 <div class="form-group">
                     <label>Никнейм игрока</label>
-                    <input type="text" id="quick-dossier-search-name" placeholder="Введите ник игрока..." required autofocus autocomplete="off">
+                    <input type="search" id="quick-dossier-search-name" placeholder="Введите ник игрока..." required autofocus autocomplete="off">
                 </div>
                 <div style="font-size:12px; color:var(--text-muted); line-height:1.5;">
                     Мгновенный переход к полному досье игрока: альты, история наказаний, активные ограничения и статистика.
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                <button type="button" class="primary" id="btn-submit-quick-dossier">ОТКРЫТЬ ДОСЬЕ</button>
+                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                <button type="button" class="primary" id="btn-submit-quick-dossier">Открыть досье</button>
             </div>
         `,
       () => {
@@ -360,7 +360,7 @@ export function getTileContainerHtml(key) {
                                 ${renderSvgIcon("zap", "violet", 16)}
                                 БЫСТРЫЕ ДЕЙСТВИЯ
                             </span>
-                            <button type="button" class="secondary btn-sm" onclick="window.openQuickActionsConfigModal()" title="Настроить состав действий">НАСТРОИТЬ</button>
+                            <button type="button" class="secondary btn-sm" onclick="window.openQuickActionsConfigModal()" title="Настроить состав действий">Настроить</button>
                         </div>
                         <div class="tile-body" id="tile-body-quick_actions">
                             <div class="quick-actions-grid">
@@ -386,7 +386,7 @@ export function getTileContainerHtml(key) {
                     <div class="tile tile-lg" id="tile-vesuvio_flags">
                         <div class="tile-header">
                             <span class="tile-title" style="display:flex; align-items:center; gap:8px;">${renderSvgIcon("shieldAlert", "violet", 16)} ПОСЛЕДНИЕ СРАБАТЫВАНИЯ АНТИЧИТА</span>
-                            <button type="button" class="secondary btn-sm" onclick="window.navigateTo('anticheat')">ВСЕ ФЛАГИ →</button>
+                            <button type="button" class="secondary btn-sm" onclick="window.navigateTo('anticheat')">Все флаги</button>
                         </div>
                         <div class="tile-body" id="tile-body-vesuvio_flags" style="padding:10px 18px;">Загрузка потока...</div>
                     </div>`;
@@ -412,7 +412,7 @@ export function getTileContainerHtml(key) {
                     <div class="tile tile-sm" id="tile-online_players">
                         <div class="tile-header">
                             <span class="tile-title" style="display:flex; align-items:center; gap:8px;">${renderSvgIcon("users", "violet", 16)} ОНЛАЙН-ИГРОКИ</span>
-                            <button type="button" class="secondary btn-sm" onclick="window.navigateTo('server')">ИГРОКИ →</button>
+                            <button type="button" class="secondary btn-sm" onclick="window.navigateTo('server')">Игроки</button>
                         </div>
                         <div class="tile-body" id="tile-body-online_players" style="max-height:280px; overflow-y:auto; padding:8px 14px;">Загрузка...</div>
                     </div>`;
@@ -421,7 +421,7 @@ export function getTileContainerHtml(key) {
                     <div class="tile tile-sm" id="tile-admin_actions">
                         <div class="tile-header">
                             <span class="tile-title" style="display:flex; align-items:center; gap:8px;">${renderSvgIcon("fileText", "gray", 16)} ПОСЛЕДНИЕ ДЕЙСТВИЯ ${isModeratorRole() ? "МОИ" : "АДМИНИСТРАЦИИ"}</span>
-                            <button type="button" class="secondary btn-sm" onclick="window.navigateTo('journal')">ЖУРНАЛ →</button>
+                            <button type="button" class="secondary btn-sm" onclick="window.navigateTo('journal')">Журнал</button>
                         </div>
                         <div class="tile-body" id="tile-body-admin_actions" style="max-height:280px; overflow-y:auto; padding:10px 16px;">Загрузка...</div>
                     </div>`;
@@ -519,8 +519,8 @@ export async function mountTileLogic(key) {
                                     </div>
                                 </div>
                                 <div style="display:flex; gap:6px;">
-                                    <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(name)}', 'Читы')">БАН</button>
-                                    <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(name)}')">ДОСЬЕ</button>
+                                    <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(name)}', 'Читы')">Бан</button>
+                                    <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(name)}')">Досье</button>
                                 </div>
                             </div>`;
           })
@@ -557,7 +557,7 @@ export async function mountTileLogic(key) {
                                     <div style="font-size:11px; color:var(--yellow);">Режим наблюдения</div>
                                 </div>
                             </div>
-                            <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(p.name)}')">ПРОВЕРКА</button>
+                            <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(p.name)}')">Проверка</button>
                         </div>
                     `,
           )
@@ -617,7 +617,7 @@ export async function mountTileLogic(key) {
                             </div>
                             <div style="display:flex; align-items:center; gap:6px;">
                                 <span class="badge gray">${p.ping} мс</span>
-                                <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(p.name)}')">ДОСЬЕ</button>
+                                <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(p.name)}')">Досье</button>
                             </div>
                         </div>
                     `,

@@ -902,6 +902,8 @@ class DiscordTicketDeskTest {
             return false;
           }
         });
+    // The desk stores the channel first and updates its members later in the same pass.
+    await(() -> discord.lastMembers.contains("10000"));
     assertNull(discord.created);
     assertEquals("200000", plugin.moderation().ticket("report", id).orElseThrow().get("channel"));
     assertEquals(List.of("10000"), discord.lastMembers);

@@ -545,7 +545,12 @@ export function renderSettingsSection(
       toc.append(link);
     });
     toc.firstElementChild.setAttribute("aria-current", "true");
+    toc.hidden = true;
     host.append(toc);
+    // Переключатель групп нужен, только когда страница не помещается в экран
+    setTimeout(() => {
+      toc.hidden = form.getBoundingClientRect().bottom <= window.innerHeight;
+    }, 350);
   }
   if (drafts[kind]) {
     status.textContent = "Есть несохранённые изменения.";
@@ -626,40 +631,44 @@ export function renderPersonalNotifications(
   host.innerHTML =
     '<h4>Мои уведомления Discord</h4><p class="settings-help">Эти переключатели влияют только на ваши личные сообщения от бота. Они не изменяют серверные каналы, роли или уведомления других сотрудников.</p>';
   const account = document.createElement("p");
+  account.className = "settings-help";
   account.textContent = me.discordVerified
     ? "Подтверждённый аккаунт: " + me.discordId
     : "Discord не привязан. Сначала подтвердите привязку аккаунта через сервер.";
   host.append(account);
   const form = document.createElement("form");
-  for (const [key, text] of [
-    ["discordNotifyReports", "Получать сообщения о новых жалобах"],
-    ["discordNotifyTickets", "Получать сообщения об апелляциях"],
+  form.className = "settings-card";
+  for (const [key, text, hint] of [
+    ["discordNotifyReports", "Новые жалобы", "Личное сообщение от бота о каждой новой жалобе."],
+    ["discordNotifyTickets", "Апелляции", "Личное сообщение от бота об апелляциях."],
   ]) {
     const label = document.createElement("label");
-    label.className = "settings-personal-toggle";
+    label.className = "setting-row";
+    const copy = document.createElement("span");
+    const title = document.createElement("b");
+    title.textContent = text;
+    const small = document.createElement("small");
+    small.textContent = hint;
+    copy.append(title, small);
     const input = document.createElement("input");
     input.type = "checkbox";
+    input.setAttribute("switch", "");
+    input.className = "setting-switch";
     input.name = key;
     input.checked = preferences[key] === true;
     input.disabled = !me.discordVerified;
-    label.append(input, document.createTextNode(text));
+    label.append(copy, input);
     form.append(label);
   }
-  const save = document.createElement("button");
-  save.type = "submit";
-  save.className = "primary";
-  save.textContent = "Сохранить мои уведомления";
-  save.disabled = !me.discordVerified;
   const status = document.createElement("p");
+  status.className = "settings-help";
   status.setAttribute("role", "status");
-  form.append(save, status);
-  host.append(form);
+  host.append(form, status);
   let saving = false;
-  form.onsubmit = async (e) => {
-    e.preventDefault();
+  // Saves on every change, there is no separate button
+  form.onchange = async () => {
     if (saving) return;
     saving = true;
-    save.disabled = true;
     for (const input of form.querySelectorAll("input")) input.disabled = true;
     try {
       const next = { ...preferences };
@@ -674,7 +683,6 @@ export function renderPersonalNotifications(
       status.textContent = error.message;
     } finally {
       saving = false;
-      save.disabled = false;
       for (const input of form.querySelectorAll("input"))
         input.disabled = !me.discordVerified;
     }

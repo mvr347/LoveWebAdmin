@@ -43,6 +43,7 @@ test("support tab lists requests, escapes text and links to the case page", asyn
   await expect(rows.first().locator("strong")).toContainText("<img");
   await expect(rows.first().locator("a")).toHaveAttribute("href", /\/case\.html\?kind=support&id=7$/);
 
+  await page.getByRole("button", { name: "Статус обращений" }).click();
   await page.locator('#support-status-filters [data-status="closed"]').click();
   await expect(page.locator("#support-subtab-tbody tr")).toHaveCount(1);
   await expect(page.locator("#support-subtab-tbody")).toContainText("Closed1");

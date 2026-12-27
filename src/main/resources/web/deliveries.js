@@ -231,7 +231,13 @@ installWorkspace();
       }
       nextCards.push(card);
     }
-    target.replaceChildren(...nextCards);
+    // Перестановка тех же карточек сбрасывает фокус и теряет начатое нажатие, поэтому без изменений список не трогаем.
+    if (
+      !nextCards.length ||
+      nextCards.length !== target.childNodes.length ||
+      nextCards.some((card, i) => card !== target.childNodes[i])
+    )
+      target.replaceChildren(...nextCards);
     if (!target.children.length)
       target.textContent = "Сообщений с неизвестным результатом нет.";
   }

@@ -44,7 +44,7 @@ export async function renderAuthGate() {
                     <div class="auth-card">
                         <div class="logo"><span style="color:var(--accent);">◈</span> WebAdmin</div>
                         <p class="error">${esc(e.message)}</p>
-                        <button class="primary" onclick="location.reload()" style="width:100%;">ПОВТОРИТЬ ПОПЫТКУ</button>
+                        <button class="primary" onclick="location.reload()" style="width:100%;">Повторить попытку</button>
                     </div>
                 </div>`;
     return;
@@ -279,7 +279,7 @@ export function renderBackupCodesScreen(username, backupCodes, onComplete) {
                     </label>
 
                     <button type="button" class="primary" id="btn-finish-onboarding" style="width:100%;" disabled>
-                        ПЕРЕЙТИ В ПАНЕЛЬ УПРАВЛЕНИЯ
+                        Перейти в панель управления
                     </button>
                 </div>
             </div>`;
@@ -348,7 +348,7 @@ export function renderLogin(prefillUsername = "") {
                             <input type="password" id="login-pass" placeholder="••••••••" required ${safePrefill ? "autofocus" : ""} autocomplete="current-password">
                         </div>
                         <div id="login-err" class="error" style="display:none;"></div>
-                        <button type="submit" class="primary" id="login-submit" style="width:100%; margin-top:10px;">ВОЙТИ В СИСТЕМУ</button>
+                        <button type="submit" class="primary" id="login-submit" style="width:100%; margin-top:10px;">Войти в систему</button>
                     </form>
                     <div class="auth-switch-box">
                         Новый сотрудник? <a href="#" class="auth-switch-link" id="link-register-invite">Регистрация по приглашению</a>
@@ -374,7 +374,7 @@ export function renderLogin(prefillUsername = "") {
       err.style.display = "none";
       loggingIn = true;
       btn.disabled = true;
-      btn.textContent = "ВХОД...";
+      btn.textContent = "Вход...";
       try {
         const res = await api("POST", "/api/auth/login", {
           username: u,
@@ -391,7 +391,7 @@ export function renderLogin(prefillUsername = "") {
         err.textContent = ex.message;
         err.style.display = "block";
         btn.disabled = false;
-        btn.textContent = "ВОЙТИ В СИСТЕМУ";
+        btn.textContent = "Войти в систему";
       } finally {
         loggingIn = false;
       }
@@ -412,8 +412,8 @@ export function renderInviteRegister() {
                                    autocomplete="one-time-code" style="text-transform:uppercase; text-align:center; font-family:'JetBrains Mono'; font-size:18px; font-weight:700; letter-spacing:2px;" required autofocus>
                         </div>
                         <div id="invite-code-err" class="error" style="display:none; margin-bottom:12px;"></div>
-                        <button type="submit" class="primary" id="btn-validate-code" style="width:100%; margin-top:6px;">ПРОВЕРИТЬ КОД</button>
-                        <button type="button" class="secondary" id="btn-invite-cancel" style="width:100%; margin-top:8px;">← ВЕРНУТЬСЯ КО ВХОДУ</button>
+                        <button type="submit" class="primary" id="btn-validate-code" style="width:100%; margin-top:6px;">Проверить код</button>
+                        <button type="button" class="secondary" id="btn-invite-cancel" style="width:100%; margin-top:8px;">Вернуться ко входу</button>
                     </form>
 
                     <!-- Step B: Account + Password + 2FA Form (Hidden initially) -->
@@ -436,7 +436,7 @@ export function renderInviteRegister() {
       if (!code) return;
       if (errEl) errEl.style.display = "none";
       btn.disabled = true;
-      btn.textContent = "ПРОВЕРКА...";
+      btn.textContent = "Проверка...";
       try {
         const inviteData = await api("POST", "/api/auth/validate-invite", {
           code,
@@ -448,7 +448,7 @@ export function renderInviteRegister() {
           errEl.style.display = "block";
         }
         btn.disabled = false;
-        btn.textContent = "ПРОВЕРИТЬ КОД";
+        btn.textContent = "Проверить код";
       }
     });
 }
@@ -516,8 +516,8 @@ export async function renderInviteStepB(inviteCode, inviteData) {
                 </div>
 
                 <div id="reg-final-err" class="error" style="display:none; margin-bottom:12px;"></div>
-                <button type="submit" class="primary" id="btn-reg-finish" style="width:100%; margin-top:6px;">ЗАВЕРШИТЬ РЕГИСТРАЦИЮ</button>
-                <button type="button" class="secondary" id="btn-reg-back" style="width:100%; margin-top:8px;">← НАЗАД К ВВОДУ КОДА</button>
+                <button type="submit" class="primary" id="btn-reg-finish" style="width:100%; margin-top:6px;">Завершить регистрацию</button>
+                <button type="button" class="secondary" id="btn-reg-back" style="width:100%; margin-top:8px;">Назад к вводу кода</button>
             </form>
         `;
   const passInput = document.getElementById("reg-password");
@@ -600,7 +600,7 @@ export async function renderInviteStepB(inviteCode, inviteData) {
         return;
       }
       submitBtn.disabled = true;
-      submitBtn.textContent = "РЕГИСТРАЦИЯ...";
+      submitBtn.textContent = "Регистрация...";
       try {
         const res = await api("POST", "/api/auth/register", {
           inviteCode,
@@ -617,7 +617,7 @@ export async function renderInviteStepB(inviteCode, inviteData) {
           errEl.style.display = "block";
         }
         submitBtn.disabled = false;
-        submitBtn.textContent = "ЗАВЕРШИТЬ РЕГИСТРАЦИЮ";
+        submitBtn.textContent = "Завершить регистрацию";
       }
     });
 }
@@ -639,9 +639,9 @@ export function render2faVerification(username, challenge) {
                             <span>Запомнить этот IP как доверенный (не запрашивать 2FA при входе с этого адреса)</span>
                         </label>
                         <div id="err-2fa" class="error" role="alert" style="display:none;"></div>
-                        <button type="button" class="secondary" id="btn-reenter-pass" style="width:100%; margin-top:8px; display:none;">ВВЕСТИ ПАРОЛЬ ЗАНОВО</button>
-                        <button type="submit" class="primary" id="btn-submit-2fa" style="width:100%; margin-top:10px;">ПОДТВЕРДИТЬ</button>
-                        <button type="button" class="secondary" id="btn-cancel-2fa" style="width:100%; margin-top:8px;">ОТМЕНА</button>
+                        <button type="button" class="secondary" id="btn-reenter-pass" style="width:100%; margin-top:8px; display:none;">Ввести пароль заново</button>
+                        <button type="submit" class="primary" id="btn-submit-2fa" style="width:100%; margin-top:10px;">Подтвердить</button>
+                        <button type="button" class="secondary" id="btn-cancel-2fa" style="width:100%; margin-top:8px;">Отмена</button>
                     </form>
                 </div>
             </div>`;
@@ -691,7 +691,7 @@ export function render2faVerification(username, challenge) {
     submitting = true;
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "ПРОВЕРКА...";
+      submitBtn.textContent = "Проверка...";
     }
     try {
       const trustIp = !!document.getElementById("trust-2fa-ip")?.checked;
@@ -721,7 +721,7 @@ export function render2faVerification(username, challenge) {
       submitting = false;
       if (submitBtn && submitBtn.isConnected) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "ПОДТВЕРДИТЬ";
+        submitBtn.textContent = "Подтвердить";
       }
     }
   });
@@ -748,7 +748,7 @@ export function renderMasterOnboarding() {
                             </div>
                         </div>
                         <div id="ob-step1-err" class="error" style="display:none;"></div>
-                        <button type="submit" class="primary" style="width:100%;">ДАЛЕЕ</button>
+                        <button type="submit" class="primary" style="width:100%;">Далее</button>
                     </form>
                 </div>
             </div>`;
@@ -796,8 +796,8 @@ export function renderMasterOnboardingPassword(setupToken) {
                             <input type="password" id="ob-pass2" required autocomplete="new-password">
                         </div>
                         <div id="ob-step2-err" class="error" style="display:none;"></div>
-                        <button type="submit" class="primary" style="width:100%;">ДАЛЕЕ — 2FA</button>
-                        <button type="button" class="secondary" id="btn-ob-back1" style="width:100%;margin-top:8px;">НАЗАД</button>
+                        <button type="submit" class="primary" style="width:100%;">Далее — 2FA</button>
+                        <button type="button" class="secondary" id="btn-ob-back1" style="width:100%;margin-top:8px;">Назад</button>
                     </form>
                 </div>
             </div>`;
@@ -839,7 +839,7 @@ export function renderMasterOnboardingPassword(setupToken) {
         return;
       }
       btn.disabled = true;
-      btn.textContent = "ПОДГОТОВКА 2FA...";
+      btn.textContent = "Подготовка 2FA...";
       try {
         const totp = await api("POST", "/api/auth/prepare-setup-owner", {
           setupToken,
@@ -856,7 +856,7 @@ export function renderMasterOnboardingPassword(setupToken) {
         err.textContent = ex.message || "Проверьте токен";
         err.style.display = "block";
         btn.disabled = false;
-        btn.textContent = "ДАЛЕЕ — 2FA";
+        btn.textContent = "Далее — 2FA";
       }
     });
 }
@@ -898,8 +898,8 @@ export function renderMasterOnboarding2fa(
                                    style="text-align:center;font-size:20px;font-weight:700;letter-spacing:4px;font-family:'JetBrains Mono',monospace;">
                         </div>
                         <div id="ob-2fa-err" class="error" style="display:none;"></div>
-                        <button type="submit" class="primary" id="btn-ob-finish" style="width:100%;">ЗАВЕРШИТЬ НАСТРОЙКУ</button>
-                        <button type="button" class="secondary" id="btn-ob-back2" style="width:100%;margin-top:8px;">НАЗАД</button>
+                        <button type="submit" class="primary" id="btn-ob-finish" style="width:100%;">Завершить настройку</button>
+                        <button type="button" class="secondary" id="btn-ob-back2" style="width:100%;margin-top:8px;">Назад</button>
                     </form>
                 </div>
             </div>`;
@@ -973,7 +973,7 @@ export function renderMasterOnboarding2fa(
       }
       if (btn) {
         btn.disabled = true;
-        btn.textContent = "ПРОВЕРКА...";
+        btn.textContent = "Проверка...";
       }
       try {
         const res = await api("POST", "/api/auth/setup-owner", {
@@ -995,7 +995,7 @@ export function renderMasterOnboarding2fa(
         }
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "ЗАВЕРШИТЬ НАСТРОЙКУ";
+          btn.textContent = "Завершить настройку";
         }
       }
     });

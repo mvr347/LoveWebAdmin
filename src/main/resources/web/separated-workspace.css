@@ -53,9 +53,6 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.punishment-kind-tabs {
-  margin: 0 !important;
-}
 .reference-panel-head .filter-tag-btn {
   padding: 7px 10px;
   font-size: 11px;

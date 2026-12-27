@@ -1,3 +1,4 @@
+import { filterMenuFromButtons } from "../core/filterbar.js";
 import { state } from "../state.js";
 import {
   api,
@@ -56,10 +57,10 @@ export async function openNotificationsModal() {
                 <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
             </div>
             <div class="notif-modal-toolbar">
-                <nav class="panel-tabs" aria-label="Фильтр уведомлений">
+                <div class="filter-tags" id="notif-filter" aria-label="Фильтр уведомлений">
                     <button type="button" class="filter-tag-btn active" data-notification-filter="new">Новые</button>
                     <button type="button" class="filter-tag-btn" data-notification-filter="all">Все</button>
-                </nav>
+                </div>
                 <div class="notif-modal-actions">
                     <button type="button" class="primary btn-sm" id="btn-create-notif">Создать объявление</button>
                     <button type="button" class="secondary btn-sm" id="btn-read-all-notifs">Прочитать все</button>
@@ -198,6 +199,7 @@ export async function openNotificationsModal() {
               loadList();
             }),
         );
+      filterMenuFromButtons(document.getElementById("notif-filter"), { title: "Какие уведомления" });
       await loadList();
     },
   );
@@ -229,8 +231,8 @@ export function openNewAnnouncementModal() {
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="secondary" data-modal-close="true">ОТМЕНА</button>
-                <button type="button" class="primary" id="btn-submit-announcement">ОТПРАВИТЬ ОБЪЯВЛЕНИЕ</button>
+                <button type="button" class="secondary" data-modal-close="true">Отмена</button>
+                <button type="button" class="primary" id="btn-submit-announcement">Отправить объявление</button>
             </div>
         `,
     () => {
@@ -284,8 +286,8 @@ export function renderMaintenanceScreen(message) {
                         Если вы являетесь Управляющим или имеете право обхода тех. работ, войдите с подтверждением.
                     </div>
                     <div style="display:flex; gap:10px; justify-content:center;">
-                        <button type="button" class="primary" onclick="location.reload()" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("refresh", "white", 14)} ПРОВЕРИТЬ СНОВА</button>
-                        <button type="button" class="secondary" onclick="browserStorage.removeItem('wa_token'); location.reload();">ВЫЙТИ В ВХОД</button>
+                        <button type="button" class="primary" onclick="location.reload()" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("refresh", "white", 14)} Проверить снова</button>
+                        <button type="button" class="secondary" onclick="browserStorage.removeItem('wa_token'); location.reload();">Выйти ко входу</button>
                     </div>
                 </div>
             </div>

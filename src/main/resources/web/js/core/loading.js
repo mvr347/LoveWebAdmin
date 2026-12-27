@@ -21,7 +21,7 @@ export function skeletonMarkup(kind = "page") {
 
 /** Объявляет загрузку один раз; повторное одинаковое сообщение отличается неразрывным пробелом (VoiceOver). */
 export function announceLoading(message = "Загрузка раздела…") {
-  const status = document.getElementById("content-status");
+  const status = document.getElementById("content-loading-status");
   if (!status) return;
   let text = message;
   if (text === lastMessage) text += "\u00A0";
@@ -32,7 +32,7 @@ export function announceLoading(message = "Загрузка раздела…") 
 }
 
 export function clearLoadingAnnouncement() {
-  const status = document.getElementById("content-status");
+  const status = document.getElementById("content-loading-status");
   if (status) status.textContent = "";
 }
 
