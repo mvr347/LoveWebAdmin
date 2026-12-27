@@ -3450,7 +3450,7 @@ body.theme-light .terminal-input:is(input) {
 
 .autocomplete-item-name {
     font-weight: 700;
-    color: #fff;
+    color: var(--text-heading);
     font-size: 13px;
 }
 

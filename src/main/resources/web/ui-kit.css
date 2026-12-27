@@ -883,3 +883,20 @@ body.theme-light .screenshot-dropzone:not(:hover,.dragover) { background-color: 
   .reference-search > .toolbar-action, .restriction-toolbar > .toolbar-action { flex: 1 0 100%; margin-left: 0; }
   .reference-search > span.toolbar-action > button, .restriction-toolbar > .toolbar-action > button { width: 100%; }
 }
+.live-toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted); cursor: pointer; user-select: none; }
+.live-toggle .live-beacon-dot { width: 7px; height: 7px; box-shadow: none; }
+.live-toggle .toggle-switch { width: 34px; height: 18px; }
+.live-toggle .toggle-switch::after { width: 12px; height: 12px; }
+.live-toggle .toggle-switch-input:checked + .toggle-switch::after { transform: translateX(16px); }
+.live-toggle.is-paused .live-beacon-dot { animation-play-state: paused; opacity: .4; }
+body.theme-light .live-toggle .toggle-switch-input:not(:checked) + .toggle-switch { background: rgba(0, 0, 0, .2); }
+
+/* Page buttons exist only when there is somewhere to go. */
+button[data-prev]:disabled, button[data-next]:disabled, button[data-page="-1"]:disabled, button[data-page="1"]:disabled,
+button[data-batch]:disabled, #cf-prev:disabled, #cf-next:disabled, #support-prev:disabled, #support-next:disabled { visibility: hidden; }
+#cf-pages:not(:has(button:enabled)),
+:has(> button[data-prev]):not(:has(> button:enabled)),
+:has(> button[data-page="-1"]):not(:has(> button:enabled)),
+:has(> #support-prev):not(:has(> button:enabled)),
+.reference-source-pages:not(:has(button:enabled)) { display: none !important; }
+.account-suggestions button { display: flex; align-items: center; gap: 10px; flex: none; }

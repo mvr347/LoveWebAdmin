@@ -1,3 +1,4 @@
+import { isPaused, liveToggle } from "../core/live-toggle.js";
 import { createFilterDrawer, filterMenuFromButtons } from "../core/filterbar.js";
 import {plainLogText} from "../core/log-text.js";
 import { state } from "../state.js";
@@ -67,6 +68,7 @@ export async function renderJournalView(mode = "server") {
                     <span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span>
                     <input type="text" id="journal-search-input" placeholder="Поиск по содержанию лога…" aria-label="Поиск по содержанию лога">
                 </div>
+                ${liveToggle("journal")}
             </div>
             <div class="ui-filter-chips" id="journal-filter-chips" hidden></div>
             <div id="journal-filter-fields" hidden>
@@ -704,7 +706,7 @@ export async function renderJournalView(mode = "server") {
 
   // Auto-refresh without manual button
   state.pollers["journal_auto_refresh"] = setInterval(() => {
-    if (!document.hidden) loadLogs(true);
+    if (!document.hidden && !isPaused("journal")) loadLogs(true);
   }, 10000);
 }
 

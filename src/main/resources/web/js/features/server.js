@@ -1,3 +1,4 @@
+import { isPaused, liveToggle } from "../core/live-toggle.js";
 import { filterMenuFromButtons } from "../core/filterbar.js";
 import { setMarkup } from "../core/transition.js";
 import {trustScoreCard} from "../core/trust-score.js";
@@ -643,7 +644,7 @@ export async function renderServerConsoleTab(container) {
             <div class="terminal-window">
                 <div class="terminal-header">
                     <span style="font-weight:600; color:#fff; font-size:13px;">Вывод сервера</span>
-                    <span class="badge green">Доступ к командам сервера</span>
+                    ${hasPerm("VIEW_SERVER_LOGS") ? liveToggle("console") : ""}
                 </div>
                 <div class="terminal-logs-body" id="console-logs-body">
                     ${hasPerm("VIEW_SERVER_LOGS") ? "Загрузка последних серверных логов…" : "Просмотр журнала недоступен: требуется право просмотра серверных логов. Выполнение команд остаётся доступным."}
@@ -680,7 +681,7 @@ export async function renderServerConsoleTab(container) {
   };
   await refreshConsoleLogs();
   if (!logBody.isConnected) return;
-  if (hasPerm("VIEW_SERVER_LOGS")) state.pollers["console_logs_poller"] = setInterval(refreshConsoleLogs, 3000);
+  if (hasPerm("VIEW_SERVER_LOGS")) state.pollers["console_logs_poller"] = setInterval(() => { if (!isPaused("console")) refreshConsoleLogs(); }, 3000);
   const sendCmd = async () => {
     const cmd = cmdInput.value.trim();
     if (!cmd) return;

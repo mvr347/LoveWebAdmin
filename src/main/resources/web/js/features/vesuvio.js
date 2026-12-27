@@ -1,3 +1,4 @@
+import { isPaused, liveToggle } from "../core/live-toggle.js";
 import { createFilterDrawer } from "../core/filterbar.js";
 import { openTrainingWindows } from "./training-windows.js";
 import { openBanReviews } from "./ban-reviews.js";
@@ -24,7 +25,6 @@ export async function renderAnticheatView() {
   const activeTab = page.id;
   let currentCheckFilter = "";
   let query = "";
-  let isStreamPaused = false;
 
   const tools = [
     hasPerm("MANAGE_VESUVIO") && '<button type="button" class="tool-button" id="open-training-windows">Обучающие данные</button><button type="button" class="tool-button" id="open-learning-reviews">Пограничные образцы</button>',
@@ -32,7 +32,7 @@ export async function renderAnticheatView() {
   ].filter(Boolean).join("");
   const body = {
     stream: () => `<section class="reference-panel panel-list">
-        <div class="reference-panel-head"><h3>Срабатывания</h3><span class="live-beacon" role="status"><span class="live-beacon-dot" id="radar-beacon-dot"></span><span id="radar-beacon-text">Обновляется</span></span></div>
+        <div class="reference-panel-head"><h3>Срабатывания</h3>${liveToggle("stream")}</div>
         <div class="reference-search">${searchBox("anticheat-search", "Игрок или проверка")}
           <div id="anticheat-filter-fields" hidden><div class="form-group"><label for="anticheat-filter-category">Проверка</label><select id="anticheat-filter-category"><option value="">Все проверки</option></select></div></div>
           ${tools ? `<div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">${tools}</div>` : ""}</div>
@@ -48,7 +48,7 @@ export async function renderAnticheatView() {
                     <h2>${esc(page.title)}</h2>
                     <p>${esc(page.intro)}</p>
                 </div>
-                <div class="view-actions" id="anticheat-actions">${activeTab === "stream" ? '<button type="button" class="secondary" id="vesuvio-pause-btn" aria-pressed="false">Остановить обновление</button>' : ""}</div>
+                <div class="view-actions" id="anticheat-actions"></div>
             </div>
             ${body ? body() : '<div id="anticheat-content-body"></div>'}
         `;
@@ -72,14 +72,6 @@ export async function renderAnticheatView() {
     area.querySelector("#open-learning-reviews")?.addEventListener("click", openLearningReviews);
     area.querySelector("#open-training-windows")?.addEventListener("click", openTrainingWindows);
     area.querySelector("#open-ban-reviews")?.addEventListener("click", openBanReviews);
-    const pauseBtn = area.querySelector("#vesuvio-pause-btn");
-    pauseBtn.addEventListener("click", () => {
-      isStreamPaused = !isStreamPaused;
-      pauseBtn.textContent = isStreamPaused ? "Продолжить обновление" : "Остановить обновление";
-      pauseBtn.setAttribute("aria-pressed", String(isStreamPaused));
-      area.querySelector("#radar-beacon-dot").style.animationPlayState = isStreamPaused ? "paused" : "running";
-      area.querySelector("#radar-beacon-text").textContent = isStreamPaused ? "Остановлено" : "Обновляется";
-    });
   }
   area.querySelector("#anticheat-search,#suspects-search")?.addEventListener("input", (e) => {
     query = e.target.value.trim().toLocaleLowerCase("ru");
@@ -295,7 +287,7 @@ export async function renderAnticheatView() {
       document.querySelector(".modal-overlay,dialog[open]")
     )
       return;
-    if (!isStreamPaused && activeTab === "stream") renderStream(activePanel);
+    if (!isPaused("stream") && activeTab === "stream") renderStream(activePanel);
     if (
       activeTab === "wave" &&
       !document.querySelector(".modal-overlay,dialog[open]")

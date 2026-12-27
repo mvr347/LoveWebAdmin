@@ -5,9 +5,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import me.lovelace.loveWebAdmin.LoveWebAdmin;
 import me.lovelace.loveWebAdmin.models.Permission;
 import me.lovelace.loveWebAdmin.models.WebSession;
@@ -48,7 +51,10 @@ public class ApiPlayersHandler extends ApiHandlerSupport {
       if(limit<1||limit>100||query.length()>128){sendError(resp,400,"Укажите до 100 игроков и поисковый запрос до 128 символов");return;}
       List<Map<String, Object>> list =
           plugin.getDatabaseManager().searchPlayers(query.trim(), limit);
-      if(!hasPermission(sessionOpt.get(),Permission.VIEW_PLAYERS))list=list.stream().map(row->Map.<String,Object>of("name",row.get("name"))).toList();
+      Set<String> online = plugin.main().call(() -> Bukkit.getOnlinePlayers().stream()
+          .map(p -> p.getName().toLowerCase(Locale.ROOT)).collect(Collectors.toSet())).join();
+      list.forEach(row -> row.put("isOnline", online.contains(String.valueOf(row.get("name")).toLowerCase(Locale.ROOT))));
+      if(!hasPermission(sessionOpt.get(),Permission.VIEW_PLAYERS))list=list.stream().map(row->Map.<String,Object>of("name",row.get("name"),"isOnline",row.get("isOnline"))).toList();
       sendSuccess(resp, list);
       return;
     }

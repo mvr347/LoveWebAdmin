@@ -11,6 +11,7 @@ import {
   playerAvatarUrl,
   renderSvgIcon,
   showToast,
+  playerOptionHtml,
 } from "./ui.js";
 // ==========================================================================
 // 6. АУТЕНТИФИКАЦИЯ (СЕССИИ, ИСТОРИЯ ВХОДОВ, LOVEAUTH)
@@ -263,7 +264,7 @@ export async function renderAuthView(mode = "web") {
             const option = document.createElement("button");
             option.type = "button";
             option.role = "option";
-            option.textContent = entry.name;
+            option.innerHTML = playerOptionHtml(entry);
             option.onclick = () => {
               searchInput.value = entry.name;
               dismiss();
