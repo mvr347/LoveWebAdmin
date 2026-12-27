@@ -34,9 +34,6 @@ export async function renderStaffView() {
                     <h2>${esc(page.title)}</h2>
                     <p>${esc(page.intro)}</p>
                 </div>
-                <div class="view-actions" id="staff-header-actions">
-                    <button type="button" class="primary" id="btn-add-staff">Добавить сотрудника</button>
-                </div>
             </div>
             <div id="staff-tab-body"></div>
         `;
@@ -44,20 +41,6 @@ export async function renderStaffView() {
   let adminsCache = [];
   let invitesCache = [];
   const mount = () => {
-    const headerActions = document.getElementById("staff-header-actions");
-    if (headerActions) {
-      if (sub === "personnel") {
-        headerActions.innerHTML = `<button type="button" class="primary" id="btn-add-staff">Добавить сотрудника</button>`;
-        document
-          .getElementById("btn-add-staff")
-          ?.addEventListener("click", openInviteWizardModal);
-      } else {
-        headerActions.innerHTML = `<button type="button" class="primary" id="btn-create-role">Создать роль</button>`;
-        document
-          .getElementById("btn-create-role")
-          ?.addEventListener("click", openCreateRoleModal);
-      }
-    }
     return sub === "personnel" ? renderPersonnelTab() : renderRolesTab();
   };
 
@@ -81,6 +64,7 @@ export async function renderStaffView() {
                             <span>Требуют решения (<span id="count-review">0</span>)</span>
                         </button>
                     </div>
+                    <button type="button" class="primary toolbar-action" id="btn-add-staff">Добавить сотрудника</button>
                 </div>
                 <div id="personnel-table-container">
                     <p class="reference-empty muted">Загрузка списка…</p>
@@ -104,6 +88,7 @@ export async function renderStaffView() {
           );
         renderPersonnelList();
       });
+    document.getElementById("btn-add-staff").addEventListener("click", openInviteWizardModal);
     filterMenuFromButtons(document.getElementById("personnel-filter-tags"), { anchor: container.querySelector(".ui-filterbar-search"), title: "Кого показать" });
     await loadPersonnelData();
   }
@@ -369,6 +354,7 @@ export async function renderStaffView() {
         grouped[c].push(r);
       });
       container.innerHTML = `
+                    <div class="view-toolbar"><button type="button" class="primary" id="btn-create-role">Создать роль</button></div>
                     <div style="display:flex; flex-direction:column; gap:24px;">
                         ${catOrder
                           .map((cat) => {
@@ -460,6 +446,7 @@ export async function renderStaffView() {
                           .join("")}
                     </div>
                 `;
+      container.querySelector("#btn-create-role").addEventListener("click", openCreateRoleModal);
     } catch (e) {
       container.innerHTML = `<div style="text-align:center; color:var(--red); padding:20px;">Ошибка загрузки ролей: ${esc(e.message)}</div>`;
     }

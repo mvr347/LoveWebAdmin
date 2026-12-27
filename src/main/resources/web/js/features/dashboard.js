@@ -251,11 +251,9 @@ export async function renderDashboardView() {
                     <h2>Дашборд</h2>
                     <p>Оперативная сводка сервера и быстрое реагирование</p>
                 </div>
-                <div class="view-actions">
-                    <button type="button" class="secondary" id="dash-customize-btn" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("gear", "gray", 14)} Настройка плиток</button>
-                </div>
             </div>
 
+            <div class="view-toolbar"><button type="button" class="secondary" id="dash-customize-btn" style="display:inline-flex; align-items:center; gap:6px;">${renderSvgIcon("gear", "gray", 14)} Настройка плиток</button></div>
             <section class="tile" id="dashboard-work-summary"></section>
             <!-- Dynamic Tiles Grid -->
             <div class="dashboard-tiles-grid" id="dashboard-grid">

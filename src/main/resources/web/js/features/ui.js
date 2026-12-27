@@ -533,14 +533,11 @@ export function openGlobalSearchModal() {
     `
             <div class="search-modal">
                 <div class="search-input-header">
-                    <span style="display:inline-flex; align-items:center;">${renderSvgIcon("search", "violet", 18)}</span>
-                    <input type="text" id="global-search-input" placeholder="Игроки, наказания и обращения… (Esc для выхода)" autofocus>
+                    <input type="search" id="global-search-input" placeholder="Игроки, наказания и обращения… (Esc для выхода)" autofocus>
                     <button type="button" class="close-btn" data-modal-close aria-label="Закрыть поиск">×</button>
                 </div>
                 <div class="search-results-list" id="global-search-results">
-                    <div style="padding:16px; text-align:center; color:var(--text-dim); font-size:12.5px;">
-                        Введите ник, причину наказания или текст обращения…
-                    </div>
+                    <div class="search-results-empty">Ничего не введено</div>
                 </div>
             </div>
         `,
@@ -556,8 +553,8 @@ export function openGlobalSearchModal() {
       const renderSectionMatches = (q) => {
         const needle = q.toLowerCase();
         const matches = (state.SECTIONS || [])
-          .filter((s) => isSectionVisible(s) && (!needle || s.label.toLowerCase().includes(needle)))
-          .slice(0, needle ? 4 : 6);
+          .filter((s) => isSectionVisible(s) && s.label.toLowerCase().includes(needle))
+          .slice(0, 4);
         const nodes = [];
         for (const s of matches) {
           const card = document.createElement("article");
@@ -582,13 +579,15 @@ export function openGlobalSearchModal() {
         }
         return nodes;
       };
-      if (results) results.replaceChildren(...renderSectionMatches(""));
       input?.addEventListener("input", () => {
         clearTimeout(debounceTimer);
         const request = ++version,
           q = input.value.trim();
         if (!q) {
-          results.replaceChildren(...renderSectionMatches(""));
+          const empty = document.createElement("div");
+          empty.className = "search-results-empty";
+          empty.textContent = "Ничего не введено";
+          results.replaceChildren(empty);
           return;
         }
         debounceTimer = setTimeout(async () => {

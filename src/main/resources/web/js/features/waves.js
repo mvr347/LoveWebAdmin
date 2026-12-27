@@ -50,19 +50,20 @@ export async function renderWave(container, actions) {
   const view = (container.waveView ||= { query: "", state: "", selected: null });
   const reload = () => renderWave(container, actions);
 
-  actions.innerHTML = canManage
-    ? `<button type="button" class="primary" id="wave-execute" ${queued ? "" : "disabled"} title="${queued ? "Применить наказания в очереди" : "Нет записей для запуска"}">Запустить волну</button>`
-    : "";
   if (!container.waveMounted) {
     container.waveMounted = true;
     container.innerHTML = `<div class="reference-case-layout wave-layout"><section class="reference-panel reference-list-panel"><div class="reference-panel-head"><h3>Очередь наказаний</h3><div class="filter-tags">${[["", "Все"], ...Object.entries(STATES).map(([id, [label]]) => [id, label])]
       .map(([id, label]) => `<button type="button" class="filter-tag-btn ${view.state === id ? "active" : ""}" data-wave-state="${id}">${label}</button>`)
-      .join("")}</div></div><div class="reference-search"><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" data-wave-search placeholder="Игрок или причина" aria-label="Игрок или причина" maxlength="100"></div></div><div id="wave-entries" class="reference-case-list" aria-live="polite"></div></section><aside class="reference-panel reference-case-preview" aria-label="Запись волны" hidden></aside></div>`;
+      .join("")}</div></div><div class="reference-search"><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" data-wave-search placeholder="Игрок или причина" aria-label="Игрок или причина" maxlength="100"></div><span class="toolbar-action" data-wave-actions></span></div><div id="wave-entries" class="reference-case-list" aria-live="polite"></div></section><aside class="reference-panel reference-case-preview" aria-label="Запись волны" hidden></aside></div>`;
     filterMenuFromButtons(container.querySelector("[data-wave-state]").parentElement, {
       anchor: container.querySelector(".ui-filterbar-search"),
       title: "Состояние записи",
     });
   }
+  const slot = container.querySelector("[data-wave-actions]");
+  slot.innerHTML = canManage
+    ? `<button type="button" class="primary" id="wave-execute" ${queued ? "" : "disabled"} title="${queued ? "Применить наказания в очереди" : "Нет записей для запуска"}">Запустить волну</button>`
+    : "";
   const list = container.querySelector("#wave-entries"),
     aside = container.querySelector(".reference-case-preview"),
     layout = container.querySelector(".wave-layout");
@@ -131,7 +132,7 @@ export async function renderWave(container, actions) {
       if (button.isConnected) button.disabled = false;
     }
   };
-  const execute = actions.querySelector("#wave-execute");
+  const execute = slot.querySelector("#wave-execute");
   if (execute)
     execute.onclick = async () => {
       if (

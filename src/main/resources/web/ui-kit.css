@@ -545,7 +545,7 @@ body.theme-light {
 }
 
 /* ---------- Поиск: компактный, растягивается при вводе ---------- */
-.ui-filterbar-search { flex: 0 1 240px; min-width: 160px; transition: flex-basis 0.2s ease; }
+.ui-filterbar-search { flex: 0 1 240px; min-width: 160px; transition: flex-basis 0.45s ease-in-out, flex-grow 0.45s ease-in-out; }
 .ui-filterbar-search:focus-within, .ui-filterbar-search:has(input:not(:placeholder-shown)) { flex: 1 1 480px; }
 @media (prefers-reduced-motion: reduce) { .ui-filterbar-search { transition: none; } }
 
@@ -866,3 +866,20 @@ input[type="search"]:not(.ui-filterbar-search > *) {
 @media (max-width: 600px) { .anticheat-stream-tools button { flex: 1 1 auto; } }
 .search-shortcut-badge { white-space: nowrap; }
 body.theme-light .screenshot-dropzone:not(:hover,.dragover) { background-color: var(--card-bg-hover); }
+
+/* Global search: the magnifier sits inside the field. */
+.search-input-header input[type="search"] { flex: 1; min-width: 0; padding-left: 34px; }
+.search-results-empty { padding: 16px; text-align: center; color: var(--text-dim); font-size: 12.5px; }
+
+/* Main action of a list lives in that list's toolbar, not in the page header. */
+.reference-search > .toolbar-action, .restriction-toolbar > .toolbar-action { margin-left: auto; }
+.reference-search > .ui-filter-group ~ .toolbar-action { margin-left: 0; }
+.restriction-toolbar > .toolbar-action { margin-bottom: 0; align-self: flex-end; }
+.view-toolbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+.card-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.card-toolbar h3 { margin: 0; }
+.reference-search > .toolbar-action:empty, .restriction-toolbar > .toolbar-action:empty { display: none; }
+@media (max-width: 600px) {
+  .reference-search > .toolbar-action, .restriction-toolbar > .toolbar-action { flex: 1 0 100%; margin-left: 0; }
+  .reference-search > span.toolbar-action > button, .restriction-toolbar > .toolbar-action > button { width: 100%; }
+}

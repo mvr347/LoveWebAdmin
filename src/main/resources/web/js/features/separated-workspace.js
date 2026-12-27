@@ -46,7 +46,7 @@ export async function renderSeparatedCases(area, kind = "report") {
     selected: null,
     offset: 0,
   });
-  area.innerHTML = `<section class="reference-cases"><div class="view-header"><div class="view-title-block"><h2>${esc(definition.title)}</h2><p>${esc(definition.intro)}</p></div><div class="view-actions">${kind === "report" && hasPerm("MANAGE_BANS") ? '<button type="button" class="primary" data-new-ban>Выдать бан</button>' : ""}</div></div><div class="reference-case-layout"><section class="reference-panel reference-list-panel"><div class="reference-panel-head"><h3>${kind === "report" ? "Жалобы игроков" : esc(definition.title)}</h3><div class="filter-tags">${[
+  area.innerHTML = `<section class="reference-cases"><div class="view-header"><div class="view-title-block"><h2>${esc(definition.title)}</h2><p>${esc(definition.intro)}</p></div></div><div class="reference-case-layout"><section class="reference-panel reference-list-panel"><div class="reference-panel-head"><h3>${kind === "report" ? "Жалобы игроков" : esc(definition.title)}</h3><div class="filter-tags">${[
     ["all", "Все"],
     ["new", "Новые"],
     ["working", "В работе"],
@@ -57,7 +57,7 @@ export async function renderSeparatedCases(area, kind = "report") {
     )
     .join(
       "",
-    )}</div></div><div class="reference-search"><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" aria-label="Поиск обращений" placeholder="Поиск по игроку, причине или заявителю…" maxlength="100" value="${esc(memory.query)}"></div></div><div class="reference-case-list" aria-live="polite">Загрузка обращений…</div><div class="reference-case-pager"></div></section><aside class="reference-panel reference-case-preview" aria-label="Краткая карточка дела" hidden></aside></div></section>`;
+    )}</div></div><div class="reference-search"><div class="ui-filterbar-search"><span class="ui-filterbar-icon">${renderSvgIcon("search", "gray", 14)}</span><input type="search" aria-label="Поиск обращений" placeholder="Поиск по игроку, причине или заявителю…" maxlength="100" value="${esc(memory.query)}"></div>${kind === "report" && hasPerm("MANAGE_BANS") ? '<button type="button" class="primary toolbar-action" data-new-ban>Выдать бан</button>' : ""}</div><div class="reference-case-list" aria-live="polite">Загрузка обращений…</div><div class="reference-case-pager"></div></section><aside class="reference-panel reference-case-preview" aria-label="Краткая карточка дела" hidden></aside></div></section>`;
   const host = area.firstElementChild,
     generation = state.requestGeneration,
     list = host.querySelector(".reference-case-list"),
