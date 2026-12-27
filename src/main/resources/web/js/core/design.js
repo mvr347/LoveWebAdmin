@@ -88,7 +88,9 @@ export function applyDesign(value) {
     // Колбэк выполняется до отрисовки кадра, поэтому кнопка не мелькает в обычном виде.
     observer = new MutationObserver((records) => {
       // Консоль дописывает строки постоянно, кнопок в них нет.
-      if (records.some(({ target }) => !(target.nodeType === 1 ? target : target.parentElement)?.closest(".terminal-window")))
+      // Кроме первой замены «Загрузка…»: иначе под журналом остаётся полоска опыта.
+      const settled = (element) => !element?.closest(".terminal-window") || element.classList.contains("mc-load");
+      if (records.some(({ target }) => settled(target.nodeType === 1 ? target : target.parentElement)))
         paint();
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });

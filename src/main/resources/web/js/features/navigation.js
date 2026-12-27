@@ -460,6 +460,7 @@ function getVisibleSettingsSubitems() {
     { id: "settings:appearance", tab: "appearance", label: "Оформление", everyone: true, icon: renderSvgIcon("palette", "violet", 16) },
     { id: "settings:server", tab: "server", label: "Сайт и сессии", perm: "MANAGE_PANEL_SETTINGS", icon: renderSvgIcon("server", "violet", 16) },
     { id: "settings:panel-security", tab: "panel-security", label: "Правила входа", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("shield", "green", 16) },
+    { id: "settings:chatfilter", tab: "chatfilter", label: "Фильтр чата", perm: "VIEW_CHATFILTER", icon: renderSvgIcon("message", "violet", 16) },
     { id: "settings:blacklist", tab: "blacklist", label: "Команды веб-консоли", perm: "MANAGE_SECURITY_SETTINGS", icon: renderSvgIcon("ban", "red", 16) },
     { id: "settings:discord", tab: "discord", label: "Бот и обращения", perm: "MANAGE_INTEGRATIONS", icon: renderSvgIcon("bell", "violet", 16) },
     { id: "settings:preview", tab: "preview", label: "Центр проверок", perm: "MANAGE_PREVIEW", icon: renderSvgIcon("zap", "violet", 16) },
@@ -655,7 +656,7 @@ export function renderSidebarNav(force = false) {
   } else if (cat === "site" || cat === "settings") {
     const teamItems = [visibleMap.get("staff"), visibleMap.get("auth")].filter(Boolean);
     const settingsGroups = [
-      ["set-web", "Веб-панель", "server", ["appearance", "server", "maintenance", "danger"]],
+      ["set-web", "Веб-панель", "server", ["appearance", "server", "chatfilter", "maintenance", "danger"]],
       ["set-sec", "Безопасность", "shield", ["panel-security", "blacklist"]],
       ["set-discord", "Discord", "bell", ["discord", "preview"]],
     ];

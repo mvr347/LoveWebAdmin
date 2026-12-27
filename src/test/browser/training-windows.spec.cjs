@@ -17,7 +17,7 @@ async function setup(page) {
   };
   return window.navigateTo('anticheat');
  });
- await page.locator('#open-training-windows').click();
+ await page.locator('.tool-menu > summary').click();await page.locator('#open-training-windows').click();
  await expect(page.locator('.training-windows [data-list]')).toContainText('Ada123');
 }
 test('verified gameplay fragment submits selected windows with an explanation',async({page})=>{
@@ -32,7 +32,7 @@ test('verified gameplay fragment submits selected windows with an explanation',a
 });
 test('mixed client sessions cannot be verified as one clean fragment',async({page})=>{
  await setup(page);await page.evaluate(()=>window.trainingRows[1].session='different-session');
- await page.locator('.modal-header [data-modal-close]').last().click();await page.locator('#open-training-windows').click();
+ await page.locator('.modal-header [data-modal-close]').last().click();await page.locator('.tool-menu > summary').click();await page.locator('#open-training-windows').click();
  const host=page.locator('.training-windows');await host.locator('[data-state]').selectOption('');
  await host.locator('[data-select="1"]').check();await host.locator('[data-select="2"]').check();await host.locator('[data-verify]').click();
  expect(await page.evaluate(()=>window.trainingPosts)).toHaveLength(0);await expect(page.locator('dialog')).toHaveCount(0);

@@ -1859,8 +1859,8 @@ tr:hover td {
 
 /* ---------- Section 5: Console Terminal ---------- */
 .terminal-window {
-    background: #06040d;
-    border: 1px solid var(--border);
+    background: #140507;
+    border: 1px solid #5a1a22;
     border-radius: var(--radius-md);
     display: flex;
     flex-direction: column;
@@ -1869,8 +1869,8 @@ tr:hover td {
 }
 
 .terminal-header {
-    background: #0d081b;
-    border-bottom: 1px solid var(--border);
+    background: #26090e;
+    border-bottom: 1px solid #5a1a22;
     padding: 10px 16px;
     display: flex;
     align-items: center;
@@ -1884,7 +1884,7 @@ tr:hover td {
     font-family: 'JetBrains Mono', monospace;
     font-size: 12px;
     line-height: 1.6;
-    color: #d1d0e4;
+    color: #f3d6d9;
     white-space: pre-wrap;
     word-break: break-all;
 }
@@ -1894,12 +1894,12 @@ tr:hover td {
 }
 
 .terminal-log-line.warn { color: #fbbf24; }
-.terminal-log-line.error { color: #f87171; font-weight: 600; }
-.terminal-log-line.info { color: #c4c2d8; }
+.terminal-log-line.error { color: #ff5c5c; font-weight: 600; }
+.terminal-log-line.info { color: #e8c3c7; }
 
 .terminal-input-row {
-    border-top: 1px solid var(--border);
-    background: #0a0616;
+    border-top: 1px solid #5a1a22;
+    background: #1b070a;
     display: flex;
     align-items: center;
     padding: 6px 12px;
@@ -1909,7 +1909,7 @@ tr:hover td {
 .terminal-prompt {
     font-family: 'JetBrains Mono', monospace;
     font-weight: 700;
-    color: var(--accent-light);
+    color: #ff6b6b;
 }
 
 .terminal-input {
@@ -1927,6 +1927,10 @@ body.theme-light .terminal-input:is(input) {
     background: transparent !important;
     color: #fff !important;
 }
+
+.terminal-window .live-toggle { color: #f3d6d9; }
+.terminal-window input[type="checkbox"] { accent-color: #e5484d; }
+.terminal-window #console-send-btn { background: #b4232c; border-color: #d9363f; color: #fff; }
 
 /* ---------- Section 8: Hourly Activity Chart ---------- */
 .hourly-chart-wrap {

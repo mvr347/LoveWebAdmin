@@ -8,6 +8,7 @@ import { renderWave } from "./waves.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { confirmDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
+import { checkInfoHtml } from "../core/check-names.js";
 import { currentSubsection, setSubsectionCount } from "./subsections.js";
 import { api, hasPerm, esc, fmtTime, playerAvatarUrl, renderSvgIcon, showToast } from "./ui.js";
 // ==========================================================================
@@ -35,7 +36,7 @@ export async function renderAnticheatView() {
         <div class="reference-panel-head"><h3>Срабатывания</h3>${liveToggle("stream")}</div>
         <div class="reference-search">${searchBox("anticheat-search", "Игрок или проверка")}
           <div id="anticheat-filter-fields" hidden><div class="form-group"><label for="anticheat-filter-category">Проверка</label><select id="anticheat-filter-category"><option value="">Все проверки</option></select></div></div>
-          ${tools ? `<div class="anticheat-stream-tools" role="toolbar" aria-label="Инструменты античита">${tools}</div>` : ""}</div>
+          ${tools ? `<details class="tool-menu toolbar-action"><summary class="tool-button">Разбор и обучение</summary><div class="tool-menu-list">${tools}</div></details>` : ""}</div>
         <div id="anticheat-content-body"></div></section>`,
     suspects: () => `<section class="reference-panel panel-list">
         <div class="reference-panel-head"><h3>Под наблюдением</h3></div>
@@ -69,6 +70,9 @@ export async function renderAnticheatView() {
       currentCheckFilter = e.target.value;
       renderStream(activePanel);
     });
+    const toolMenu = area.querySelector(".tool-menu");
+    toolMenu?.addEventListener("click", (e) => { if (e.target.closest("button")) toolMenu.open = false; });
+    toolMenu?.addEventListener("focusout", (e) => { if (!toolMenu.contains(e.relatedTarget)) setTimeout(() => { if (!toolMenu.contains(document.activeElement)) toolMenu.open = false; }, 150); });
     area.querySelector("#open-learning-reviews")?.addEventListener("click", openLearningReviews);
     area.querySelector("#open-training-windows")?.addEventListener("click", openTrainingWindows);
     area.querySelector("#open-ban-reviews")?.addEventListener("click", openBanReviews);
@@ -251,7 +255,7 @@ export async function renderAnticheatView() {
                                                     .slice(0, 3)
                                                     .map(
                                                       (c) =>
-                                                        `<span class="badge gray" style="margin-right:4px;">${esc(c)}</span>`,
+                                                        `<div class="check-line"><span class="badge gray">${esc(c)}</span>${checkInfoHtml(c)}</div>`,
                                                     )
                                                     .join("")
                                                 : '<span style="color:var(--text-dim);">—</span>'
@@ -585,6 +589,7 @@ export function exposeOpenObservationView() {
                                     <span class="badge red" style="font-size:11px;">${esc(check)}</span>
                                     <span class="font-mono" style="font-size:11px; color:var(--text-dim);">${fmtTime(v.timestamp || Date.now() / 1000)}</span>
                                 </div>
+                                ${checkInfoHtml(check)}
                                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">
                                     ${esc(v.details || v.description || "Эвристическое отклонение пакетов")}
                                 </div>

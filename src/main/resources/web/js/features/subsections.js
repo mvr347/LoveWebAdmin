@@ -20,11 +20,6 @@ const REGISTRY = {
     { id: "suspects", label: "Наблюдение", title: "Наблюдение за игроками", intro: "Игроки, за которыми следят сотрудники или античит." },
     { id: "punishments", label: "Журнал наказаний", intro: "Последние решения античита." },
   ],
-  "chat-filter": [
-    { id: "words", label: "Слова", title: "Слова фильтра", intro: "Что закрашивать в чате, а что пропускать." },
-    { id: "check", label: "Проверка текста", intro: "Как фильтр поступит с сообщением." },
-    { id: "settings", label: "Настройки", title: "Настройки фильтра", intro: "Правила для чата и команд." },
-  ],
   server: [
     { id: "players", label: "Список игроков", intro: "Досье и быстрые действия.", allowed: () => hasPerm("VIEW_PLAYERS") },
     { id: "console", label: "Консоль сервера", intro: "Вывод сервера и отправка команд.", allowed: () => hasPerm("EXECUTE_COMMANDS") },

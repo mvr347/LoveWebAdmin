@@ -89,8 +89,9 @@ test("modal buttons share one height", async ({ page }) => {
   await open(page);
   await page.locator("#topbar-search-trigger").click();
   await expect(page.locator(".global-search-drawer")).toBeVisible();
-  const rows = page.locator(".search-result-section");
-  expect(await rows.count()).toBeGreaterThan(0);
+  await expect(page.locator(".search-results-empty")).toHaveText("Ничего не введено");
+  await page.locator('.global-search-drawer input[type="search"]').fill("жал");
+  await expect(page.locator(".search-result-section").first()).toBeVisible();
   const heights = await page.locator(".modal-footer button.ui-button").evaluateAll((items) => items.map((i) => i.getBoundingClientRect().height));
   expect(new Set(heights.map(Math.round)).size).toBeLessThanOrEqual(1);
 });

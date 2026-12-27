@@ -93,3 +93,9 @@ html[data-design][data-design=blocks] :is([data-block=sign],#mc){color:#24150a!i
 html[data-design][data-design=blocks] [data-block=sign] :is(span,svg){color:#24150a!important}
 html[data-design][data-design=blocks] :is([data-block=chest],#mc){position:relative;min-height:50px;padding-top:19px!important;text-shadow:1px 1px #000,0 0 4px #000!important;background:linear-gradient(#0000 14px,#1a1004 14px 16px,#b07a38 16px 17px,#0000 17px),var(--bk-chest) center/48px!important;box-shadow:inset 0 0 0 2px #2b1a08!important}
 html[data-design][data-design=blocks] [data-block=chest]::before{content:"";position:absolute;left:50%;top:9px;width:10px;height:11px;margin-left:-5px;background:linear-gradient(90deg,#f0f2f5 0 40%,#aeb3bc 40%);box-shadow:0 0 0 2px #1a1214}
+
+/* The selected tab has a faint background here, so it cannot keep the white text of the basic accent fill. */
+html[data-design] .filter-tags:not(.ui-filter-options)>.ui-chip:is(.active,[aria-pressed=true]),html[data-design] .filter-tags:not(.ui-filter-options)>.ui-chip:is(.active,[aria-pressed=true]) :is(span,svg),html[data-design] .ui-tabs>.ui-tab[aria-selected=true]{color:var(--text-heading)!important}
+
+/* The console is dark in every design, so its command field must not take the light input frame. */
+html[data-design] body .terminal-window input.terminal-input.terminal-input{background:#2a0c11!important;color:#fff!important}

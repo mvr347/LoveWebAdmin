@@ -111,8 +111,6 @@ test("automatic punishment history filters and hides unnecessary pagination", as
   await page.locator("[data-event-search]").fill("Ada");
   await expect(page.locator("[data-events] tbody tr")).toHaveCount(1);
   await expect(page.locator("[data-event-pager]")).toBeHidden();
-  await page.locator("[data-open-history]").click();
-  await expect(page.locator("#content-area h2")).toHaveText("История наказаний");
 });
 test("dashboard quick actions respect permissions", async ({ page }) => {
   await page.goto("/preview/");

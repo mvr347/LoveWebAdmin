@@ -38,7 +38,7 @@ test('safe dictionary is visible, searchable, paginated and additions select the
   await page.screenshot({path:test.info().outputPath('safe-words.png')});
   await page.locator('#cf-next').click();await expect(page.locator('#cf-page')).toHaveText('Страница 2 из 3');
   await page.locator('#cf-filter').fill('слово124');await expect(page.locator('#cf-rows tr')).toHaveCount(1);
-  await page.locator('#cf-add input').fill('жестко');await page.locator('#cf-add button').click();
+  await page.locator('#cf-add input').fill('жестко');await page.locator('#cf-add button[type=submit]').click();
   await expect(page.locator('#cf-filter')).toHaveValue('жестко');
   await expect(page.locator('#cf-rows')).toContainText('Из игры и панели');
   await expect(page.locator('#cf-rows')).toContainText('жестко');

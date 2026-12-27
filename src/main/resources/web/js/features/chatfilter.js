@@ -1,9 +1,8 @@
 import { filterMenuFromButtons } from "../core/filterbar.js";
-import { currentSubsection } from "./subsections.js";
 import { api, esc, fmtTime, hasPerm, showToast } from "./ui.js";
 
 // ==========================================================================
-// ФИЛЬТР ЧАТА (LoveChatFilter): слова, проверка текста, настройки, статистика
+// ФИЛЬТР ЧАТА (LoveChatFilter): слова и проверка текста; настройки открываются в «Настройках панели»
 // ==========================================================================
 
 const KINDS = [
@@ -13,45 +12,45 @@ const KINDS = [
 ];
 let viewLoad = 0;
 let wordLoad = 0;
+let checkDraft = "";
+
+async function filterStatus(content) {
+  try {
+    const status = await api("GET", "/api/chatfilter/status");
+    if (status.available) return true;
+    content.innerHTML = `<div class="stat-card"><div class="stat-label">Фильтр чата недоступен</div><p>Модуль фильтра не установлен или ещё не загрузился. Откройте раздел позже.</p></div>`;
+  } catch (error) {
+    content.innerHTML = `<p class="error">${esc(error.message)}</p>`;
+  }
+  return false;
+}
 
 export async function renderChatFilterView() {
   const visit = ++viewLoad;
-  const page = currentSubsection("chat-filter");
   ++wordLoad;
   const area = document.getElementById("content-area");
   area.innerHTML = `
     <div class="view-header">
       <div class="view-title-block">
-        <h2>${esc(page.title)}</h2>
-        <p>${esc(page.intro)}</p>
+        <h2>Слова фильтра</h2>
+        <p>Что закрашивать в чате, а что пропускать.</p>
       </div>
     </div>
     <div id="cf-content"></div>`;
   const content = area.querySelector("#cf-content");
-  const canManage = hasPerm("MANAGE_CHATFILTER");
-  let status;
+  if (!(await filterStatus(content))) return;
+  if (visit !== viewLoad || !content.isConnected) return;
+  await wordsTab(content, hasPerm("MANAGE_CHATFILTER"));
+}
+
+// Настройки фильтра живут в «Настройках панели».
+export async function renderChatFilterSettings(content) {
+  if (!(await filterStatus(content))) return;
   try {
-    status = await api("GET", "/api/chatfilter/status");
+    await settingsTab(content, hasPerm("MANAGE_CHATFILTER"));
   } catch (error) {
     content.innerHTML = `<p class="error">${esc(error.message)}</p>`;
-    return;
   }
-  if (visit !== viewLoad || !area.querySelector("#cf-content")) return;
-  if (!status.available) {
-    content.innerHTML = `<div class="stat-card"><div class="stat-label">Фильтр чата недоступен</div><p>Модуль фильтра не установлен или ещё не загрузился. Откройте раздел позже.</p></div>`;
-    return;
-  }
-  const tabs = { words: wordsTab, check: checkTab, settings: settingsTab };
-  const open = async (name) => {
-    ++wordLoad;
-    content.replaceChildren();
-    try {
-      await tabs[name](content, canManage);
-    } catch (error) {
-      content.innerHTML = `<p class="error">${esc(error.message)}</p>`;
-    }
-  };
-  await open(page.id);
 }
 
 // ---------------------------------------------------------------- слова
@@ -75,7 +74,6 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
       </div>
       <div class="cf-panel-body">
         <div class="cf-toolbar">
-          ${canManage ? `<form id="cf-add" class="cf-add-form"><input type="text" name="word" maxlength="100" placeholder="Новое слово или шаблон" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required><button class="primary" type="submit">Добавить</button></form>` : ""}
           <div class="cf-search-group">
             <input type="search" id="cf-filter" maxlength="64" placeholder="Поиск по списку" aria-label="Поиск по списку" value="${esc(query)}" autocorrect="off" autocapitalize="none" spellcheck="false">
           </div>
@@ -87,6 +85,11 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
           <span id="cf-page" class="muted" style="color:var(--text-muted);font-size:12.5px;"></span>
           <button type="button" class="secondary btn-sm" id="cf-next" disabled>Далее</button>
         </div>
+        ${canManage ? `<div class="cf-divided"><h4>Новое слово</h4><form id="cf-add" class="cf-add-form"><input type="text" name="word" maxlength="100" placeholder="Новое слово или шаблон" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required><select name="kind" aria-label="В какой список">${KINDS.map((k) => `<option value="${k[0]}" ${k[0] === kind ? "selected" : ""}>${esc(k[1])}</option>`).join("")}</select><button class="primary" type="submit">Добавить</button></form></div>` : ""}
+        <div class="cf-divided cf-check"><h4>Проверка текста</h4><p>Ничего не отправляется в чат.${canManage ? " Выделенное в тексте слово подставится в «Новое слово»." : ""}</p>
+          <textarea id="cf-text" rows="3" maxlength="500" aria-label="Текст для проверки" placeholder="Введите фразу для проверки">${esc(checkDraft)}</textarea>
+          <div><button class="secondary" type="button" id="cf-run">Проверить</button></div>
+          <div id="cf-result"></div></div>
       </div>
     </section>`;
   const body = content.querySelector("#cf-rows");
@@ -130,15 +133,17 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
   content.querySelector("#cf-filter").addEventListener("input", () => {page = 0;draw();});
   content.querySelector("#cf-prev").addEventListener("click", () => {page--;draw();});
   content.querySelector("#cf-next").addEventListener("click", () => {page++;draw();});
-  filterMenuFromButtons(content.querySelector("#cf-kinds"), { title: "Какой список показать" });
+  filterMenuFromButtons(content.querySelector("#cf-kinds"), { title: "Какой список показать", anchor: content.querySelector(".cf-search-group") });
+  bindCheck(content, canManage);
   content.querySelectorAll("#cf-kinds [data-kind]").forEach(b => b.addEventListener("click", () => wordsTab(content, canManage, b.dataset.kind)));
   content.querySelector("#cf-add")?.addEventListener("submit", async event => {
     event.preventDefault();
     const input = event.target.elements.word;
     try {
-      const result = await api("POST", "/api/chatfilter/words", {kind, word: input.value});
+      const target = event.target.elements.kind.value;
+      const result = await api("POST", "/api/chatfilter/words", {kind: target, word: input.value});
       showToast("Слово добавлено", result.word + " — применяется к новым сообщениям", "success");
-      if (current()) await wordsTab(content, canManage, kind, result.word);
+      if (current()) await wordsTab(content, canManage, target, result.word);
     } catch (error) { showToast("Не удалось добавить", error.message, "error"); }
   });
   try {
@@ -164,14 +169,18 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
 
 // ---------------------------------------------------------------- проверка текста
 
-async function checkTab(content, canManage) {
-  content.innerHTML = `<section class="ui-panel cf-check"><header><h3>Сообщение</h3><p>Ничего не отправляется в чат.</p></header>
-    <div class="form-group"><textarea id="cf-text" rows="4" maxlength="500" placeholder="Введите фразу для проверки"></textarea></div>
-    <div style="margin-bottom:16px;"><button class="primary" type="button" id="cf-run">Проверить</button></div>
-    <div id="cf-result"></div></section>`;
+function bindCheck(content, canManage) {
   const text = content.querySelector("#cf-text");
   const result = content.querySelector("#cf-result");
-  const run = async () => {
+  text.addEventListener("input", () => (checkDraft = text.value));
+  // The selected part of the text becomes the word to add; the whole text is not taken, so a phrase is never added by accident.
+  if (canManage)
+    text.addEventListener("select", () => {
+      const selected = text.value.slice(text.selectionStart, text.selectionEnd).trim();
+      const input = content.querySelector("#cf-add")?.elements.word;
+      if (input && selected) input.value = selected.slice(0, 100);
+    });
+  content.querySelector("#cf-run").addEventListener("click", async () => {
     if (!text.value.trim()) return;
     try {
       const r = await api("POST", "/api/chatfilter/check", { text: text.value });
@@ -180,42 +189,14 @@ async function checkTab(content, canManage) {
       if (r.ads) found.push("реклама");
       if (r.caps) found.push("капс");
       result.innerHTML = `
-        <div class="stat-card" style="margin-bottom:14px;">
+        <div class="stat-card">
           <div class="stat-label">${r.clean ? `<span class="badge green">Чисто</span>` : `<span class="badge red">Найдено: ${esc(found.join(", "))}</span>`}</div>
           <p style="margin:4px 0 0;">Так увидят в чате: <span class="font-mono">${esc(r.text)}</span></p>
-        </div>
-        ${
-          canManage
-            ? `<form id="cf-quick" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;">
-                 <input type="text" name="word" maxlength="100" placeholder="Слово или кусок текста" required style="flex:2 1 220px;min-width:0;width:auto;">
-                 <select name="kind" style="flex:1 1 180px;min-width:0;width:auto;">${KINDS.map((k) => `<option value="${k[0]}">${esc(k[1])}</option>`).join("")}</select>
-                 <button class="secondary" type="submit" style="flex-shrink:0;white-space:nowrap;">Добавить в список</button>
-               </form>
-               <p class="muted" style="color:var(--text-muted);font-size:12.5px;line-height:1.5;margin:0;">Выделите слово в тексте выше и нажмите «Добавить в список»: оно подставится само. Если мат не нашёлся, добавьте его в «Запрещённые», если слово зря закрасилось, добавьте в «Безопасные».</p>`
-            : ""
-        }`;
-      const quick = result.querySelector("#cf-quick");
-      quick?.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const form = event.target.elements;
-        try {
-          const added = await api("POST", "/api/chatfilter/words", { kind: form.kind.value, word: form.word.value });
-          showToast("Слово добавлено", added.word + " - работает сразу", "success");
-          await run();
-        } catch (error) {
-          showToast("Не удалось добавить", error.message, "error");
-        }
-      });
-      // The selected part of the text becomes the word to add; the whole text is not taken, so a phrase is never added by accident.
-      quick?.querySelector("button")?.addEventListener("mousedown", () => {
-        const selected = text.value.slice(text.selectionStart, text.selectionEnd).trim();
-        if (selected) quick.elements.word.value = selected;
-      });
+        </div>`;
     } catch (error) {
       result.innerHTML = `<p class="error">${esc(error.message)}</p>`;
     }
-  };
-  content.querySelector("#cf-run").addEventListener("click", run);
+  });
 }
 
 // ---------------------------------------------------------------- настройки
