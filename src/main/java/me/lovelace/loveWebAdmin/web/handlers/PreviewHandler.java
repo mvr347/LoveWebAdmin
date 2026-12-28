@@ -22,6 +22,7 @@ public final class PreviewHandler extends HttpServlet {
           "ui-kit.css",
           "minecraft-art.css",
           "minecraft.css",
+          "minecraft-fx.css",
           "dossier.css",
           "roles.css",
           "portal.html",

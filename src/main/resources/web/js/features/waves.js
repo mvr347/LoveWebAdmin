@@ -62,7 +62,7 @@ export async function renderWave(container, actions) {
   }
   const slot = container.querySelector("[data-wave-actions]");
   slot.innerHTML = canManage
-    ? `<button type="button" class="primary" id="wave-execute" ${queued ? "" : "disabled"} title="${queued ? "Применить наказания в очереди" : "Нет записей для запуска"}">Запустить волну</button>`
+    ? `<button type="button" class="primary" id="wave-execute" ${queued ? "" : "disabled"} title="${queued ? "Применить наказания в очереди" : "Нет записей для запуска"}">Запустить волну</button>${queued ? '<button type="button" class="danger" id="wave-clear">Очистить волну</button>' : ""}`
     : "";
   const list = container.querySelector("#wave-entries"),
     aside = container.querySelector(".reference-case-preview"),
@@ -132,6 +132,25 @@ export async function renderWave(container, actions) {
       if (button.isConnected) button.disabled = false;
     }
   };
+  const clear = slot.querySelector("#wave-clear");
+  if (clear)
+    clear.onclick = async () => {
+      const pending = entries.filter((entry) => entry.state === "QUEUED");
+      if (!(await confirmDialog("Очистить волну", `Из очереди будут исключены все записи: ${pending.length}. Наказания не применятся.`, "Очистить"))) return;
+      clear.disabled = true;
+      // Сервер исключает по одной записи: каждая остаётся в журнале действий отдельно.
+      let failed = 0;
+      for (const entry of pending) {
+        try {
+          await api("POST", "/api/vesuvio/wave", { action: "remove", event: entry.event });
+        } catch {
+          failed++;
+        }
+      }
+      if (failed) showToast("Волна", `Не удалось исключить записей: ${failed}`, "error");
+      else showToast("Волна очищена", `Исключено записей: ${pending.length}`, "success");
+      await reload();
+    };
   const execute = slot.querySelector("#wave-execute");
   if (execute)
     execute.onclick = async () => {

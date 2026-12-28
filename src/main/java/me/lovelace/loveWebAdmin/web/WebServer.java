@@ -85,6 +85,10 @@ public class WebServer {
       context.addServlet(
           new ServletHolder(new me.lovelace.loveWebAdmin.web.handlers.ApiSearchHandler(plugin)),
           "/api/search");
+            context.addServlet(
+                new ServletHolder(new me.lovelace.loveWebAdmin.web.handlers.ApiArchiveHandler(plugin)),
+                "/api/archive");
+            context.addServlet(new ServletHolder(new me.lovelace.loveWebAdmin.web.handlers.ApiCoreHandler(plugin)), "/api/core");
             ServletHolder playersHolder = new ServletHolder(new me.lovelace.loveWebAdmin.web.handlers.ApiPlayersHandler(plugin));
             context.addServlet(playersHolder, "/api/players");
             context.addServlet(playersHolder, "/api/players/*");

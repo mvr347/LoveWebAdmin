@@ -13,17 +13,22 @@ export const currentDesign = () => root.dataset.design || "base";
 // Порядок важен: побеждает первое совпадение («разбанить» раньше «бан»).
 const RULES = [
   ["stone", /назад|верн|отмен|закры|предыдущ|следующ|вперёд|более |выше|ниже|позже/],
-  ["tnt", /удал|убрат|снять доступ|завершить все|завершить друг|кик/],
-  ["emerald", /разбан|одобр|сохран|подтверд|примен|принят|добав|созда|готов|прикреп|чистый|оставить|завершить/],
-  ["nether", /(^|[^а-яё])бан([^а-яё]|$)|мут([^а-яё]|$)|наказ|^чит$|исключ|волну/],
-  ["sign", /подроб|свед/],
-  ["books", /инфо/],
+  ["piston", /кик|выгнать/],
+  ["tnt", /удал|убрат|очист|снять доступ|завершить все|завершить друг/],
+  ["lectern", /слово в фильтр/],
+  ["emerald", /разбан|размут|одобр|сохран|подтверд|примен|принят|добав|созда|готов|прикреп|чистый|оставить|завершить/],
+  ["anvil", /(^|[^а-яё])(за)?бан(ить)?([^а-яё]|$)/],
+  ["sculk", /мут(ить)?([^а-яё]|$)/],
+  ["nether", /наказ|^чит$|исключ|волну/],
+  ["sign", /подроб|свед|инфо/],
   ["chest", /досье|профил|игрок/],
   ["lectern", /истор|журнал|переписк|архив/],
-  ["craft", /настро|измен|редакт|роль|парол|связ|сброс|свойств|фильтр/],
+  ["craft", /настро|измен|редакт|роль|парол|связ|сброс|свойств|фильтр|код/],
   ["prismarine", /провер|показ|наблюд|альт|выполн|отправ|телепорт|загруз/],
   ["planks", /откры|задач|флаг|апелл|в работу|оформ|ввест/],
 ];
+// Блоки, у которых по нажатию проигрывается своя сценка (minecraft-fx.css).
+const EFFECTS = new Set(["anvil", "sculk", "piston", "lectern", "books", "chest"]);
 const SKIP = ".ui-tab,.ui-chip,.ui-icon-button,.ui-select-trigger,.nav-item,#love-preview-banner *,#love-preview-tools *";
 const BUTTONS =
   "button:is(.primary,.secondary,.danger,.success,.quick-action-btn),a:is(.primary,.secondary),.modal-footer>button";
@@ -57,7 +62,8 @@ function paint() {
   for (const button of document.querySelectorAll(BUTTONS)) {
     const kind = button.matches(SKIP)
       ? ""
-      : blockFor(button.textContent, { danger: button.matches(".danger"), primary: button.matches(".primary") });
+      : button.dataset.mc ||
+        blockFor(button.textContent, { danger: button.matches(".danger"), primary: button.matches(".primary") });
     if (!kind) button.removeAttribute("data-block");
     else if (button.dataset.block !== kind) button.dataset.block = kind;
     // Кнопку без подписи нельзя оставить без иконки: «Блоки» прячут её только у подписанных.
@@ -116,9 +122,30 @@ document.addEventListener(
     if (!hit) return;
     document.querySelector(".mc-sel")?.classList.remove("mc-sel");
     hit.classList.add("mc-sel");
+    playEffect(hit);
   },
   true,
 );
+
+// Сценка поверх кнопки: окно от нажатия открывается сразу, поэтому рисуем отдельным слоем, а не внутри кнопки.
+// Так она видна и на телефоне, где наведения нет.
+function playEffect(button) {
+  const kind = button.dataset.block;
+  if (!EFFECTS.has(kind) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = button.getBoundingClientRect();
+  if (!box.width) return;
+  const scene = document.createElement("div");
+  scene.className = "mc-fx";
+  scene.dataset.fx = kind;
+  scene.setAttribute("aria-hidden", "true");
+  scene.innerHTML = "<i></i><b></b><u></u>";
+  const edge = 56;
+  const clamp = (value, max) => Math.max(edge, Math.min(value, max - edge));
+  scene.style.left = clamp(box.left + box.width / 2, innerWidth) + "px";
+  scene.style.top = clamp(box.top + box.height / 2, innerHeight) + "px";
+  document.body.append(scene);
+  setTimeout(() => scene.remove(), 1000);
+}
 
 // ---------- Полоса опыта под шапкой при смене раздела ----------
 let bar = null;

@@ -159,7 +159,8 @@ export async function renderJournalView(mode = "server") {
   const syncFilterControlsVisibility = () => {
     const actionSelect = document.getElementById("journal-filter-action");
     const actionHost = actionSelect?.closest(".ui-select") || actionSelect;
-    if (actionHost) actionHost.style.display = primaryMode === "web" ? "" : "none";
+    const actionGroup = actionSelect?.closest(".form-group");
+    if (actionGroup) actionGroup.style.display = primaryMode === "web" ? "" : "none";
   };
   const renderSubfilters = () => {
     const container = document.getElementById("journal-subfilters");
@@ -173,7 +174,7 @@ export async function renderJournalView(mode = "server") {
                     <button type="button" class="filter-tag-btn ${webSubfilter === "ROLES" ? "active" : ""}" data-sub="ROLES">Роли и персонал</button>
                 `;
     } else {
-      container.innerHTML = [["ALL", "Чат и команды"], ["CHAT", "Только чат"], ["COMMANDS", "Только команды"]]
+      container.innerHTML = (isAdminMode ? [["ALL", "Все команды"], ["SUSPICIOUS", "Только подозрительные"]] : [["ALL", "Чат и команды"], ["CHAT", "Только чат"], ["COMMANDS", "Только команды"]])
         .map(([id, label]) => `<button type="button" class="filter-tag-btn ${serverSubfilter === id ? "active" : ""}" data-sub="${id}">${label}</button>`)
         .join("");
     }
@@ -488,6 +489,10 @@ export async function renderJournalView(mode = "server") {
     } else {
       if (serverSubfilter === "COMMANDS") source = source.filter((x) => x.type === "КОМАНДА");
       else if (serverSubfilter === "CHAT") source = source.filter((x) => x.type === "ЧАТ");
+      else if (serverSubfilter === "SUSPICIOUS") source = source.filter((x) => x.typeClass === "yellow");
+      // Команды персонала приходят без фильтра по датам, поэтому период считается здесь.
+      if (filterDateFrom) source = source.filter((x) => x.time >= new Date(filterDateFrom + "T00:00:00").getTime() / 1000);
+      if (filterDateTo) source = source.filter((x) => x.time <= new Date(filterDateTo + "T23:59:59").getTime() / 1000);
     }
 
     // Apply staff filter in server mode if specified
@@ -658,11 +663,10 @@ export async function renderJournalView(mode = "server") {
       renderTableRows();
     });
   renderSubfilters();
-  // Одна кнопка фильтрации: у сайта — категория и поля, у игроков — чат/команды.
-  // Журналу администраторов фильтровать нечего: там только команды персонала.
+  // Одна кнопка фильтрации: у сайта и администраторов — категория и поля, у игроков — чат/команды.
   const searchBox = document.querySelector("#journal-filterbar .ui-filterbar-search");
   let journalDrawer = null;
-  if (primaryMode === "web") {
+  if (primaryMode === "web" || isAdminMode) {
     journalDrawer = createFilterDrawer({
       fields: document.getElementById("journal-filter-fields"),
       anchor: searchBox,
@@ -670,9 +674,9 @@ export async function renderJournalView(mode = "server") {
       closeOnPick: true,
       summary: () => {
         const items = [];
-        if (webSubfilter !== "ALL") {
+        if ((isAdminMode ? serverSubfilter : webSubfilter) !== "ALL") {
           const active = document.querySelector("#journal-subfilters .filter-tag-btn.active");
-          items.push({ label: active?.textContent.trim() || webSubfilter, clear: () => document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click() });
+          items.push({ label: active?.textContent.trim() || "Категория", clear: () => document.querySelector('#journal-subfilters [data-sub="ALL"]')?.click() });
         }
         const staff = document.getElementById("journal-filter-staff");
         if (staff?.value.trim())
@@ -694,12 +698,10 @@ export async function renderJournalView(mode = "server") {
     document.getElementById("journal-subfilters").classList.add("ui-filter-options");
   } else {
     document.getElementById("journal-filter-chips")?.remove();
-    if (!isAdminMode) {
-      // Ряд категорий выносится из скрытого блока полей, иначе меню окажется внутри hidden
-      const categories = document.getElementById("journal-subfilters");
-      document.getElementById("journal-filterbar").after(categories);
-      journalDrawer = filterMenuFromButtons(categories, { anchor: searchBox });
-    }
+    // Ряд категорий выносится из скрытого блока полей, иначе меню окажется внутри hidden
+    const categories = document.getElementById("journal-subfilters");
+    document.getElementById("journal-filterbar").after(categories);
+    journalDrawer = filterMenuFromButtons(categories, { anchor: searchBox });
   }
   state.journalDrawer = journalDrawer;
   area.querySelector(".segmented-nav-tabs").hidden = true;

@@ -1,3 +1,4 @@
+import { confirmDialog } from "../core/dialogs.js";
 import { filterMenuFromButtons } from "../core/filterbar.js";
 import { api, esc, fmtTime, hasPerm, renderSvgIcon, showToast } from "./ui.js";
 import { state } from "../state.js";
@@ -10,6 +11,7 @@ const definitions = {
     intro:
       "Репорты игроков. Апелляции и поддержка находятся в соседних разделах.",
     permission: "VIEW_REPORTS",
+    manage: "MANAGE_REPORTS",
     endpoint: "/api/reports",
   },
   appeal: {
@@ -18,6 +20,7 @@ const definitions = {
     intro:
       "Просьбы пересмотреть наказание. Переписка и решение сохраняются в деле.",
     permission: "VIEW_APPEALS",
+    manage: "MANAGE_APPEALS",
     endpoint: "/api/appeals",
   },
   support: {
@@ -25,6 +28,7 @@ const definitions = {
     singular: "Обращение",
     intro: "Вопросы и помощь игрокам. Обращения не являются наказаниями.",
     permission: "VIEW_REPORTS",
+    manage: "MANAGE_REPORTS",
     endpoint: "/api/support?status=all",
   },
 };
@@ -50,6 +54,7 @@ export async function renderSeparatedCases(area, kind = "report") {
     ["all", "Все"],
     ["new", "Новые"],
     ["working", "В работе"],
+    ["archive", "Архив"],
   ]
     .map(
       ([id, label]) =>
@@ -75,7 +80,8 @@ export async function renderSeparatedCases(area, kind = "report") {
     loading = false,
     selectedGeneration = 0,
     previewClosed = false,
-    workSnapshot = {};
+    workSnapshot = {},
+    archived = new Set();
   function workFor(row) {
     return workSnapshot[kind + ":" + row.id] || {};
   }
@@ -106,7 +112,9 @@ export async function renderSeparatedCases(area, kind = "report") {
     const query = memory.query.toLocaleLowerCase("ru");
     return rows.filter(
       (row) =>
+        archived.has(row.id) === (memory.filter === "archive") &&
         (memory.filter === "all" ||
+          memory.filter === "archive" ||
           (!isClosed(row) &&
             (memory.filter === "working"
               ? !!workFor(row).assignee
@@ -167,6 +175,7 @@ export async function renderSeparatedCases(area, kind = "report") {
       const assignee = details.work?.assignee || "";
       const summaryText = details.summary || details.message || details.description || row.description;
       preview.innerHTML = `<div class="reference-preview-header"><div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(row.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(row.name)}</h3><p>${definition.singular} №${id} · ${esc(fmtTime(row.created))}</p></div></div><button type="button" class="reference-preview-close" data-close-preview aria-label="Свернуть карточку" title="Закрыть">×</button></div><p class="case-reason">${esc(summaryText)}</p><dl class="case-facts"><div><dt>Статус</dt><dd><span class="badge ${isClosed(row) ? "gray" : assignee ? "purple" : "green"}">${isClosed(row) ? "Закрыто" : assignee ? "В работе" : "Открыто"}</span></dd></div><div><dt>${kind === "report" ? "Пожаловался" : "Автор обращения"}</dt><dd>${esc(row.author)}</dd></div><div><dt>Ответственный</dt><dd>${esc(assignee || "Не назначен")}</dd></div><div><dt>Материалы</dt><dd>${details.evidence?.length || 0} доказательств · ${details.notes?.length || 0} заметок</dd></div></dl><div class="reference-preview-actions">${!assignee && !isClosed(row) && hasPerm(kind === "appeal" ? "MANAGE_APPEALS" : "MANAGE_REPORTS") ? '<button type="button" class="primary" data-claim>Взять в работу</button>' : ""}<a class="${!assignee && !isClosed(row) ? "secondary" : "primary"}" href="${caseLink(kind, id)}">Открыть дело</a>${kind === "report" && !isClosed(row) && hasPerm("MANAGE_BANS") ? '<button type="button" class="secondary" data-case-ban>Оформить бан</button>' : ""}</div>`;
+      addArchiveActions(id);
       preview
         .querySelector("[data-close-preview]")
         ?.addEventListener("click", () => {
@@ -214,6 +223,49 @@ export async function renderSeparatedCases(area, kind = "report") {
         preview.innerHTML = `<p class="reference-error" role="alert">${esc(error.message)}</p>`;
     }
   }
+  // Архив только прячет запись из списка; удаление есть лишь у жалоб.
+  function addArchiveActions(id) {
+    if (!hasPerm(definition.manage)) return;
+    let actions = preview.querySelector(".reference-preview-actions");
+    if (!actions) {
+      actions = document.createElement("div");
+      actions.className = "reference-preview-actions";
+      preview.append(actions);
+    }
+    const add = (label, type, run) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = type;
+      button.textContent = label;
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          if (await run()) {
+            memory.selected = null;
+            await load();
+          }
+        } catch (error) {
+          showToast("Не получилось", error.message, "error");
+        } finally {
+          if (button.isConnected) button.disabled = false;
+        }
+      });
+      actions.append(button);
+    };
+    const isArchived = archived.has(id);
+    add(isArchived ? "Вернуть из архива" : "В архив", "secondary", async () => {
+      await api("POST", "/api/archive", { kind, id, archived: !isArchived });
+      showToast(definition.singular, isArchived ? "Запись снова в списке" : "Запись убрана в архив", "success");
+      return true;
+    });
+    if (kind === "report")
+      add("Удалить", "danger", async () => {
+        if (!(await confirmDialog("Удалить жалобу", `Жалоба №${id} будет удалена без возможности вернуть.`, "Удалить"))) return false;
+        await api("DELETE", `/api/reports/${id}`);
+        showToast("Жалоба удалена", `№${id}`, "info");
+        return true;
+      });
+  }
   async function load() {
     if (!alive() || loading) return;
     loading = true;
@@ -237,8 +289,10 @@ export async function renderSeparatedCases(area, kind = "report") {
             `/api/cases/assignments?kind=${kind}&ids=${rows.map((row) => row.id).join(",")}`,
           )
         : {};
+      const hidden = await api("GET", "/api/archive?kind=" + kind).catch(() => []);
       if (!alive()) return;
-      memory.selected ||= rows[0]?.id || null;
+      archived = new Set(Array.isArray(hidden) ? hidden : []);
+      memory.selected ||= filtered()[0]?.id || null;
       drawList();
       await showPreview(memory.selected);
     } catch (error) {

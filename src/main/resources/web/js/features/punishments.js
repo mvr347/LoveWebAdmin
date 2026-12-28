@@ -234,7 +234,9 @@ export async function renderPunishments(area, historyOnly = false) {
         ? `<button type="button" class="primary" data-finalize="${index}">Оформить</button><button type="button" class="secondary" data-remove="${index}">Отменить</button>`
         : !info.historic && !info.file && canManage
           ? `<button type="button" class="secondary" data-remove="${index}">Снять</button>`
-          : "";
+          : memory.kind === "ban" && info.historic && !info.file && row.status !== "ACTIVE" && canManage
+            ? `<button type="button" class="danger" data-delete="${index}">Удалить запись</button>`
+            : "";
     const head = `<div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(info.file ? "АР" : info.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(info.name)}</h3><p>${info.file ? "Материал архива" : `${singular[memory.kind]}${row.id ? " №" + Number(row.id) : ""}`}</p></div></div>`;
     const fact = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     const html = info.file
@@ -407,6 +409,20 @@ export async function renderPunishments(area, historyOnly = false) {
       }
       const action = memory.stage === "pending" ? "cancel-ban" : "unmute";
       openRestrictionForm(action, "Снять ограничение", load, row);
+    }
+    if (b.dataset.delete) {
+      const row = rows[Number(b.dataset.delete)];
+      if (!(await confirmDialog("Удалить запись", `Бан №${row.id} (${row.targetName}) исчезнет из истории без возможности вернуть.`, "Удалить"))) return;
+      b.disabled = true;
+      try {
+        await api("DELETE", `/api/bans/${row.id}`);
+        await load();
+      } catch (error) {
+        if (alive()) host.querySelector("[data-error]").textContent = error.message;
+      } finally {
+        if (b.isConnected) b.disabled = false;
+      }
+      return;
     }
     if (b.dataset.detail) {
       const row = rows[Number(b.dataset.detail)];

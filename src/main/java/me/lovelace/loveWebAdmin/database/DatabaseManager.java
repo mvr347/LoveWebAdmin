@@ -438,6 +438,8 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
                     )
                     """);
                 statement.execute("CREATE INDEX IF NOT EXISTS idx_admin_invites_code ON web_admin_invites(code)");
+                statement.execute(
+                    "CREATE TABLE IF NOT EXISTS panel_archive (kind TEXT NOT NULL, ref INTEGER NOT NULL, actor TEXT NOT NULL, archived_at INTEGER NOT NULL, PRIMARY KEY (kind, ref))");
                 statement.execute("CREATE INDEX IF NOT EXISTS idx_admin_invites_status ON web_admin_invites(status)");
             }
 
@@ -1870,14 +1872,45 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
         }
     }
 
-    public synchronized void deleteBan(int id) {
+    public synchronized List<Integer> archivedIds(String kind) {
+        List<Integer> ids = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement("SELECT ref FROM panel_archive WHERE kind = ?")) {
+            ps.setString(1, kind);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) ids.add(rs.getInt(1));
+            }
+        } catch (SQLException e) {
+            logger.warning("Ошибка чтения архива: " + e.getMessage());
+        }
+        return ids;
+    }
+
+    public synchronized boolean setArchived(String kind, int id, boolean archived, String actor) {
+        String sql = archived
+            ? "INSERT OR REPLACE INTO panel_archive (kind, ref, actor, archived_at) VALUES (?, ?, ?, strftime('%s','now'))"
+            : "DELETE FROM panel_archive WHERE kind = ? AND ref = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, kind);
+            ps.setInt(2, id);
+            if (archived) ps.setString(3, actor);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            logger.warning("Ошибка записи архива: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /** @return false, если запись действует, связана с жалобой или апелляцией, или её нет. */
+    public synchronized boolean deleteBan(int id) {
         String sql = "DELETE FROM web_bans WHERE id = ? AND status <> 'ACTIVE' AND linked_report_id IS NULL AND NOT EXISTS (SELECT 1 FROM ban_appeals a WHERE a.ban_id=web_bans.id)";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
       logger.warning("Ошибка удаления бана: " + e.getMessage());
         }
+        return false;
     }
 
     public synchronized void purgeOldBans(long olderThanSeconds) {

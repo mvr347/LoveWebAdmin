@@ -3,6 +3,7 @@ import { filterMenuFromButtons } from "../core/filterbar.js";
 import { setMarkup } from "../core/transition.js";
 import {trustScoreCard} from "../core/trust-score.js";
 import { renderGameAccess } from "./server-access.js";
+import { renderServerCoreTab } from "./server-core.js";
 import { noticeDialog } from "../core/dialogs.js";
 import { state } from "../state.js";
 import { currentSubsection } from "./subsections.js";
@@ -52,6 +53,7 @@ export async function renderServerView() {
     if (subTab === "players") return renderServerPlayersTab(container);
     if (subTab === "console") return renderServerConsoleTab(container);
     if (subTab === "whitelist") return renderServerWhitelistTab(container);
+    if (subTab === "core") return renderServerCoreTab(container);
   };
   await mountSubTab();
 }
