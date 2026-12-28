@@ -231,6 +231,22 @@ public class LoveWebAdmin extends JavaPlugin {
             200L,
             1200L);
 
+    var pluginTicks =
+        me.lovelace.loveWebAdmin.managers.PluginTickSampler.fromLayer(getClass().getClassLoader());
+    if (pluginTicks != null) {
+      getServer()
+          .getScheduler()
+          .runTaskTimer(
+              this,
+              () -> {
+                long epoch = System.currentTimeMillis() / 1000;
+                var ticks = pluginTicks.sample();
+                if (!ticks.isEmpty()) io.run(() -> databaseManager.recordPluginTicks(epoch, ticks));
+              },
+              200L,
+              me.lovelace.loveWebAdmin.managers.PluginTickSampler.PERIOD_TICKS);
+    }
+
     this.logManager = new LogManager(this);
     this.logManager.startCapture();
 

@@ -1,5 +1,6 @@
 package me.lovelace.loveWebAdmin.database;
 
+import me.lovelace.loveWebAdmin.managers.PluginTickSampler;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -20,7 +21,7 @@ import java.util.TreeMap;
  */
 public final class AnalyticsSeries {
   public static final Set<String> METRICS =
-      Set.of("online", "players", "performance", "moderation", "chat", "security");
+      Set.of("online", "players", "performance", "plugins", "moderation", "chat", "security");
 
   private static final String AUTH_FILTER =
       "(LOWER(action) LIKE '%вошёл%' OR LOWER(action) LIKE '%вошел%' OR LOWER(action) LIKE '%вышел%'"
@@ -62,6 +63,7 @@ public final class AnalyticsSeries {
       case "online" -> online(result, from, to, step);
       case "players" -> players(result, from, to);
       case "performance" -> performance(result, from, to, step);
+      case "plugins" -> plugins(result, from, to, step);
       case "moderation" -> moderation(result, from, to, step);
       case "chat" -> chat(result, from, to, step);
       default -> security(result, from, to, step);
@@ -239,6 +241,85 @@ public final class AnalyticsSeries {
       if (first > 0) summary.put("collectingSince", first);
     }
     out.put("summary", summary);
+  }
+
+  /** График идёт по самым тяжёлым плагинам, остальные складываются в «other». */
+  private static final int CHART_PLUGINS = 3;
+
+  /** Мс тика = мс за замер / тики замера: замеры идут раз в PERIOD_TICKS тиков. */
+  private void plugins(Map<String, Object> out, long from, long to, long step) throws SQLException {
+    var totals = new ArrayList<Map<String, Object>>();
+    long samples = 0;
+    try (PreparedStatement q =
+        connection.prepareStatement(
+            "SELECT COUNT(DISTINCT at) FROM server_plugin_ticks WHERE at>=? AND at<=?")) {
+      q.setLong(1, from);
+      q.setLong(2, to);
+      try (ResultSet rows = q.executeQuery()) {
+        if (rows.next()) samples = rows.getLong(1);
+      }
+    }
+    double allTicks = samples * (double) PluginTickSampler.PERIOD_TICKS;
+    // SQLite takes the bare columns from the row that holds MAX(at): the newest worst call.
+    try (PreparedStatement q =
+        connection.prepareStatement(
+            "SELECT plugin, SUM(ms), SUM(calls), max_ms, worst, MAX(at) FROM server_plugin_ticks"
+                + " WHERE at>=? AND at<=? GROUP BY plugin ORDER BY SUM(ms) DESC")) {
+      q.setLong(1, from);
+      q.setLong(2, to);
+      try (ResultSet rows = q.executeQuery()) {
+        while (rows.next()) {
+          var row = new LinkedHashMap<String, Object>();
+          row.put("plugin", rows.getString(1));
+          row.put("msPerTick", round3(rows.getDouble(2) / allTicks));
+          row.put("calls", rows.getLong(3));
+          row.put("maxMs", round1(rows.getDouble(4)));
+          row.put("worst", rows.getString(5));
+          totals.add(row);
+        }
+      }
+    }
+    var charted = new ArrayList<String>();
+    totals.stream().limit(CHART_PLUGINS).forEach(row -> charted.add((String) row.get("plugin")));
+    var sums = new TreeMap<Long, double[]>();
+    var counts = new TreeMap<Long, java.util.Set<Long>>();
+    try (PreparedStatement q =
+        connection.prepareStatement(
+            "SELECT at, plugin, ms FROM server_plugin_ticks WHERE at>=? AND at<=?")) {
+      q.setLong(1, from);
+      q.setLong(2, to);
+      try (ResultSet rows = q.executeQuery()) {
+        while (rows.next()) {
+          long at = rows.getLong(1);
+          long bucket = at / step * step;
+          int index = charted.indexOf(rows.getString(2));
+          sums.computeIfAbsent(bucket, k -> new double[CHART_PLUGINS + 1])[
+                  index < 0 ? CHART_PLUGINS : index] +=
+              rows.getDouble(3);
+          counts.computeIfAbsent(bucket, k -> new java.util.HashSet<>()).add(at);
+        }
+      }
+    }
+    var points = new ArrayList<Map<String, Object>>();
+    sums.forEach(
+        (bucket, values) -> {
+          double ticks = counts.get(bucket).size() * (double) PluginTickSampler.PERIOD_TICKS;
+          var point = new LinkedHashMap<String, Object>();
+          point.put("t", bucket);
+          for (int i = 0; i < charted.size(); i++) point.put("p" + i, round3(values[i] / ticks));
+          point.put("other", round3(values[CHART_PLUGINS] / ticks));
+          points.add(point);
+        });
+    out.put("points", points);
+    out.put("charted", charted);
+    out.put("plugins", totals);
+    var summary = new LinkedHashMap<String, Object>();
+    summary.put("samples", samples);
+    out.put("summary", summary);
+  }
+
+  private static double round3(double value) {
+    return Math.round(value * 1000) / 1000.0;
   }
 
   private void moderation(Map<String, Object> out, long from, long to, long step) throws SQLException {

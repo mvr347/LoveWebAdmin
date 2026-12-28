@@ -10,6 +10,17 @@ const card = (label, value, hint = "", spark = "") =>
   `<div class="stat-card ui-kpi"><div class="stat-label">${esc(label)}</div><div class="stat-value">${value}</div>${hint ? `<div class="stat-sub">${esc(hint)}</div>` : ""}${spark}</div>`;
 const panel = (title, sub, body) =>
   `<section class="ui-panel"><header><h3>${esc(title)}</h3>${sub ? `<p>${esc(sub)}</p>` : ""}</header>${body}</section>`;
+// Замеры даёт только наш слой Open Bukkit на Soulshale, на другом ядре список пуст.
+const pluginLoad = (load) => {
+  if (!load) return '<p class="ui-note" role="alert">Не удалось загрузить замеры плагинов.</p>';
+  if (!load.plugins?.length)
+    return '<p class="ui-note">За этот период замеров нет. Они появляются через пару минут после запуска на Soulshale с обновлённым слоем Open Bukkit; хранятся 14 дней.</p>';
+  const rows = load.plugins.slice(0, 20).map((p) =>
+    `<tr><td>${esc(p.plugin)}</td><td class="font-mono">${p.msPerTick.toFixed(2)}</td><td class="font-mono">${(p.msPerTick * 2).toFixed(1)}%</td><td class="font-mono">${formatNumber(p.calls)}</td><td class="font-mono">${p.maxMs} мс</td><td class="font-mono" title="${esc(p.worst)}">${esc(shortSource(p.worst))}</td></tr>`).join("");
+  return `<div id="db-chart-plugins"></div><div class="table-wrap"><table><thead><tr><th>Плагин</th><th>Мс на тик</th><th>Доля тика</th><th>Вызовов</th><th>Самый долгий с запуска</th><th>Где</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+};
+// «me.lovelace.x.Task» → «Task», «PlayerMoveEvent@me.lovelace.x.Listener» → «PlayerMoveEvent@Listener».
+const shortSource = (source) => String(source || "").replace(/(?:[\w$]+\.)+/g, "");
 const series = (points, key) => (points || []).map((p) => p[key]);
 
 export async function renderDatabaseView() {
@@ -86,7 +97,7 @@ export async function renderDatabaseView() {
       wireInspector();
     },
     async performance(token) {
-      const data = await fetchSeries("performance");
+      const [data, load] = await Promise.all([fetchSeries("performance"), fetchSeries("plugins").catch(() => null)]);
       const s = data.summary || {};
       const notice = !s.samples
         ? `<p class="ui-note">Данные собираются${s.collectingSince ? " с " + esc(fmtTime(s.collectingSince)) : ": первый замер появится в течение минуты после запуска сервера"}. Замеры хранятся 30 дней.</p>` : "";
@@ -95,10 +106,21 @@ export async function renderDatabaseView() {
         ${card("TPS, минимум", s.tpsMin ?? "—", "самый слабый замер")}
         ${card("MSPT, среднее", s.msptAverage != null ? s.msptAverage + " мс" : "—", "время тика, до 50 мс — норма", sparkline(series(data.points, "mspt"), "var(--chart-2)"))}
         ${card("Память, пик", s.memoryPeakMb != null ? formatNumber(s.memoryPeakMb) + " МБ" : "—", "занято JVM")}</div>
+        ${panel("Кто занимает тик", "Задачи и обработчики событий плагинов, мс на тик из 50", pluginLoad(load))}
         ${panel("TPS", "Среднее и минимум за интервал", '<div id="db-chart-tps"></div>')}
         ${panel("Время тика (MSPT)", "", '<div id="db-chart-mspt"></div>')}
         ${panel("Память", "Пик занятой памяти за интервал, МБ", '<div id="db-chart-mem"></div>')}`)) return;
       const base = { points: data.points, bucket: data.bucket };
+      if (load?.plugins?.length)
+        chart("#db-chart-plugins", {
+          points: load.points,
+          bucket: load.bucket,
+          unit: "мс",
+          series: [
+            ...load.charted.map((name, i) => ({ key: "p" + i, label: name, type: "line", color: `var(--chart-${i + 1})`, digits: 2 })),
+            { key: "other", label: "Остальные", type: "line", color: "var(--text-muted)", digits: 2 },
+          ],
+        });
       chart("#db-chart-tps", { ...base, yMax: 20, series: [{ key: "tps", label: "Среднее", type: "area" }, { key: "tpsMin", label: "Минимум", type: "line" }] });
       chart("#db-chart-mspt", { ...base, unit: "мс", series: [{ key: "mspt", label: "MSPT", type: "area", color: "var(--chart-2)" }] });
       chart("#db-chart-mem", { ...base, unit: "МБ", series: [{ key: "memoryMb", label: "Память", type: "area", color: "var(--chart-3)", digits: 0 }] });

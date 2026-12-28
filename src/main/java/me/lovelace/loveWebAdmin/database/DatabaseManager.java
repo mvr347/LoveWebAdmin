@@ -407,6 +407,7 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
                 statement.execute("CREATE TABLE IF NOT EXISTS server_online_samples(at INTEGER PRIMARY KEY,online INTEGER NOT NULL)");
                 statement.execute("CREATE TABLE IF NOT EXISTS server_command_stats(command_name TEXT PRIMARY KEY,execution_count INTEGER NOT NULL DEFAULT 0)");
                 statement.execute("CREATE TABLE IF NOT EXISTS server_perf_samples(at INTEGER PRIMARY KEY,tps REAL NOT NULL,mspt REAL NOT NULL,mem_used_mb INTEGER NOT NULL)");
+                statement.execute("CREATE TABLE IF NOT EXISTS server_plugin_ticks(at INTEGER NOT NULL,plugin TEXT NOT NULL,ms REAL NOT NULL,calls INTEGER NOT NULL,max_ms REAL NOT NULL,worst TEXT NOT NULL,PRIMARY KEY(at,plugin))");
                 statement.execute("CREATE TABLE IF NOT EXISTS report_merges(source_id INTEGER PRIMARY KEY,target_id INTEGER NOT NULL,actor TEXT NOT NULL,created_at INTEGER NOT NULL)");
                 statement.execute("CREATE TABLE IF NOT EXISTS report_discussion(id INTEGER PRIMARY KEY,report_id INTEGER NOT NULL,author TEXT NOT NULL,is_staff INTEGER NOT NULL,body TEXT NOT NULL,event_id TEXT UNIQUE,created_at INTEGER NOT NULL)");
                 statement.execute("CREATE TABLE IF NOT EXISTS discord_appeal_messages(message_id TEXT PRIMARY KEY, appeal_id INTEGER NOT NULL)");
@@ -3084,6 +3085,18 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
             q.setLong(1,epoch);q.setInt(2,online);q.executeUpdate();
         }catch(SQLException e){throw new IllegalStateException("Измерение онлайна не сохранено",e);}
         try(var q=connection.prepareStatement("DELETE FROM server_online_samples WHERE at<?")){q.setLong(1,epoch-90L*86400);q.executeUpdate();}
+        catch(SQLException e){throw new IllegalStateException(e);}
+    }
+
+    /** Сколько каждый плагин занял тика за минуту; хранится 14 дней (строка на плагин в минуту). */
+    public synchronized void recordPluginTicks(long epoch,List<me.lovelace.loveWebAdmin.managers.PluginTickSampler.PluginTick> ticks) {
+        try(var q=connection.prepareStatement("INSERT OR REPLACE INTO server_plugin_ticks(at,plugin,ms,calls,max_ms,worst) VALUES(?,?,?,?,?,?)")){
+            for(var t:ticks){
+                q.setLong(1,epoch);q.setString(2,t.plugin());q.setDouble(3,t.ms());q.setLong(4,t.calls());q.setDouble(5,t.maxMs());q.setString(6,t.worst());q.addBatch();
+            }
+            q.executeBatch();
+        }catch(SQLException e){throw new IllegalStateException("Замер плагинов не сохранён",e);}
+        try(var q=connection.prepareStatement("DELETE FROM server_plugin_ticks WHERE at<?")){q.setLong(1,epoch-14L*86400);q.executeUpdate();}
         catch(SQLException e){throw new IllegalStateException(e);}
     }
 

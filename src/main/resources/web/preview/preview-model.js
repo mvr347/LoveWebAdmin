@@ -2219,6 +2219,13 @@
             else if (metric === "chat") points.push({ t, messages: Math.round(40 + wave * 120) });
             else points.push({ t, events: Math.round(5 + wave * 25), auth: Math.round(2 + wave * 8) });
           }
+          if (metric === "plugins") {
+            const charted = ["Vesuvio", "LoveEssential", "LoveClans"];
+            return { metric, from, to, bucket, charted,
+              points: points.map((p, i) => ({ t: p.t, p0: 2 + ((i % 5) / 4), p1: 1.2 + ((i % 3) / 5), p2: 0.6, other: 0.9 })),
+              plugins: [["Vesuvio", 2.41, 480000, 38.2, "PlayerMoveEvent@me.lovelace.vesuvio.MovementListener"], ["LoveEssential", 1.35, 210000, 112.4, "me.lovelace.essential.TabTask"], ["LoveClans", 0.6, 90000, 21.0, "me.lovelace.clans.SiegeTask"], ["LoveShop", 0.22, 4000, 8.3, "me.lovelace.loveshops.MarketTask"]].map(([plugin, msPerTick, calls, maxMs, worst]) => ({ plugin, msPerTick, calls, maxMs, worst })),
+              summary: { samples: points.length * 60 } };
+          }
           const sum = (key) => points.reduce((acc, p) => acc + (p[key] || 0), 0);
           const top = (rows) => rows.map(([label, count]) => ({ label, count }));
           const base = { metric, from, to, bucket, points };
