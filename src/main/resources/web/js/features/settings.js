@@ -345,7 +345,7 @@ export async function openAdminSettingsModal(
                         <header class="settings-head"><h4>Пароль и вход</h4><p>Только ваша учётная запись. Общие требования к паролям — в разделе «Правила входа».</p></header>
                         <section class="settings-card">
                             <div class="setting-row"><span><b>Сессии на других устройствах</b><small>Выйти на всех остальных телефонах и компьютерах.</small></span><button type="button" class="danger" id="btn-sec-terminate-other">Завершить другие сессии</button></div>
-                            ${state.me.totpEnabled ? '<div class="setting-row"><span><b>Резервные коды 2FA</b><small>Старые коды перестанут действовать.</small></span><button type="button" class="tool-button" id="btn-sec-regen-codes">Создать новые коды</button></div>' : ""}
+                            ${state.me.totpEnabled ? '<div class="setting-row"><span><b>Резервные коды 2FA</b><small>Старые коды перестанут действовать.</small></span><button type="button" class="secondary btn-sm" id="btn-sec-regen-codes">Создать новые коды</button></div>' : ""}
                         </section>
 
                         <!-- Trusted 2FA IPs Card -->

@@ -4,7 +4,7 @@ test('stream is first and cases default to All before New and Working',async({pa
  await expect(page.locator('#content-area h2')).toHaveText('Поток нарушений');
  for(const section of ['reports','appeals','support']){
   await page.evaluate(section=>window.navigateTo(section),section);
-  await expect(page.locator('[data-case-filter]')).toHaveText(['Все','Новые','В работе']);
+  await expect(page.locator('[data-case-filter]')).toHaveText(['Все','Новые','В работе','Архив']);
   await expect(page.locator('[data-case-filter=all]')).toHaveClass(/active/);
  }
 });

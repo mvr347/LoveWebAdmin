@@ -23,6 +23,7 @@ const REGISTRY = {
   server: [
     { id: "players", label: "Список игроков", intro: "Досье и быстрые действия.", allowed: () => hasPerm("VIEW_PLAYERS") },
     { id: "console", label: "Консоль сервера", intro: "Вывод сервера и отправка команд.", allowed: () => hasPerm("EXECUTE_COMMANDS") },
+    { id: "core", label: "Ядро", title: "Ядро сервера", intro: "Версия, нагрузка и настройки Soulshale. Только просмотр.", allowed: () => hasPerm("VIEW_CORE") },
     { id: "whitelist", label: "Вход и операторы", intro: "Кому можно заходить и у кого полный доступ.", allowed: () => hasPerm("MANAGE_WHITELIST") || hasPerm("MANAGE_OPERATORS") },
   ],
   content: Object.entries(CONTENT_KINDS).map(([id, label]) => ({ id, label, intro: contentIntro[id] || "" })),

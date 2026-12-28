@@ -462,7 +462,8 @@ export async function renderStaffView() {
                 <div class="modal-body" id="invite-wizard-body">
                     <!-- Step 1 -->
                     <div id="invite-step-1" data-validation-scope>
-                        <div class="form-group">
+                        <div class="role-form-grid">
+                    <div class="form-group">
                             <label>Никнейм сотрудника в Minecraft *</label>
                             <input id="invite-username" placeholder="Например: Steve" autocomplete="username" autofocus required>
                         </div>
@@ -880,6 +881,7 @@ export async function renderStaffView() {
                             <input type="color" id="create-role-color" value="#ef4d5d" style="width:42px; height:34px; padding:0; cursor:pointer; background:none; border:none;">
                             <span style="font-size:12px; color:var(--text-muted);">Акцентный цвет оформления роли</span>
                         </div>
+                    </div>
                     </div>
 
                     <div style="margin-top:16px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">

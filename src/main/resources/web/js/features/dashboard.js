@@ -31,52 +31,79 @@ export function getActiveQuickActions() {
 export function saveActiveQuickActions(keys) {
   state.browserStorage.setItem("wa_quick_actions", JSON.stringify(keys));
 }
-export function exposeOpenQuickActionsConfigModal() {
-  window.openQuickActionsConfigModal = () => {
-    const active = getActiveQuickActions();
-    openModal(
-      `
+// Одно окно для «что показывать на дашборде»: и плитки, и быстрые действия (2026-12-28, владелец: настройки отличались).
+function openPickerModal({ title, intro, items, box, onChange, onReset }) {
+  openModal(
+    `
             <div class="modal-header">
-                <h3>НАСТРОЙКА БЫСТРЫХ ДЕЙСТВИЙ</h3>
+                <h3>${esc(title)}</h3>
                 <button type="button" class="close-btn" data-modal-close="true">${renderSvgIcon("close", "gray", 16)}</button>
             </div>
             <div class="modal-body">
-                <div style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">
-                    Выберите действия персонала для быстрого реагирования на дашборде:
-                </div>
-                <div style="display:flex; flex-direction:column; gap:10px;">
-                    ${Object.values(state.ALL_QUICK_ACTIONS)
-                      .filter(action => hasPerm(action.permission))
+                <p style="color:var(--text-muted); font-size:13px; margin:0 0 14px;">${esc(intro)}</p>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    ${items
                       .map(
-                        (a) => `
-                        <label class="toggle-switch-wrap" style="justify-content:space-between;">
-                            <div style="display:flex; align-items:center; gap:10px;">
-                                <span style="font-size:18px; color:${a.color}; display:flex; align-items:center;">${a.icon}</span>
-                                <div>
-                                    <b style="color:var(--text-heading); font-size:13px;">${esc(a.label)}</b>
-                                    <div style="font-size:11px; color:var(--text-dim);">${esc(a.sub)}</div>
-                                </div>
-                            </div>
-                            <input type="checkbox" class="qa-toggle-cb toggle-switch-input" value="${a.id}" ${active.includes(a.id) ? "checked" : ""}>
+                        (item) => `
+                        <label class="toggle-switch-wrap" style="justify-content:space-between; padding:10px 12px; background:var(--card-inner-bg); border:1px solid var(--border); border-radius:var(--radius-sm);">
+                            <span style="display:flex; align-items:center; gap:10px; min-width:0;">
+                                ${item.icon ? `<span style="display:flex; color:${item.color};">${item.icon}</span>` : ""}
+                                <span>
+                                    <b style="font-size:13px; color:var(--text-heading);">${esc(item.title)}</b>
+                                    ${item.sub ? `<small style="display:block; font-size:11px; color:var(--text-muted);">${esc(item.sub)}</small>` : ""}
+                                </span>
+                            </span>
+                            <input type="checkbox" class="${box} toggle-switch-input" value="${esc(item.value)}" ${item.checked ? "checked" : ""}>
                             <span class="toggle-switch"></span>
-                        </label>
-                    `,
+                        </label>`,
                       )
                       .join("")}
                 </div>
             </div>
             <div class="modal-footer">
+                <button type="button" class="secondary" id="dash-reset-default">По умолчанию</button>
                 <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
             </div>
         `,
-      () => {
-        document.querySelectorAll(".qa-toggle-cb").forEach((box) => box.addEventListener("change", () => {
-          const selected = Array.from(document.querySelectorAll(".qa-toggle-cb:checked")).map((cb) => cb.value);
-          saveActiveQuickActions(selected.length ? selected : ["ban", "mute", "kick"]);
-          renderDashboardView();
-        }));
+    () => {
+      document.querySelectorAll("." + box).forEach((input) =>
+        input.addEventListener("change", () => {
+          const checked = Array.from(document.querySelectorAll(`.${box}:checked`)).map((cb) => cb.value);
+          if (!checked.length) {
+            input.checked = true;
+            showToast("Уведомление", "Оставьте хотя бы один пункт", "info");
+            return;
+          }
+          onChange(checked);
+        }),
+      );
+      document.getElementById("dash-reset-default")?.addEventListener("click", () => {
+        onReset();
+        closeModal();
+        showToast("Сброшено", "Установлен стандартный набор", "info");
+      });
+    },
+  );
+}
+export function exposeOpenQuickActionsConfigModal() {
+  window.openQuickActionsConfigModal = () => {
+    const active = getActiveQuickActions();
+    openPickerModal({
+      title: "Настройка быстрых действий",
+      intro: "Выберите действия для быстрого реагирования на дашборде.",
+      box: "qa-toggle-cb",
+      items: Object.values(state.ALL_QUICK_ACTIONS)
+        .filter((action) => hasPerm(action.permission))
+        .map((a) => ({ value: a.id, title: a.label, sub: a.sub, icon: a.icon, color: a.color, checked: active.includes(a.id) })),
+      onChange: (checked) => {
+        saveActiveQuickActions(checked);
+        renderDashboardView();
       },
-    );
+      onReset: () => {
+        state.browserStorage.removeItem("wa_quick_actions");
+        renderDashboardView();
+      },
+    });
   };
 }
 export function exposeOpenQuickPlayerSearchModal() {
@@ -354,7 +381,7 @@ export function getTileContainerHtml(key) {
                                     const act = state.ALL_QUICK_ACTIONS[k];
                                     if (!act) return "";
                                     return `
-                                        <button type="button" class="quick-action-btn" onclick="${act.action}">
+                                        <button type="button" class="quick-action-btn" ${k === "dossier" ? 'data-mc="books"' : ""} onclick="${act.action}">
                                             <span class="qa-icon" style="color:${act.color};">${act.icon}</span>
                                             <span class="qa-label">${esc(act.label)}</span>
                                             <span class="qa-sub">${esc(act.sub || "")}</span>
@@ -682,58 +709,20 @@ export function openDashboardCustomizerModal() {
       title: "Последние действия администрации",
     },
   ];
-  openModal(
-    `
-            <div class="modal-header">
-                <h3>Настройка плиток дашборда</h3>
-                <button type="button" class="close-btn" onclick="window.closeCurrentModal()">${renderSvgIcon("close", "gray", 16)}</button>
-            </div>
-            <div class="modal-body">
-                <p style="color:var(--text-muted); font-size:13px; margin:0 0 14px;">
-                    Выберите плитки для отображения. Порядок можно менять перетаскиванием.
-                </p>
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                    ${allTileKeys
-                      .map((t) => {
-                        const checked = currentTiles.includes(t.key)
-                          ? "checked"
-                          : "";
-                        return `
-                            <label class="toggle-switch-wrap" style="justify-content:space-between; padding:10px 12px; background:var(--card-inner-bg); border:1px solid var(--border); border-radius:var(--radius-sm);">
-                                <span style="font-size:13px; font-weight:600; color:var(--text-heading);">${esc(t.title)}</span>
-                                <input type="checkbox" class="dash-tile-cb toggle-switch-input" value="${t.key}" ${checked}>
-                                <span class="toggle-switch"></span>
-                            </label>`;
-                      })
-                      .join("")}
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="secondary" id="dash-reset-default">По умолчанию</button>
-                <button type="button" class="secondary" data-modal-close="true">Закрыть</button>
-            </div>
-        `,
-    () => {
-      document.querySelectorAll(".dash-tile-cb").forEach((box) => box.addEventListener("change", () => {
-        const checked = Array.from(document.querySelectorAll(".dash-tile-cb:checked")).map((cb) => cb.value);
-        if (!checked.length) {
-          box.checked = true;
-          showToast("Уведомление", "Выберите хотя бы одну плитку", "info");
-          return;
-        }
-        saveDashboardTiles(checked);
-        renderDashboardView();
-      }));
-      document
-        .getElementById("dash-reset-default")
-        ?.addEventListener("click", () => {
-          saveDashboardTiles(state.DEFAULT_DASHBOARD_TILES);
-          closeModal();
-          renderDashboardView();
-          showToast("Сброшено", "Установлена стандартная раскладка", "info");
-        });
+  openPickerModal({
+    title: "Настройка плиток дашборда",
+    intro: "Выберите плитки для отображения. Порядок можно менять перетаскиванием.",
+    box: "dash-tile-cb",
+    items: allTileKeys.map((t) => ({ value: t.key, title: t.title, checked: currentTiles.includes(t.key) })),
+    onChange: (checked) => {
+      saveDashboardTiles(checked);
+      renderDashboardView();
     },
-  );
+    onReset: () => {
+      saveDashboardTiles(state.DEFAULT_DASHBOARD_TILES);
+      renderDashboardView();
+    },
+  });
 }
 
 // ==========================================================================

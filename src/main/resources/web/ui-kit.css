@@ -930,3 +930,42 @@ body.theme-light .terminal-window .live-toggle .toggle-switch-input:not(:checked
 .cf-toolbar { flex-wrap: nowrap; }
 .cf-toolbar .cf-search-group { flex: 1 1 0; min-width: 0; margin-left: 0; }
 .cf-toolbar .ui-filter-group { flex: 0 0 auto; }
+
+/* Боковая панель во время сворачивания и разворачивания (navigation.js#resizeSidebar): ширина едет, содержимое не переносится. */
+.app-sidebar.narrow { width: var(--sidebar-collapsed-width); min-width: var(--sidebar-collapsed-width); }
+.app-sidebar.resizing { overflow: hidden; }
+.app-sidebar.resizing * { white-space: nowrap !important; overflow-wrap: normal !important; }
+.app-sidebar.resizing .nav-label, .app-sidebar.resizing .sidebar-hide-collapsed { transition: opacity 180ms ease; }
+.app-sidebar.narrow .nav-label, .app-sidebar.narrow .sidebar-hide-collapsed { opacity: 0; }
+
+/* Кнопки в списках одной ширины (2026-12-28, владелец). */
+#content-area table td :is(button, a).btn-sm:not([data-mc-icon]), #content-area table td .row-actions > :is(button, a):not([data-mc-icon]) { min-width: 108px; justify-content: center; text-align: center; white-space: nowrap; }
+
+/* Период (2026-12-28, владелец): как меню фильтров - кнопки-чипы, свой диапазон под ними. */
+.ui-period-trigger { height: 38px; border-color: transparent; background: color-mix(in oklab, var(--text-heading) 6%, transparent); }
+.ui-period-popover { width: min(360px, calc(100vw - 16px)); }
+.ui-period-popover:popover-open { display: block; max-height: min(80vh, 560px); overflow: auto; }
+.ui-period-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; border: 0; border-block-end: 1px solid var(--border); max-height: none; }
+.ui-period-list button { width: auto; min-height: 32px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 8px; white-space: nowrap; }
+.ui-period-list button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.ui-period-list .ui-period-check { display: none; }
+.ui-period-range { display: grid; grid-template-columns: 1fr 1fr; }
+.ui-period-range > :is(h4, button, p) { grid-column: 1 / -1; }
+@media (max-width: 420px) { .ui-period-range { grid-template-columns: 1fr; } }
+
+/* Кнопки окна не прижимаются к краю и переносятся (2026-12-28, «Апелляция» у борта в деталях бана). */
+.modal-footer { flex-wrap: wrap; }
+#ban-details-footer > * { flex: 1 1 auto; justify-content: center; text-align: center; }
+
+/* Страница «Ядро» */
+.core-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0;padding:16px}
+.core-facts dt{font-size:12px;color:var(--text-muted)}
+.core-facts dd{margin:4px 0 0;font-weight:600;color:var(--text-heading);overflow-wrap:anywhere}
+.core-config{margin:0;padding:16px;max-height:60vh;overflow:auto;font-family:ui-monospace,monospace;font-size:13px;line-height:1.5;white-space:pre}
+.core-notice{padding:16px}
+
+/* Длинные подписи в окнах переносятся, а не вылезают за край (особенно на телефоне). */
+html[data-design][data-design] #ban-details-footer > *, html[data-design][data-design] .modal button:not(.modal-close){max-width:100%;min-width:0;white-space:normal!important}
+.modal [style*="grid-template-columns"] > *{min-width:0}
+[data-wave-actions]{display:flex;flex-wrap:wrap;gap:8px}
+[data-wave-actions] > *{flex:1 1 auto}

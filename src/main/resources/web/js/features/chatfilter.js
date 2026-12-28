@@ -59,7 +59,7 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
   const load = ++wordLoad;
   const current = () => load === wordLoad && content.isConnected;
   const info = KINDS.find((k) => k[0] === kind);
-  let rows = [], page = 0;
+  let rows = [], safe = [], page = 0;
   const pageSize = 50;
   content.innerHTML = `
     <section class="reference-panel cf-words-panel">
@@ -79,13 +79,13 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
           </div>
         </div>
         <div id="cf-list-status" class="muted" style="color:var(--text-muted);font-size:12.5px;margin-bottom:10px;">Загрузка…</div>
-        <div class="table-wrap"><table><thead><tr><th>Слово</th><th>Источник</th><th>Добавил</th><th style="width:1%;white-space:nowrap;"></th></tr></thead><tbody id="cf-rows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Слово</th>${kind === "bad" ? '<th title="Слова из списка «Безопасные», где есть этот кусок: они не закрашиваются">Не фильтруется</th>' : ""}<th>Источник</th><th>Добавил</th><th style="width:1%;white-space:nowrap;"></th></tr></thead><tbody id="cf-rows"></tbody></table></div>
         <div id="cf-pages" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
           <button type="button" class="secondary btn-sm" id="cf-prev" disabled>Назад</button>
           <span id="cf-page" class="muted" style="color:var(--text-muted);font-size:12.5px;"></span>
           <button type="button" class="secondary btn-sm" id="cf-next" disabled>Далее</button>
         </div>
-        ${canManage ? `<div class="cf-divided"><h4>Новое слово</h4><form id="cf-add" class="cf-add-form"><input type="text" name="word" maxlength="100" placeholder="Новое слово или шаблон" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required><select name="kind" aria-label="В какой список">${KINDS.map((k) => `<option value="${k[0]}" ${k[0] === kind ? "selected" : ""}>${esc(k[1])}</option>`).join("")}</select><button class="primary" type="submit">Добавить</button></form></div>` : ""}
+        ${canManage ? `<div class="cf-divided"><h4>Новое слово</h4><form id="cf-add" class="cf-add-form"><input type="text" name="word" maxlength="100" placeholder="Новое слово или шаблон" aria-label="Новое слово" autocorrect="off" autocapitalize="none" spellcheck="false" required><select name="kind" aria-label="В какой список">${KINDS.map((k) => `<option value="${k[0]}" ${k[0] === kind ? "selected" : ""}>${esc(k[1])}</option>`).join("")}</select><button class="primary" type="submit" data-mc="lectern">Добавить</button></form></div>` : ""}
         <div class="cf-divided cf-check"><h4>Проверка текста</h4><p>Ничего не отправляется в чат.${canManage ? " Выделенное в тексте слово подставится в «Новое слово»." : ""}</p>
           <textarea id="cf-text" rows="3" maxlength="500" aria-label="Текст для проверки" placeholder="Введите фразу для проверки">${esc(checkDraft)}</textarea>
           <div><button class="secondary" type="button" id="cf-run">Проверить</button></div>
@@ -94,6 +94,20 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
     </section>`;
   const body = content.querySelector("#cf-rows");
   const sourceName = {game: "Из игры и панели", config: "config.yml", bundled: "Встроенный словарь"};
+  // Записи списка бывают регулярными выражениями с (?i); непонятное браузеру выражение сравнивается как обычный кусок.
+  const exceptionsCell = (word) => {
+    let matches;
+    try {
+      const pattern = new RegExp(word.replace(/^\(\?i\)/, ""), "i");
+      matches = (value) => pattern.test(value);
+    } catch {
+      const needle = word.toLowerCase();
+      matches = (value) => value.toLowerCase().includes(needle);
+    }
+    const found = safe.filter((r) => matches(r.word.replace(/\*$/, "")));
+    if (!found.length) return "—";
+    return esc(found.slice(0, 4).map((r) => r.word).join(", ")) + (found.length > 4 ? ` <span class="badge gray">+${found.length - 4}</span>` : "");
+  };
   const draw = () => {
     if (!current()) return;
     const needle = content.querySelector("#cf-filter").value.trim().toLowerCase().replaceAll("ё", "е");
@@ -106,13 +120,14 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
           .map(
             (r, i) => `<tr>
               <td class="font-mono cf-word-cell">${esc(r.word)}</td>
+              ${kind === "bad" ? `<td class="cf-word-cell">${exceptionsCell(r.word)}</td>` : ""}
               <td style="white-space:nowrap;"><span class="badge ${r.source === "game" ? "purple" : "gray"}">${esc(sourceName[r.source] || r.source || "Неизвестен")}</span></td>
               <td>${r.source === "game" ? `${esc(r.addedBy || "")} · ${fmtTime(r.addedAt)}` : "—"}</td>
               <td style="text-align:right;white-space:nowrap;">${canManage && r.source === "game" ? `<button type="button" class="danger btn-sm" data-remove="${i}">Убрать</button>` : ""}</td>
             </tr>`,
           )
           .join("")
-      : `<tr><td colspan="4" class="muted" style="color:var(--text-muted);">${needle ? "По запросу ничего не найдено" : "В этом списке пока нет слов"}</td></tr>`;
+      : `<tr><td colspan="${kind === "bad" ? 5 : 4}" class="muted" style="color:var(--text-muted);">${needle ? "По запросу ничего не найдено" : "В этом списке пока нет слов"}</td></tr>`;
     content.querySelector("#cf-list-status").textContent = `Всего: ${matches.length}`;
     content.querySelector("#cf-page").textContent = `Страница ${page + 1} из ${pages}`;
     content.querySelector("#cf-prev").disabled = page === 0;
@@ -151,6 +166,12 @@ async function wordsTab(content, canManage, kind = "bad", query = "") {
     if (!current()) return;
     if (!Array.isArray(result)) throw Error("Сервер вернул неверный формат списка слов");
     rows = result;draw();
+    if (kind === "bad") {
+      const exceptions = await api("GET", "/api/chatfilter/words?kind=safe").catch(() => []);
+      if (!current() || !Array.isArray(exceptions)) return;
+      safe = exceptions;
+      draw();
+    }
   } catch (error) {
     if (!current()) return;
     const status = content.querySelector("#cf-list-status");

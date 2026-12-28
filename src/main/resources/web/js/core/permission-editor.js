@@ -37,7 +37,7 @@ function group(p) {
   if (/REPORTS|APPEALS/.test(p)) return "Обращения";
   if (/BANS|MUTES|FREEZE|KICK|KILL/.test(p)) return "Наказания";
   if (/PLAYER|LOVEAUTH|TELEPORT|GAMEMODE|BEHAVIOR/.test(p)) return "Игроки";
-  if (/SERVER|WHITELIST|LOCKDOWN|ECONOMY|ANALYTICS|STATS/.test(p))
+  if (/SERVER|CORE|WHITELIST|LOCKDOWN|ECONOMY|ANALYTICS|STATS/.test(p))
     return "Сервер и статистика";
   return "Вебадмин";
 }

@@ -310,7 +310,10 @@ public class ApiBansHandler extends ApiHandlerSupport {
         if (pathInfo != null && pathInfo.startsWith("/")) {
             try {
                 int id = Integer.parseInt(pathInfo.substring(1));
-                plugin.getDatabaseManager().deleteBan(id);
+                if (!plugin.getDatabaseManager().deleteBan(id)) {
+                    sendError(resp, 409, "Нельзя удалить: наказание действует или связано с жалобой либо апелляцией");
+                    return;
+                }
                 plugin.getLogManager().logWebAction(sessionOpt.get().adminUsername(), "Удалил запись бана #" + id);
                 sendSuccess(resp, Map.of("message", "Запись удалена"));
                 return;
