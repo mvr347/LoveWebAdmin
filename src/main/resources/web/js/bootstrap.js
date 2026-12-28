@@ -158,6 +158,7 @@ export function startApplication() {
     "EXECUTE_COMMANDS",
     "MANAGE_WHITELIST",
     "MANAGE_OPERATORS",
+    "VIEW_CORE",
   ];
   state.SECTIONS.push({
     id: "restrictions",
@@ -293,6 +294,7 @@ export function startApplication() {
 
   state.ALL_PERMISSIONS = [
     "VIEW_STATS",
+    "VIEW_CORE",
     "VIEW_ANALYTICS",
     "VIEW_PLAYERS",
     "MANAGE_PLAYERS",
@@ -376,6 +378,7 @@ export function startApplication() {
     PUBLISH_CONTENT: "Применение игрового содержимого на сервере",
     VIEW_CHATFILTER: "Просмотр слов, проверка текста и статистика фильтра чата",
     MANAGE_CHATFILTER: "Изменение слов и настроек фильтра чата",
+    VIEW_CORE: "Страница «Ядро»: сведения о сервере и настройки Soulshale без паролей",
     MANAGE_API: "Шаблоны Discord, диагностика доставки и служебные подключения",
     VIEW_SERVER_INTERNALS:
       "Позволяет видеть ошибки плагинов, технические детали сервера, расширенные логи и stacktrace",
@@ -384,6 +387,7 @@ export function startApplication() {
   };
   state.PERMISSION_NAMES = {
     VIEW_STATS: "Просмотр метрик сервера",
+    VIEW_CORE: "Просмотр ядра сервера",
     VIEW_ANALYTICS: "Аналитика активности",
     VIEW_PLAYERS: "Просмотр игроков",
     MANAGE_PLAYERS: "Администрирование досье",

@@ -333,10 +333,7 @@ export function renderAppLayout() {
         "wa_sidebar_collapsed",
         state.sidebarCollapsed ? "true" : "false",
       );
-      const sidebar = document.getElementById("app-sidebar");
-      const btn = document.getElementById("sidebar-toggle-btn");
-      if (sidebar)
-        sidebar.classList.toggle("collapsed", state.sidebarCollapsed);
+      resizeSidebar(document.getElementById("app-sidebar"), state.sidebarCollapsed);
     });
 
   // Kumo floating tooltip in collapsed sidebar mode (57px)
@@ -944,4 +941,19 @@ export function exposeNavigateTo() {
   // ==========================================================================
   // 1. ДАШБОРД (НАСТРАИВАЕМЫЙ С ПРЕСЕТАМИ)
   // ==========================================================================
+}
+
+// Свёрнутый вид (скрытые подписи, центрирование) включается только после того, как панель доехала: иначе
+// пункты прыгают в центр широкой панели, а при разворачивании подписи переносятся по буквам.
+let sidebarTimer = 0;
+function resizeSidebar(sidebar, collapse) {
+  if (!sidebar) return;
+  clearTimeout(sidebarTimer);
+  sidebar.classList.add("resizing");
+  if (collapse) sidebar.classList.add("narrow");
+  else sidebar.classList.remove("collapsed", "narrow");
+  sidebarTimer = setTimeout(() => {
+    if (collapse) sidebar.classList.add("collapsed");
+    sidebar.classList.remove("resizing", "narrow");
+  }, 270);
 }

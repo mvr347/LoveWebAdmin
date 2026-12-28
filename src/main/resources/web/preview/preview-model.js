@@ -61,6 +61,7 @@
     "REVIEW_VESUVIO_SAMPLES",
     "MANAGE_VESUVIO_MODELS",
     "VIEW_SERVER_INTERNALS",
+    "VIEW_CORE",
     "BYPASS_MAINTENANCE",
   ];
   function seed(now) {
@@ -1279,6 +1280,14 @@
             "Проверка смены пароля выполнена. Демопароль остаётся прежним",
         };
       }
+      if (p === "/api/core") {
+        requirePermission("VIEW_CORE");
+        return {
+          name: "Soulshale-Paper-compatible", soulshale: true, version: "26.4.1 · ПРЕВЬЮ", minecraft: "26.4.1",
+          java: "25.0.1", uptime: 86400, tps: 20, mspt: 8.4, usedMb: 512, maxMb: 4096,
+          config: { present: true, text: '# Пример настроек\nview-distance = 10\nsimulation-distance = 8\n\n[network]\nbind = "0.0.0.0:25565"\n\n[velocity]\nsecret = "***"\n' },
+        };
+      }
       if (p === "/api/stats") {
         requirePermission("VIEW_STATS");
         return {
@@ -1591,8 +1600,26 @@
         const offset=Math.max(0,Number(url.searchParams.get("offset"))||0);
         return {items:clone(entries.slice(offset,offset+20)),total:entries.length,open:entries.filter(item=>item.status==="OPEN").length,pageSize:20,offset};
       }
+      if (p === "/api/archive") {
+        const kind = method === "GET" ? url.searchParams.get("kind") : body.kind;
+        const scope = { report: "REPORTS", appeal: "APPEALS", support: "APPEALS" }[kind];
+        if (!scope) fail(400, "Неизвестный раздел архива");
+        requirePermission((method === "GET" ? "VIEW_" : "MANAGE_") + scope);
+        state.archive ||= { report: [], appeal: [], support: [] };
+        if (method === "GET") return clone(state.archive[kind]);
+        const id = Number(body.id);
+        state.archive[kind] = state.archive[kind].filter((item) => item !== id);
+        if (body.archived) state.archive[kind].push(id);
+        return { success: true };
+      }
       if (parts[1] === "bans") {
         requirePermission(method === "GET" ? "VIEW_BANS" : "MANAGE_BANS");
+        if (method === "DELETE" && n) {
+          const doomed = state.bans.find((item) => String(item.id) === String(n));
+          if (!doomed || doomed.status === "ACTIVE") fail(409, "Удалить можно только закрытую блокировку");
+          state.bans = state.bans.filter((item) => item !== doomed);
+          return { success: true };
+        }
         if(n==='list'&&method==='GET'){
           const status=url.searchParams.get('status')||'ACTIVE',q=(url.searchParams.get('search')||'').toLowerCase(),actor=(url.searchParams.get('actor')||'').toLowerCase();
           const offset=Math.max(0,Number(url.searchParams.get('offset'))||0),from=Number(url.searchParams.get('from'))||0,to=Number(url.searchParams.get('to'))||Infinity;
@@ -1748,10 +1775,12 @@
             targetActiveReportsCount: 1,
             targetSuspicious: false,
           };
-        if (r.status !== "PENDING") fail(409, "Жалоба уже рассмотрена");
-        if (method === "DELETE")
+        if (method === "DELETE") {
           state.reports = state.reports.filter((x) => x !== r);
-        else if (["accept", "reject"].includes(action)) {
+          return { success: true };
+        }
+        if (r.status !== "PENDING") fail(409, "Жалоба уже рассмотрена");
+        if (["accept", "reject"].includes(action)) {
           r.status = action === "accept" ? "ACCEPTED" : "REJECTED";
           r.resolvedBy = viewer().username;
           r.resolvedAt = clock();

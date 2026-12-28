@@ -715,6 +715,12 @@ public final class PreviewRuntime implements AutoCloseable, AppealService.Contex
       if (Set.of("whitelist", "ops").contains(id))
         return PreviewFeatures.accessList(this, id, read, body);
     }
+    if (scope.equals("core")) {
+      require("VIEW_CORE");
+      return Map.of("name", "Soulshale-Paper-compatible", "soulshale", true, "version", "26.4.1 · ПРЕВЬЮ",
+          "minecraft", "26.4.1", "java", "25", "uptime", 86400, "tps", 20, "mspt", 8.4,
+          "config", Map.of("present", true, "text", "view-distance = 10\n"));
+    }
     if (scope.equals("command")) {
       require("EXECUTE_COMMANDS");
       audit(actor(), "Смоделирована команда: " + text(body, "command", ""));

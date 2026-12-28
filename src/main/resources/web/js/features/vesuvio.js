@@ -263,7 +263,7 @@ export async function renderAnticheatView() {
                                         </td>
                                         <td class="font-mono"><b style="color:var(--yellow);">${s.vl || st.maxVl || 1}</b></td>
                                         <td style="text-align:right;">
-                                            <div style="display:flex; justify-content:flex-end; gap:6px;">
+                                            <div class="row-actions" style="justify-content:flex-end;">
                                                 <button type="button" class="secondary btn-sm" onclick="window.viewPlayerProfile('${esc(s.name)}')">Досье</button>
                                                 <button type="button" class="danger btn-sm" onclick="window.openQuickBanModal('${esc(s.name)}', 'Читы')">Бан</button>
                                                 <button type="button" class="secondary btn-sm" onclick="window.openObservationView('${esc(s.name)}', '${esc(s.uuid || "")}')">
