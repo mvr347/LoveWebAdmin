@@ -75,6 +75,27 @@ class AnalyticsSeriesTest {
   }
 
   @Test
+  void pluginSeriesDividesByTicksAndKeepsTheNewestWorstCall() {
+    var db = plugin.getDatabaseManager();
+    long base = 1_800_000_000L - (1_800_000_000L % 3600);
+    db.recordPluginTicks(base + 5, List.of(tick("A", 1200, 3), tick("B", 600, 2)));
+    db.recordPluginTicks(base + 65, List.of(tick("A", 3600, 9)));
+    var series = db.analyticsSeries("plugins", base, base + 3600, 3600);
+    var plugins = (List<?>) series.get("plugins");
+    var first = (Map<?, ?>) plugins.get(0);
+    assertEquals("A", first.get("plugin"));
+    assertEquals(2.0, first.get("msPerTick")); // 4800 ms over two periods of 1200 ticks
+    assertEquals(9.0, first.get("maxMs"));
+    assertEquals(0.25, ((Map<?, ?>) plugins.get(1)).get("msPerTick"));
+    assertEquals(2.0, points(series).get(0).get("p0"));
+  }
+
+  private static me.lovelace.loveWebAdmin.managers.PluginTickSampler.PluginTick tick(
+      String plugin, double ms, double maxMs) {
+    return new me.lovelace.loveWebAdmin.managers.PluginTickSampler.PluginTick(plugin, ms, 1, maxMs, "x");
+  }
+
+  @Test
   void chatSeriesCountsMessagesAndRanksSpeakers() {
     var db = plugin.getDatabaseManager();
     long now = System.currentTimeMillis() / 1000;
