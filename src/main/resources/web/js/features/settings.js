@@ -324,6 +324,8 @@ export async function openAdminSettingsModal(
               },
               drafts,
               unavailable: configError,
+              notify: showToast,
+              secondFactorMissing: !state.me.totpEnabled,
             });
           } else if (tabId === "chatfilter") {
             contentPane.innerHTML = `<header class="settings-head"><p>Правила для чата и команд.</p></header><div></div>`;

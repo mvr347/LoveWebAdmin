@@ -382,7 +382,7 @@ const CONFIG_PATHS = {
 export function renderSettingsSection(
   host,
   kind,
-  { api, config, hasPerm, onSaved, drafts = {}, unavailable },
+  { api, config, hasPerm, onSaved, drafts = {}, unavailable, notify, secondFactorMissing },
 ) {
   const schema = scopes[kind];
   host.replaceChildren();
@@ -393,6 +393,16 @@ export function renderSettingsSection(
   intro.className = "settings-help";
   intro.textContent = schema.intro;
   host.append(heading, intro);
+  // The server refuses config changes without 2FA: say it before the person types, not after.
+  if (secondFactorMissing && hasPerm(schema.permission)) {
+    const warning = document.createElement("p");
+    warning.className = "settings-blocked";
+    warning.setAttribute("role", "alert");
+    warning.innerHTML =
+      'Изменения здесь не сохранятся: у вашей учётной записи не включена 2FA. <button type="button" class="secondary btn-sm">Включить 2FA</button>';
+    warning.querySelector("button").addEventListener("click", () => window.navigateTo("settings:security"));
+    host.append(warning);
+  }
   const form = document.createElement("form"),
     status = document.createElement("p");
   form.className = "settings-cards";
@@ -611,8 +621,10 @@ export function renderSettingsSection(
       status.textContent = response.restartRequiredFields?.length
         ? "Сохранено в config.yml. Для применения изменённых каналов, адреса сайта или правил требуется перезапуск плагина/сервера."
         : "Настройки сохранены.";
+      notify?.("Сохранено", status.textContent, "success");
     } catch (error) {
-      status.textContent = error.message;
+      status.textContent = "Не сохранено: " + error.message;
+      notify?.("Не сохранено", error.message, "error");
     } finally {
       saving = false;
       save.disabled = false;
