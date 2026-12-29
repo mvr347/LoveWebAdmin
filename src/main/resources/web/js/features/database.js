@@ -34,9 +34,10 @@ export async function renderDatabaseView() {
   let generation = 0;
   area.innerHTML = `
     <div class="view-header"><div class="view-title-block"><h2>${esc(page.title)}</h2><p>${esc(page.intro)}</p></div></div>
-    <div class="view-toolbar"><div class="view-actions" id="db-periods"></div></div>
+    <section class="db-summary"><div class="db-summary-head"><h3>Статистика за период</h3><div id="db-periods"></div></div><div id="db-summary-cards" class="ui-stats-body"></div></section>
     <div id="db-body" class="ui-stats-body"></div>`;
   const body = area.querySelector("#db-body");
+  const summary = area.querySelector("#db-summary-cards");
   const range = () => resolveRange(period);
   const fetchSeries = (metric) => {
     const { from, to } = range();
@@ -44,6 +45,7 @@ export async function renderDatabaseView() {
   };
   const skeleton = () => {
     body.setAttribute("aria-busy", "true");
+    summary.replaceChildren();
     body.innerHTML = `<div class="ui-skeleton" aria-hidden="true" inert><div class="sk-grid">${'<div class="sk sk-card"></div>'.repeat(4)}</div><div class="sk sk-chart"></div></div>`;
   };
   const alive = (token) => area.isConnected && area.databaseOwner === lifetime && token === generation;
@@ -57,6 +59,9 @@ export async function renderDatabaseView() {
     if (!alive(token)) return false;
     body.removeAttribute("aria-busy");
     body.innerHTML = html;
+    // The period button and the numbers it controls are one block.
+    const cards = body.querySelector(".cards-grid");
+    summary.replaceChildren(...(cards ? [cards] : []));
     return true;
   };
   const chart = (selector, options) => drawChart(body.querySelector(selector), options);

@@ -127,8 +127,9 @@ document.addEventListener(
   true,
 );
 
-// Сценка поверх кнопки: окно от нажатия открывается сразу, поэтому рисуем отдельным слоем, а не внутри кнопки.
-// Так она видна и на телефоне, где наведения нет.
+// Сценка поверх кнопки: отдельный слой, чтобы она была видна и на телефоне, где наведения нет.
+// Окно от этого же нажатия ждёт конца сценки (data-fx-until читает modal-stack.js), иначе она рисуется поверх окна.
+const EFFECT_MS = 700;
 function playEffect(button) {
   const kind = button.dataset.block;
   if (!EFFECTS.has(kind) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -144,7 +145,8 @@ function playEffect(button) {
   scene.style.left = clamp(box.left + box.width / 2, innerWidth) + "px";
   scene.style.top = clamp(box.top + box.height / 2, innerHeight) + "px";
   document.body.append(scene);
-  setTimeout(() => scene.remove(), 1000);
+  root.dataset.fxUntil = performance.now() + EFFECT_MS;
+  setTimeout(() => scene.remove(), EFFECT_MS);
 }
 
 // ---------- Полоса опыта под шапкой при смене раздела ----------

@@ -34,6 +34,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Objects;
@@ -2112,7 +2113,7 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
     }
 
     public synchronized Optional<Map<String, Object>> getPlayerStats(String nameOrUuid) {
-        String sql = "SELECT * FROM server_player_stats WHERE uuid = ? OR LOWER(name) = LOWER(?) LIMIT 1";
+        String sql = "SELECT * FROM server_player_stats WHERE uuid = ? OR LOWER(name) = LOWER(?) ORDER BY last_seen_at DESC LIMIT 1";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, nameOrUuid);
             ps.setString(2, nameOrUuid);
@@ -2136,13 +2137,15 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
 
     public synchronized List<Map<String, Object>> searchPlayers(String query, int limit) {
         List<Map<String, Object>> list = new ArrayList<>();
-        String sql = "SELECT * FROM server_player_stats WHERE name LIKE ? OR uuid LIKE ? ORDER BY last_seen_at DESC LIMIT ?";
+        // One nick can own several rows (offline and premium UUID, an old core UUID): keep only the latest one.
+        String sql = "SELECT * FROM server_player_stats WHERE name LIKE ? OR uuid LIKE ? ORDER BY last_seen_at DESC";
+        Set<String> names = new HashSet<>();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, "%" + query + "%");
             ps.setString(2, "%" + query + "%");
-            ps.setInt(3, limit);
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
+                while (list.size() < limit && rs.next()) {
+                    if (!names.add(Objects.toString(rs.getString("name"), "").toLowerCase(Locale.ROOT))) continue;
                     Map<String, Object> map = new LinkedHashMap<>();
                     map.put("uuid", rs.getString("uuid"));
                     map.put("name", rs.getString("name"));
