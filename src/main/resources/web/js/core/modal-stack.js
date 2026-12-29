@@ -8,14 +8,21 @@ function focus(element) {
   if (element?.isConnected && !element.closest("[hidden],[inert]"))
     element.focus({ preventScroll: true });
 }
-function suspend(layer) {
+// A click scene (design.js) is still playing: the new dialog appears when it ends, not underneath it.
+function sceneWait() {
+  return Math.max(0, Number(document.documentElement.dataset.fxUntil || 0) - performance.now());
+}
+function suspend(layer, wait = 0) {
   closeSelect();
   layer.element.removeAttribute("id");
-  layer.element.hidden = true;
+  // The dialog below stays on screen until the new one appears, so the page does not flash through.
+  if (wait) layer.hideTimer = setTimeout(() => { layer.element.hidden = true; }, wait);
+  else layer.element.hidden = true;
   layer.element.inert = true;
   layer.element.setAttribute("aria-hidden", "true");
 }
 function resume(layer) {
+  clearTimeout(layer.hideTimer);
   layer.element.id = "modal-overlay";
   layer.element.hidden = false;
   layer.element.inert = false;
@@ -41,7 +48,8 @@ export function closeAllModalLayers() {
 export function openModalLayer(html, onMount, customClass = "", nested = false) {
   if (!nested) closeAllModalLayers();
   const opener = document.activeElement;
-  if (current()) suspend(current());
+  const wait = sceneWait();
+  if (current()) suspend(current(), wait);
   const element = document.createElement("div");
   element.className = "modal-overlay";
   element.id = "modal-overlay";
@@ -70,10 +78,17 @@ export function openModalLayer(html, onMount, customClass = "", nested = false) 
       event.preventDefault(); first.focus();
     }
   });
-  document.body.append(element);
-  requestAnimationFrame(() => {
+  const enter = () => {
     if (current() === layer) focus(element.querySelector("[autofocus],.close-btn") || element.firstElementChild);
-  });
+  };
+  if (wait) {
+    element.classList.add("after-scene");
+    element.style.setProperty("--scene-wait", `${Math.round(wait)}ms`);
+    element.inert = true;
+  }
+  document.body.append(element);
+  if (wait) setTimeout(() => { if (current() === layer) { element.inert = false; enter(); } }, wait);
+  else requestAnimationFrame(enter);
   if (onMount) {
     try {
       const mounted = onMount(element);

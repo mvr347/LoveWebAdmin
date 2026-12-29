@@ -969,3 +969,9 @@ html[data-design][data-design] #ban-details-footer > *, html[data-design][data-d
 .modal [style*="grid-template-columns"] > *{min-width:0}
 [data-wave-actions]{display:flex;flex-wrap:wrap;gap:8px}
 [data-wave-actions] > *{flex:1 1 auto}
+
+/* Период и цифры за него: один блок (2026-12-30). */
+.db-summary{border:1px solid var(--border);background:var(--card-bg);padding:12px;margin-bottom:16px}
+.db-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.db-summary-head h3{font-size:14px;margin:0;color:var(--text-heading)}
+#db-summary-cards:not(:empty){margin-top:12px}

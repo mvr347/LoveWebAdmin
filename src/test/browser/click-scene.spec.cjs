@@ -1,0 +1,25 @@
+const {test,expect}=require('@playwright/test');
+async function cubic(page){
+ await page.goto('/preview/');await expect(page.locator('#sidebar-nav')).toBeAttached();
+ await page.getByRole('button',{name:'Примеры обращений'}).click();await page.waitForFunction(()=>window.navigateTo);
+ await page.evaluate(async()=>{(await import('/preview/js/core/design.js')).applyDesign('cubic');await navigateTo('dashboard');});
+}
+test('the window of a quick action appears after its click scene, not under it',async({page})=>{
+ await cubic(page);
+ for(const name of ['Выдать бан','Кик игрока','Слово в фильтр','Досье игрока']){
+  await page.locator('.quick-action-btn',{hasText:name}).click();
+  const overlay=page.locator('#modal-overlay');
+  expect(await overlay.evaluate(e=>getComputedStyle(e).opacity)).toBe('0');
+  await expect(page.locator('.mc-fx')).toHaveCount(0);
+  await expect(overlay).toHaveCSS('opacity','1');
+  await expect.poll(()=>overlay.evaluate(e=>e.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');await expect(overlay).toHaveCount(0);
+ }
+});
+test('ban and dossier buttons of a flag are the same size',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await cubic(page);
+ const buttons=page.locator('#tile-vesuvio_flags .violation-card').first().locator('button');
+ await expect(buttons).toHaveText(['Бан','Досье']);
+ const [ban,dossier]=await buttons.evaluateAll(all=>all.map(b=>[b.offsetWidth,b.offsetHeight]));
+ expect(ban).toEqual(dossier);
+});
