@@ -122,3 +122,17 @@ test("personal notifications do not show or submit global configuration", async 
     ),
   ).toBe(true);
 });
+
+test("server settings warn up front when the account has no 2FA", async ({ page }) => {
+  await page.goto("/preview/");
+  await capture(page);
+  await page.waitForFunction(() => window.navigateTo);
+  await page.evaluate(async () => {
+    const { state } = await import("/preview/js/state.js");
+    state.me.totpEnabled = false;
+    await window.navigateTo("settings:discord");
+  });
+  await expect(page.locator(".settings-blocked")).toContainText("2FA");
+  await page.getByRole("button", { name: "Включить 2FA" }).click();
+  await expect(page.locator("#settings-tab-content")).toContainText("Пароль и вход");
+});

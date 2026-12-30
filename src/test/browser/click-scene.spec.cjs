@@ -23,3 +23,12 @@ test('ban and dossier buttons of a flag are the same size',async({page})=>{
  const [ban,dossier]=await buttons.evaluateAll(all=>all.map(b=>[b.offsetWidth,b.offsetHeight]));
  expect(ban).toEqual(dossier);
 });
+test('the click scene covers exactly the pressed button and moves it',async({page})=>{
+ await cubic(page);
+ const button=page.locator('.quick-action-btn',{hasText:'Выдать бан'});
+ await button.scrollIntoViewIfNeeded();await page.waitForTimeout(400);const before=await button.boundingBox();await button.click();
+ const scene=await page.locator('.mc-fx').boundingBox();
+ for(const side of ['x','y','width','height'])expect(Math.abs(scene[side]-before[side])).toBeLessThan(2);
+ await expect(button).toHaveClass(/mc-acting/);
+ await expect(page.locator('.mc-acting')).toHaveCount(0);
+});

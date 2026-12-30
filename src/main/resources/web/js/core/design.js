@@ -127,7 +127,7 @@ document.addEventListener(
   true,
 );
 
-// Сценка поверх кнопки: отдельный слой, чтобы она была видна и на телефоне, где наведения нет.
+// Сценка нажатия: слой точно по размеру кнопки плюс движение самой кнопки (.mc-acting), видно и на телефоне без наведения.
 // Окно от этого же нажатия ждёт конца сценки (data-fx-until читает modal-stack.js), иначе она рисуется поверх окна.
 const EFFECT_MS = 700;
 function playEffect(button) {
@@ -140,13 +140,19 @@ function playEffect(button) {
   scene.dataset.fx = kind;
   scene.setAttribute("aria-hidden", "true");
   scene.innerHTML = "<i></i><b></b><u></u>";
-  const edge = 56;
-  const clamp = (value, max) => Math.max(edge, Math.min(value, max - edge));
-  scene.style.left = clamp(box.left + box.width / 2, innerWidth) + "px";
-  scene.style.top = clamp(box.top + box.height / 2, innerHeight) + "px";
+  Object.assign(scene.style, {
+    left: box.left + "px",
+    top: box.top + "px",
+    width: box.width + "px",
+    height: box.height + "px",
+  });
   document.body.append(scene);
   root.dataset.fxUntil = performance.now() + EFFECT_MS;
-  setTimeout(() => scene.remove(), EFFECT_MS);
+  button.classList.add("mc-acting");
+  setTimeout(() => {
+    scene.remove();
+    button.classList.remove("mc-acting");
+  }, EFFECT_MS);
 }
 
 // ---------- Полоса опыта под шапкой при смене раздела ----------
