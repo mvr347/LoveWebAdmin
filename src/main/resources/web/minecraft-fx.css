@@ -7,15 +7,23 @@ html[data-design][data-design] .quick-action-btn[data-block=piston] svg[data-ico
 html[data-design][data-design] .quick-action-btn[data-block=lectern] svg[data-icon]{--ic:var(--it-quill)}
 html[data-design][data-design] .quick-action-btn[data-block=books] svg[data-icon]{--ic:var(--it-shelf)}
 
+/* У быстрого действия над подписью уже есть свой значок: книжка слева ложилась бы поверх подписи. */
+html[data-design][data-design] .quick-action-btn[data-block=lectern]::before{display:none}
+
 /* Наведение: мышью. Движение занимает всю кнопку или бьёт в её середину (2026-12-30: молоток бил в угол, книга двигалась сбоку). */
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   html[data-design] [data-block=anvil]:not(:disabled):hover{position:relative;overflow:visible;animation:mc-struck .7s steps(14) infinite}
   /* Рукоять снизу слева, боёк сверху справа: удар по часовой стрелке приводит боёк в центр кнопки. */
   html[data-design] [data-block=anvil]:not(:disabled):hover::after{content:"";display:block;position:absolute;inset:auto;left:calc(50% - 30px);top:calc(50% - 42px);width:34px;height:34px;background:var(--it-hammer) center/contain no-repeat;image-rendering:pixelated;transform-origin:15% 85%;z-index:3;animation:mc-hammer .7s steps(14) infinite;pointer-events:none}
+  /* Быстрые действия: над подписью стоит значок наковальни, молоток бьёт по нему, а не по середине кнопки. */
+  html[data-design][data-design] .quick-action-btn[data-block=anvil]:hover::after{display:none}
+  html[data-design][data-design] .quick-action-btn[data-block=anvil]:not(:disabled):hover .qa-icon{position:relative;overflow:visible}
+  html[data-design][data-design] .quick-action-btn[data-block=anvil]:not(:disabled):hover .qa-icon::after{content:"";position:absolute;left:calc(50% - 30px);top:-36px;width:34px;height:34px;background:var(--it-hammer) center/contain no-repeat;image-rendering:pixelated;transform-origin:15% 85%;z-index:3;animation:mc-hammer .7s steps(14) infinite;pointer-events:none}
   html[data-design][data-design=cubic] [data-block=sculk]:not(:disabled):hover{animation:mc-sculk 1.2s steps(8) infinite}
   html[data-design] [data-block=piston]:not(:disabled):hover{animation:mc-push .8s steps(6) infinite}
   /* Кафедра: страница перелистывается по всей кнопке; у кнопки без подписи переворачивается сама кнопка. */
-  html[data-design] [data-block=lectern]:not([data-mc-icon],:disabled):hover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,#0000 38%,#f1e7cf 38% 40%,#f1e7cfb0 46%,#f1e7cf30 56%,#0000 62%) 0 0/300% 100% no-repeat;animation:mc-leaf 1s linear infinite}
+  html[data-design] [data-block=lectern]:not([data-mc-icon],:disabled):hover{position:relative;isolation:isolate}
+  html[data-design] [data-block=lectern]:not([data-mc-icon],:disabled):hover::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,#0000 38%,#f1e7cf80 38% 40%,#f1e7cf55 46%,#f1e7cf30 56%,#0000 62%) 0 0/300% 100% no-repeat;animation:mc-leaf 1s linear infinite}
   html[data-design] [data-mc-icon][data-block=lectern]:not(:disabled):hover{animation:mc-turn .9s steps(8) infinite}
   html[data-design][data-design=cubic] [data-block=books]:not(:disabled):hover{animation:mc-glint 1.1s steps(6) infinite}
   /* Сундук: поднимается вся крышка вместе с замком, в щели видно свет. */
@@ -60,9 +68,8 @@ html[data-design][data-design] .mc-acting[data-block=books]{animation:mc-glint .
 @keyframes fx-ram{0%,20%{translate:-12px 0;opacity:1}50%,70%{translate:24px 0}80%{translate:-8px 0;opacity:1}100%{translate:-8px 0;opacity:0}}
 .mc-fx[data-fx=lectern] i{display:none}
 .mc-fx[data-fx=lectern] b{inset:0;background:linear-gradient(90deg,#8c7a5a 0 3px,#0000 3px),repeating-linear-gradient(#f1e7cf 0 6px,#8c7a5a 6px 8px);box-shadow:0 0 0 2px #5b4a3a;transform-origin:0 50%;animation-name:fx-flip;animation-duration:.23s;animation-iteration-count:3}
-.mc-fx[data-fx=lectern] u{left:8%;top:50%;width:32px;height:32px;margin-top:-24px;background:var(--it-quill) center/contain no-repeat;animation-name:fx-write;animation-timing-function:steps(10)}
-@keyframes fx-flip{0%{scale:1 1;opacity:1}99%{scale:0 1;opacity:1}100%{opacity:0}}
-@keyframes fx-write{0%{left:8%;opacity:0}15%{opacity:1}30%{translate:0 8px}50%{translate:0 0}70%{translate:0 8px}90%{opacity:1}100%{left:80%;opacity:0}}
+.mc-fx[data-fx=lectern] u{display:none}
+@keyframes fx-flip{0%{scale:1 1;opacity:.55}99%{scale:0 1;opacity:.55}100%{opacity:0}}
 .mc-fx[data-fx=books] i{inset:0;background:linear-gradient(100deg,#0000 35%,#fff7b0cc 50%,#0000 65%) 0 0/300% 100% no-repeat;animation-name:mc-leaf;animation-timing-function:linear}
 .mc-fx[data-fx=books] :is(b,u){left:-4px;top:-4px;width:8px;height:8px;background:#fff7b0;box-shadow:0 0 8px 3px #ffd84a;animation-name:fx-spark;animation-duration:.35s;animation-iteration-count:2}
 .mc-fx[data-fx=books] u{left:auto;top:auto;right:-4px;bottom:-4px;animation-delay:.15s;animation-duration:.27s}
