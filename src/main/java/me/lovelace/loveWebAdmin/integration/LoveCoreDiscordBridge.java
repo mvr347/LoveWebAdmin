@@ -841,7 +841,7 @@ public class LoveCoreDiscordBridge implements Listener {
   }
 
   /** Only the reporter's verified Core link is used; the text never contains staff notes. */
-  public void requestReportClarification(
+  public boolean requestReportClarification(
       PlayerReport report, int messageId, String actor, String text) {
     sendReportConversation(report.id(), actor, text);
     var service = discord();
@@ -902,6 +902,7 @@ public class LoveCoreDiscordBridge implements Listener {
           else database.queueReportNotification(report.reporterUuid(), message);
           return null;
         });
+    return recipient.isPresent();
   }
 
   public boolean isAvailable() {

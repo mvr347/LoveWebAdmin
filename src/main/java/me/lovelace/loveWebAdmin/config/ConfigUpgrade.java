@@ -68,6 +68,8 @@ public final class ConfigUpgrade {
       defaults.set(
           supportTopicsKey,
           supportTopics.stream().filter(topic -> !isRemovedSupportTopic(topic)).toList());
+    // Before version 4 "false" was the shipped default of support, not a choice of the owner.
+    if (version < 4) defaults.set("discord.tickets.support.enabled", true);
     defaults.set("config-version", target);
     if (defaults.isSet("discord.notifications.escalation"))
       defaults.setComments(

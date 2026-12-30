@@ -231,6 +231,14 @@ export function startApplication() {
       group: "Модерация",
     },
     {
+      id: "case-archive",
+      label: "Архив обращений",
+      icon: base("journal").icon,
+      num: 7,
+      group: "Журналы и аудит",
+      anyPerms: ["VIEW_REPORTS", "VIEW_APPEALS"],
+    },
+    {
       id: "penalty-history",
       label: "История наказаний",
       icon: base("journal").icon,

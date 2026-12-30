@@ -17,6 +17,7 @@ public final class DiscordTicketDesk {
   private final LoveWebAdmin plugin;
   private final TicketDeskStore store;
   private final String panelChannel, queueChannel, publicUrl;
+  private final String ticketCategory;
   private final List<String> supervisorRoles;
   private final Map<String, Long> published = new ConcurrentHashMap<>();
   private final Map<String, String> publishedBodies = new ConcurrentHashMap<>();
@@ -52,10 +53,12 @@ public final class DiscordTicketDesk {
       plugin.getLogger().warning("Поддержка отключена: " + supportTopics.problem());
     panelChannel = config.getString("discord.tickets.panel-channel-id", "").trim();
     queueChannel = config.getString("discord.tickets.queue-channel-id", "").trim();
+    ticketCategory = config.getString("discord.tickets.category-id", "").trim();
     publicUrl = config.getString("web.public-url", "").replaceAll("/+$", "");
     supervisorRoles = List.copyOf(config.getStringList("discord.tickets.supervisor-role-ids"));
     if (!panelChannel.isBlank() && !panelChannel.matches("[0-9]{5,25}")
         || !queueChannel.isBlank() && !queueChannel.matches("[0-9]{5,25}")
+        || !ticketCategory.isBlank() && !ticketCategory.matches("[0-9]{5,25}")
         || supervisorRoles.size() > 20
         || supervisorRoles.stream().anyMatch(id -> !id.matches("[0-9]{5,25}")))
       throw new IllegalArgumentException("Некорректные ID обращений Discord");
@@ -359,7 +362,10 @@ public final class DiscordTicketDesk {
             JsonUtils.toJson(withoutEmptyRows(body)));
     return edit.handle(
             (ok, error) -> {
-              if (error == null && !Boolean.FALSE.equals(ok)) return CompletableFuture.completedFuture(true);
+              if (error == null && !Boolean.FALSE.equals(ok)) {
+                DiscordEphemeral.expire(interaction, body);
+                return CompletableFuture.completedFuture(true);
+              }
               plugin
                   .getLogger()
                   .warning(
@@ -444,6 +450,7 @@ public final class DiscordTicketDesk {
       throws Exception {
     String json = JsonUtils.toJson(payload),
         digest = me.lovelace.loveWebAdmin.database.ModerationStore.hash(json);
+    store.retryEdit(slot, channel);
     var existing = store.message(slot);
     if (existing.isPresent() && existing.get().get("state").equals("UNCERTAIN"))
       return existing.get().get("message");
@@ -581,6 +588,7 @@ public final class DiscordTicketDesk {
                           .info("Обращение №" + ticket.id() + ": синхронизация восстановлена");
                   } catch (Exception error) {
                     retryAfter.put(retryKey, System.currentTimeMillis() + 60000);
+                    if (ticket.channel().isBlank() && justRegistered(ticket, retryKey)) continue;
                     String warning =
                         "Обращение №"
                             + ticket.id()
@@ -605,6 +613,23 @@ public final class DiscordTicketDesk {
               return null;
             });
   }
+
+  /**
+   * The channel of a new report or appeal is created by the delivery queue a little after the
+   * ticket appears, so the first minutes without a channel are not a failure worth a warning.
+   */
+  private boolean justRegistered(TicketDeskStore.Ticket ticket, String key) {
+    try {
+      if (store.creationStarted(ticket.kind(), ticket.id())
+          || !store.creationError(ticket.kind(), ticket.id()).isBlank()) return false;
+    } catch (java.sql.SQLException unavailable) {
+      return false;
+    }
+    long first = withoutChannelSince.computeIfAbsent(key, ignored -> System.currentTimeMillis());
+    return System.currentTimeMillis() - first < autoReconcileMs;
+  }
+
+  private final Map<String, Long> withoutChannelSince = new java.util.concurrent.ConcurrentHashMap<>();
 
   private String ticketFailure(TicketDeskStore.Ticket ticket,Throwable error) {
     if(!ticket.channel().isBlank()) return DiscordMessagePublisher.explanation(error);
@@ -786,7 +811,8 @@ public final class DiscordTicketDesk {
                   supervisorRoles,
                   members(ticket),
                   channelName(ticket.kind(), ticket.id()),
-                  true)
+                  true,
+                  ticketCategory)
               .get(45, TimeUnit.SECONDS);
       if (recovered == null) return ticket;
       store.channel(ticket.kind(), ticket.id(), recovered);
@@ -1016,7 +1042,9 @@ public final class DiscordTicketDesk {
                                 owner,
                                 supervisorRoles,
                                 members(ticket),
-                                channelName(kind, id))
+                                channelName(kind, id),
+                                false,
+                                ticketCategory)
                             .get(45, TimeUnit.SECONDS);
                     if (channel == null)
                       throw new IllegalStateException("Создание канала не подтверждено");
@@ -1051,6 +1079,7 @@ public final class DiscordTicketDesk {
   private void answer(DiscordInteraction interaction, Map<String, Object> data) {
     service.respond(
         interaction, JsonUtils.toJson(Map.of("type", 4, "data", merge(data, Map.of("flags", 64)))));
+    DiscordEphemeral.expire(interaction, data);
   }
 
   private static Map<String, Object> merge(Map<String, Object> left, Map<String, Object> right) {
@@ -1160,6 +1189,11 @@ public final class DiscordTicketDesk {
     if (!plugin.operations().allow(actor))
       throw new IllegalArgumentException("Слишком много нажатий. Подождите минуту.");
     String name = i.name();
+    if (name.startsWith("lwa:desk:quick:")) {
+      String id = name.substring("lwa:desk:quick:".length());
+      wizard.quick(i.userId(), id);
+      name = "lwa:desk:confirm:" + id;
+    }
     var wizardResult=wizard.submit(i,service);
     if(wizardResult!=null) return wizardResult;
     if (name.startsWith("lwa:desk:draft:")) {
@@ -1271,7 +1305,10 @@ public final class DiscordTicketDesk {
       if (!assigned.isBlank() && !assigned.equals(admin.username()) && !boss)
         throw new IllegalArgumentException("Обращение уже назначено другому сотруднику");
       conflict(ticket, admin.username());
-      if (assigned.isBlank() && !plugin.moderation().claim(kind, id, admin.username()))
+      if (!assigned.equals(admin.username())
+          && plugin.getDatabaseManager().isOwnerAccount(admin.username()))
+        plugin.moderation().takeOver(kind, id, admin.username());
+      else if (assigned.isBlank() && !plugin.moderation().claim(kind, id, admin.username()))
         throw new IllegalArgumentException("Другой сотрудник уже взял обращение");
       sync(store.get(kind, id).orElseThrow());
       audit(admin.username(), ticket, "Взял обращение");
@@ -1404,6 +1441,7 @@ public final class DiscordTicketDesk {
 
   private void conflict(TicketDeskStore.Ticket ticket, String staff) throws Exception {
     if (isSupport(ticket.kind())) return; // nobody is being judged in a support request
+    if (plugin.getDatabaseManager().isOwnerAccount(staff)) return;
     if (ticket.kind().equals("appeal")) {
       var appeal = plugin.getDatabaseManager().getAppealById(ticket.id()).orElseThrow();
       var source = plugin.moderation().source(appeal.banId());

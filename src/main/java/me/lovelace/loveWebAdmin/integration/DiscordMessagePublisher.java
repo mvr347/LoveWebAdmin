@@ -22,11 +22,16 @@ public final class DiscordMessagePublisher {
       throw new IllegalArgumentException("Бот Discord выключен или недоступен");
     if (!channel.matches("[0-9]{5,25}"))
       throw new IllegalArgumentException("Укажите числовой ID канала панели");
+    store.retryEdit(slot, channel);
     var previous = store.message(slot);
     if (previous.filter(m -> m.get("state").equals("UNCERTAIN")).isPresent())
       throw new IllegalArgumentException(
           "Результат предыдущей отправки неизвестен. Сверьте сообщение в разделе «Доставка Discord»");
     if (!store.sending(slot, channel)) return previous.map(m -> m.get("message")).orElse("");
+    boolean edit =
+        previous
+            .filter(m -> m.get("channel").equals(channel) && !m.get("message").isBlank())
+            .isPresent();
     try {
       var data = new LinkedHashMap<String, Object>(payload);
       data.put(
@@ -55,7 +60,7 @@ public final class DiscordMessagePublisher {
       store.sent(slot, result);
       return result;
     } catch (Exception error) {
-      if (definitive(error)) store.failed(slot, explanation(error));
+      if (edit || definitive(error)) store.failed(slot, explanation(error));
       else
         store.uncertain(
             slot, "Результат отправки неизвестен. Сверьте сообщение в Discord перед повтором");
@@ -106,6 +111,12 @@ public final class DiscordMessagePublisher {
         };
       } catch (ReflectiveOperationException ignored) {
       }
+      // LoveCore reports other failures only as text: keep the status instead of hiding it.
+      String message = Objects.toString(cause.getMessage(), "");
+      if (cause instanceof java.util.concurrent.TimeoutException)
+        return "Discord не ответил вовремя; повторим позже";
+      if (message.startsWith("Discord не подтвердил операцию (")
+          || message.startsWith("Результат предыдущей отправки неизвестен")) return message;
     }
     return "Результат Discord не подтверждён; требуется сверка сообщения";
   }

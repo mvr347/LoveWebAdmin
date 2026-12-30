@@ -336,6 +336,7 @@ public final class ApiCasesHandler extends ApiHandlerSupport {
     }
     String actor = auth.get().adminUsername();
     boolean open;
+    String warning = "";
     try {
       open =
           switch (p[1]) {
@@ -389,7 +390,11 @@ public final class ApiCasesHandler extends ApiHandlerSupport {
           ok = true;
         }
 
-        case "claim" -> ok = plugin.moderation().claim(p[1], id, actor);
+        case "claim" ->
+            ok =
+                plugin.getDatabaseManager().isOwnerAccount(actor)
+                    ? plugin.moderation().takeOver(p[1], id, actor)
+                    : plugin.moderation().claim(p[1], id, actor);
         case "merge" -> {
           if (!p[1].equals("report"))
             throw new IllegalArgumentException("Объединяются только жалобы");
@@ -414,7 +419,8 @@ public final class ApiCasesHandler extends ApiHandlerSupport {
           String text = stringOrNull(body.get("text"));
           int messageId =
               plugin.getDatabaseManager().addReportDiscussion(id, actor, true, text, null);
-          plugin.getDiscordBridge().requestReportClarification(report, messageId, actor, text);
+          if (!plugin.getDiscordBridge().requestReportClarification(report, messageId, actor, text))
+            warning = "Игрок не привязал Discord: сообщение сохранено в деле, но в личные сообщения не отправлено";
           ok = true;
         }
         case "note" -> {
@@ -453,6 +459,8 @@ public final class ApiCasesHandler extends ApiHandlerSupport {
             sendError(resp, 400, "Сотрудник не найден");
             return;
           }
+          if (plugin.getDatabaseManager().isOwnerAccount(actor))
+            plugin.moderation().takeOver(p[1], id, actor);
           ok =
               plugin
                   .moderation()
@@ -479,6 +487,10 @@ public final class ApiCasesHandler extends ApiHandlerSupport {
           .getReportById(id)
           .ifPresent(plugin.getDiscordBridge()::notifyReportCreated);
     plugin.getLogManager().logWebAction(actor, "Дело " + p[1] + " №" + id + ": " + p[3]);
-    sendSuccess(resp, Map.of("message", "Изменения сохранены"));
+    sendSuccess(
+        resp,
+        warning.isEmpty()
+            ? Map.of("message", "Изменения сохранены")
+            : Map.of("message", warning, "warning", warning));
   }
 }

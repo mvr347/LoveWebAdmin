@@ -479,6 +479,7 @@ const SECTION_TO_KUMO_CAT = {
   "admin-logs": "journal",
   "web-journal": "journal",
   "penalty-history": "journal",
+  "case-archive": "journal",
   "game-auth": "server",
   anticheat: "server",
   "chat-filter": "server",
@@ -587,7 +588,7 @@ export function renderSidebarNav(force = false) {
       )
     : "";
 
-  const hasJournal = ["journal", "admin-logs", "web-journal", "penalty-history"].some((id) => visibleMap.has(id));
+  const hasJournal = ["journal", "admin-logs", "web-journal", "penalty-history", "case-archive"].some((id) => visibleMap.has(id));
   const hasServer = ["game-auth", "anticheat", "chat-filter", "restrictions", "reports", "appeals", "support", "server", "content"].some((id) => visibleMap.has(id));
   const hasSite = ["staff", "auth", "settings"].some((id) => visibleMap.has(id));
 
@@ -630,11 +631,11 @@ export function renderSidebarNav(force = false) {
   let subHtml = "";
   if (cat === "journal") {
     const srvLogs = [visibleMap.get("journal"), visibleMap.get("admin-logs")].filter(Boolean);
-    const siteLogs = [visibleMap.get("web-journal"), visibleMap.get("penalty-history")].filter(Boolean);
-    const activeInSite = ["web-journal", "penalty-history"].includes(state.activeNavSection);
+    const siteLogs = [visibleMap.get("web-journal"), visibleMap.get("penalty-history"), visibleMap.get("case-archive")].filter(Boolean);
+    const activeInSite = ["web-journal", "penalty-history", "case-archive"].includes(state.activeNavSection);
     subHtml = `<div class="sidebar-hide-collapsed kumo-cat-label">Категория: Журнал</div>
       ${srvLogs.length ? renderKumoAccordion("log-srv", "Журнал сервера", renderSvgIcon("terminal", "violet", 16), srvLogs.map((s) => makeLink(s, s.id === "journal" ? "Игроки" : "Администраторы")).join(""), !activeInSite, srvLogs[0].id) : ""}
-      ${siteLogs.length ? renderKumoAccordion("log-site", "Журнал сайта", renderSvgIcon("fileText", "violet", 16), siteLogs.map((s) => makeLink(s, s.id === "web-journal" ? "Сотрудники" : "Наказания")).join(""), activeInSite, siteLogs[0].id) : ""}`;
+      ${siteLogs.length ? renderKumoAccordion("log-site", "Журнал сайта", renderSvgIcon("fileText", "violet", 16), siteLogs.map((s) => makeLink(s, s.id === "web-journal" ? "Сотрудники" : s.id === "case-archive" ? "Архив обращений" : "Наказания")).join(""), activeInSite, siteLogs[0].id) : ""}`;
   } else if (cat === "server") {
     const secItems = [visibleMap.get("game-auth"), visibleMap.get("anticheat"), visibleMap.get("chat-filter")].filter(Boolean);
     const modItems = [visibleMap.get("restrictions"), visibleMap.get("penalty-history")].filter(Boolean);
@@ -857,6 +858,11 @@ export async function navigateTo(sectionId, recordHistory = true) {
     case "support":
       await renderSeparatedCases(area,"support");
       break;
+    case "case-archive": {
+      const { renderCaseArchive } = await import("./case-archive.js");
+      await renderCaseArchive(area);
+      break;
+    }
     case "penalty-history":
       await renderPunishments(area,true);
       break;

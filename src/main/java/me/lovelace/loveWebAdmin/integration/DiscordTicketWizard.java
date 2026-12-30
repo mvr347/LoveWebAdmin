@@ -208,7 +208,10 @@ final class DiscordTicketWizard {
             java.util.concurrent.TimeUnit.SECONDS)
         .thenAccept(
             payload -> {
-              if (desk.enabled()) service.respond(i, JsonUtils.toJson(payload));
+              if (!desk.enabled()) return;
+              service.respond(i, JsonUtils.toJson(payload));
+              if (Integer.valueOf(4).equals(payload.get("type"))
+                  && payload.get("data") instanceof Map<?, ?> data) DiscordEphemeral.expire(i, data);
             });
     return true;
   }
@@ -257,7 +260,9 @@ final class DiscordTicketWizard {
                   : "")
               + "Расскажите, что произошло. Можно указать время, место и ссылку. Файлы можно"
               + " добавить в закрытом канале после отправки.",
-          List.of(
+          buttonsWithQuick(
+              kind.equals("report") && !data.containsKey("appendCase") ? id : null,
+              List.of(
               button(
                   data.containsKey("appendCase") ? "Добавить информацию" : "Заполнить описание",
                   "lwa:desk:details:" + id,
@@ -270,7 +275,7 @@ final class DiscordTicketWizard {
                       ? "lwa:desk:new:appeal"
                       : "lwa:desk:identity-edit:" + id,
                   2),
-              button("Отменить", "lwa:desk:cancel:" + id, 2)));
+              button("Отменить", "lwa:desk:cancel:" + id, 2))));
     }
     if (!name.startsWith("lwa:desk:details-submit:")) return null;
     String id = name.substring("lwa:desk:details-submit:".length());
@@ -403,6 +408,30 @@ final class DiscordTicketWizard {
     result.put("components", rows);
     return result;
   }
+
+  private static List<Map<String, Object>> buttonsWithQuick(
+      String quickDraft, List<Map<String, Object>> buttons) {
+    if (quickDraft == null) return buttons;
+    var all = new ArrayList<Map<String, Object>>(buttons);
+    all.add(1, button("⚡ Отправить без описания", "lwa:desk:quick:" + quickDraft, 3));
+    return all;
+  }
+
+  /** A report sent straight from step 2: who is reported is known, the description is skipped. */
+  void quick(String owner, String id) throws Exception {
+    var draft = store.draft(id, owner);
+    if (!draft.state().equals("DRAFT")) return; // the confirm step answers for a repeated click
+    if (!draft.kind().equals("report"))
+      throw new IllegalArgumentException("Быстрая отправка есть только у жалоб");
+    var data = new LinkedHashMap<String, Object>(draft.data());
+    data.put("reason", QUICK_REASON);
+    data.put("detailReason", QUICK_REASON);
+    data.put("_step", 3);
+    desk.validate("report", owner, data);
+    store.updateDraft(id, owner, data);
+  }
+
+  static final String QUICK_REASON = "Быстрая жалоба без описания";
 
   private Map<String, Object> detailsModal(String owner, String id) throws Exception {
     var draft = store.draft(id, owner);

@@ -7,9 +7,16 @@ final class DiscordTicketFailure {
   static String describe(Throwable error, boolean previousUnknown) {
     Integer status = null;
     boolean preflight = false, notFound = false, noAnswer = false;
+    String lastAttempt = "";
     for (Throwable cause = error; cause != null; cause = cause.getCause()) {
       String message = Objects.toString(cause.getMessage(), "");
-      if (message.startsWith("Канал ещё не создан:")) notFound = true;
+      if (message.startsWith("Канал ещё не создан:")) {
+        notFound = true;
+        String stored = message.substring("Канал ещё не создан:".length()).trim();
+        // The stored text is one of ours; never repeat a previous "checked, not found" inside it.
+        if (!stored.equals("null") && !stored.startsWith("Сверка выполнена"))
+          lastAttempt = stored.isEmpty() ? "" : " Прошлая попытка: " + stored;
+      }
       if (message.equals("Discord не подтвердил операцию (нет ответа)")) noAnswer = true;
       if (cause instanceof IllegalArgumentException && message.startsWith("Категория тикетов"))
         return message;
@@ -30,7 +37,8 @@ final class DiscordTicketFailure {
           ? "Сверка выполнена: соответствующий канал не найден. Прежний результат создания"
                 + " неизвестен; сотруднику нужно сверить доставку и разрешить повтор."
           : "Сверка выполнена: канал пока не найден. Проверьте задание создания в разделе «Доставка"
-                + " Discord»; обращение сохранено.";
+                + " Discord»; обращение сохранено."
+              + lastAttempt;
     String prefix =
         previousUnknown
             ? "Результат прежнего создания неизвестен. Проверка каналов не подтвердила"

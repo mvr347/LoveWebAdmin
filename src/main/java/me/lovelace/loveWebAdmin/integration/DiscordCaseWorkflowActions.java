@@ -39,6 +39,7 @@ final class DiscordCaseWorkflowActions {
                   4,
                   "data",
                   Map.of("flags", 64, "content", "Обращения доступны на сервере сообщества"))));
+      DiscordEphemeral.expire(i, Map.of("content", "Обращения доступны на сервере сообщества"));
       return true;
     }
     try {

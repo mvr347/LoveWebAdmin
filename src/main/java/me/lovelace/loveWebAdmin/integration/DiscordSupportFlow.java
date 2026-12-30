@@ -148,6 +148,7 @@ final class DiscordSupportFlow {
                     "flags", 64,
                     "content", text,
                     "allowed_mentions", Map.of("parse", List.of())))));
+    DiscordEphemeral.expire(i, Map.of("content", text));
   }
 
   private static Map<String, Object> field(String id, String label, int style, int min, int max) {

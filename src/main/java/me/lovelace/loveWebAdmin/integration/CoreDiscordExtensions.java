@@ -158,6 +158,23 @@ public final class CoreDiscordExtensions {
       java.util.List<String> members,
       String name,
       boolean lookupOnly) {
+    return managedTicket(
+        service, kind, key, player, reason, owner, roles, members, name, lookupOnly, "");
+  }
+
+  /** {@code category} is the Discord category for the channel; blank keeps the core's own. */
+  public static java.util.concurrent.CompletableFuture<String> managedTicket(
+      DiscordService service,
+      TicketType kind,
+      String key,
+      String player,
+      String reason,
+      String owner,
+      java.util.List<String> roles,
+      java.util.List<String> members,
+      String name,
+      boolean lookupOnly,
+      String category) {
     try {
       var loader = DiscordService.class.getClassLoader();
       var routing = Class.forName("dev.lovelace.lovecore.api.discord.TicketRequest", true, loader);
@@ -171,7 +188,8 @@ public final class CoreDiscordExtensions {
                   String.class,
                   String.class,
                   boolean.class)
-              .newInstance(kind, key, player, reason, owner, null, false);
+              .newInstance(
+                  kind, key, player, reason, owner, category.isBlank() ? null : category, false);
       var type =
           Class.forName("dev.lovelace.lovecore.api.discord.ManagedTicketRequest", true, loader);
       Object managed =
