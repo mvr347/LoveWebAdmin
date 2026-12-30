@@ -32,3 +32,11 @@ test('the click scene covers exactly the pressed button and moves it',async({pag
  await expect(button).toHaveClass(/mc-acting/);
  await expect(page.locator('.mc-acting')).toHaveCount(0);
 });
+test('quick actions: the hammer hits the anvil icon and no drawing lies on a label',async({page})=>{
+ await cubic(page);
+ const word=page.locator('.quick-action-btn',{hasText:'Слово в фильтр'});
+ expect(await word.evaluate(e=>getComputedStyle(e,'::before').display)).toBe('none');
+ const ban=page.locator('.quick-action-btn',{hasText:'Выдать бан'});await ban.hover();
+ expect(await ban.evaluate(e=>getComputedStyle(e,'::after').display)).toBe('none');
+ expect(await ban.locator('.qa-icon').evaluate(e=>getComputedStyle(e,'::after').animationName)).toBe('mc-hammer');
+});
