@@ -75,6 +75,8 @@ public final class PanelSettings {
         true);
     add("discordPanelChannelId", "discord.tickets.panel-channel-id", i, Type.ID, "", 0, 0, true);
     add("discordQueueChannelId", "discord.tickets.queue-channel-id", i, Type.ID, "", 0, 0, true);
+    add("discordTicketCategoryId", "discord.tickets.category-id", i, Type.ID, "", 0, 0, true);
+    add("discordSupportEnabled", "discord.tickets.support.enabled", i, Type.BOOL, true, 0, 0, true);
     add(
         "discordSupervisorRoleIds",
         "discord.tickets.supervisor-role-ids",

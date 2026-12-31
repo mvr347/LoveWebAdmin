@@ -91,7 +91,10 @@ public final class DiscordActions implements DiscordInteractionListener, TicketM
 
   private java.util.concurrent.CompletableFuture<Boolean> response(
       DiscordInteraction i, int type, Map<String, Object> data) {
-    return service.respond(i, JsonUtils.toJson(Map.of("type", type, "data", data)));
+    var sent = service.respond(i, JsonUtils.toJson(Map.of("type", type, "data", data)));
+    // Type 4 with flags 64 is a notice only this person sees.
+    if (type == 4 && Integer.valueOf(64).equals(data.get("flags"))) DiscordEphemeral.expire(i, data);
+    return sent;
   }
 
   @Override
@@ -303,7 +306,10 @@ public final class DiscordActions implements DiscordInteractionListener, TicketM
           .getReportById(id)
           .filter(r -> r.status().equals("PENDING"))
           .isEmpty()) return "Жалоба закрыта или не найдена.";
-      boolean ok = plugin.moderation().claim("report", id, admin.username());
+      boolean ok =
+          plugin.getDatabaseManager().isOwnerAccount(admin.username())
+              ? plugin.moderation().takeOver("report", id, admin.username())
+              : plugin.moderation().claim("report", id, admin.username());
       if (ok)
         plugin
             .getDatabaseManager()

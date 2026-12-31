@@ -137,7 +137,7 @@ class ConfigUpgradeTest {
     assertTrue(result.changed());
     assertEquals(original, Files.readString(result.backup()));
     var after = YamlConfiguration.loadConfiguration(path.toFile());
-    assertEquals(3, after.getInt("config-version"));
+    assertEquals(4, after.getInt("config-version"));
     assertEquals(9090, after.getInt("web.port"));
     assertTrue(after.getBoolean("preview.enabled"));
     assertEquals("1548780207941615707", after.getString("preview.discord.channel-id"));
@@ -200,7 +200,7 @@ class ConfigUpgradeTest {
     assertEquals("", config.getString("discord.tickets.panel-channel-id"));
     assertEquals("", config.getString("preview.discord.channel-id"));
     assertTrue(config.getStringList("preview.discord.allowed-user-ids").isEmpty());
-    assertEquals(3, config.getInt("config-version"));
+    assertEquals(4, config.getInt("config-version"));
   }
 
   @Test

@@ -584,6 +584,21 @@ public final class TicketDeskStore implements AutoCloseable {
     }
   }
 
+  /**
+   * An edit of a message whose id is known can be repeated safely (PATCH is idempotent), so its
+   * unknown result does not need a manual check. Creating a message still does.
+   */
+  public synchronized void retryEdit(String slot, String channel) throws SQLException {
+    try (var q =
+        db.prepareStatement(
+            "UPDATE desk_messages SET state='FAILED' WHERE slot=? AND channel=? AND"
+                + " state='UNCERTAIN' AND message IS NOT NULL AND message<>''")) {
+      q.setString(1, slot);
+      q.setString(2, channel);
+      q.executeUpdate();
+    }
+  }
+
   public synchronized boolean sending(String slot, String channel) throws SQLException {
     try (var q =
         db.prepareStatement(

@@ -4,6 +4,7 @@ import { api, esc, fmtTime, hasPerm, renderSvgIcon, showToast } from "./ui.js";
 import { state } from "../state.js";
 import { renderRestrictions } from "./restrictions.js";
 import { renderPunishmentsView } from "./moderation.js";
+import { mountTalk, talkDraft } from "./case-talk.js";
 const definitions = {
   report: {
     title: "Жалобы",
@@ -174,8 +175,11 @@ export async function renderSeparatedCases(area, kind = "report") {
       if (!alive() || request !== selectedGeneration) return;
       const assignee = details.work?.assignee || "";
       const summaryText = details.summary || details.message || details.description || row.description;
-      preview.innerHTML = `<div class="reference-preview-header"><div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(row.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(row.name)}</h3><p>${definition.singular} №${id} · ${esc(fmtTime(row.created))}</p></div></div><button type="button" class="reference-preview-close" data-close-preview aria-label="Свернуть карточку" title="Закрыть">×</button></div><p class="case-reason">${esc(summaryText)}</p><dl class="case-facts"><div><dt>Статус</dt><dd><span class="badge ${isClosed(row) ? "gray" : assignee ? "purple" : "green"}">${isClosed(row) ? "Закрыто" : assignee ? "В работе" : "Открыто"}</span></dd></div><div><dt>${kind === "report" ? "Пожаловался" : "Автор обращения"}</dt><dd>${esc(row.author)}</dd></div><div><dt>Ответственный</dt><dd>${esc(assignee || "Не назначен")}</dd></div><div><dt>Материалы</dt><dd>${details.evidence?.length || 0} доказательств · ${details.notes?.length || 0} заметок</dd></div></dl><div class="reference-preview-actions">${!assignee && !isClosed(row) && hasPerm(kind === "appeal" ? "MANAGE_APPEALS" : "MANAGE_REPORTS") ? '<button type="button" class="primary" data-claim>Взять в работу</button>' : ""}<a class="${!assignee && !isClosed(row) ? "secondary" : "primary"}" href="${caseLink(kind, id)}">Открыть дело</a>${kind === "report" && !isClosed(row) && hasPerm("MANAGE_BANS") ? '<button type="button" class="secondary" data-case-ban>Оформить бан</button>' : ""}</div>`;
+      const kept = talkDraft(preview, id);
+      preview.innerHTML = `<div class="reference-preview-header"><div class="reference-preview-player"><div class="sidebar-user-avatar">${esc(row.name.slice(0, 2).toUpperCase())}</div><div><h3>${esc(row.name)}</h3><p>${definition.singular} №${id} · ${esc(fmtTime(row.created))}</p></div></div><button type="button" class="reference-preview-close" data-close-preview aria-label="Свернуть карточку" title="Закрыть">×</button></div><p class="case-reason">${esc(summaryText)}</p><dl class="case-facts"><div><dt>Статус</dt><dd><span class="badge ${isClosed(row) ? "gray" : assignee ? "purple" : "green"}">${isClosed(row) ? "Закрыто" : assignee ? "В работе" : "Открыто"}</span></dd></div><div><dt>${kind === "report" ? "Пожаловался" : "Автор обращения"}</dt><dd>${esc(row.author)}</dd></div><div><dt>Ответственный</dt><dd>${esc(assignee || "Не назначен")}</dd></div><div><dt>Материалы</dt><dd>${details.evidence?.length || 0} доказательств · ${details.notes?.length || 0} заметок</dd></div></dl><div class="reference-preview-actions">${!isClosed(row) && (!assignee || (state.me?.isOwner && assignee !== state.me.username)) && hasPerm(kind === "appeal" ? "MANAGE_APPEALS" : "MANAGE_REPORTS") ? `<button type="button" class="primary" data-claim>${assignee ? "Забрать себе" : "Взять в работу"}</button>` : ""}<a class="${!assignee && !isClosed(row) ? "secondary" : "primary"}" href="${caseLink(kind, id)}">Открыть дело</a>${kind === "report" && !isClosed(row) && hasPerm("MANAGE_BANS") ? '<button type="button" class="secondary" data-case-ban>Оформить бан</button>' : ""}</div>`;
       addArchiveActions(id);
+      if (!isClosed(row) && hasPerm(definition.manage))
+        mountTalk(preview, { kind, id, details, api, showToast, kept });
       preview
         .querySelector("[data-close-preview]")
         ?.addEventListener("click", () => {

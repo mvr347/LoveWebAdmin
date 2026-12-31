@@ -328,6 +328,20 @@ public final class ModerationStore implements AutoCloseable {
     }
   }
 
+  /** Owner only: takes an open case even when another staff member holds it. */
+  public synchronized boolean takeOver(String kind, int id, String actor) throws SQLException {
+    try (var q =
+        db.prepareStatement(
+            "INSERT INTO case_work(kind,id,assignee,state) VALUES(?,?,?,'IN_PROGRESS') ON"
+                + " CONFLICT(kind,id) DO UPDATE SET assignee=excluded.assignee,state='IN_PROGRESS'"
+                + " WHERE case_work.state<>'CLOSED'")) {
+      q.setString(1, kind(kind));
+      q.setInt(2, id);
+      q.setString(3, actor);
+      return q.executeUpdate() == 1;
+    }
+  }
+
   public synchronized boolean updateWork(
       String kind, int id, String actor, String assignee, String priority, String state)
       throws SQLException {

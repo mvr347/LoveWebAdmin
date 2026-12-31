@@ -988,6 +988,15 @@ public class DatabaseManager implements me.lovelace.loveWebAdmin.web.SessionRepo
         return Optional.empty();
     }
 
+    /** The «Управляющий» role: full power over cases, including ones taken by somebody else. */
+    public boolean isOwnerAccount(String username) {
+        return getAdminByUsername(username)
+            .filter(admin -> "ACTIVE".equals(admin.status()))
+            .flatMap(admin -> getRoleById(admin.roleId()))
+            .map(role -> role.isOwner())
+            .orElse(false);
+    }
+
     public synchronized Optional<WebAdmin> getAdminByUsername(String username) {
         String sql = "SELECT * FROM web_admins WHERE LOWER(username) = LOWER(?)";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {

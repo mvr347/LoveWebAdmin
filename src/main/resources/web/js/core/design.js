@@ -49,6 +49,7 @@ const SECTION_ITEMS = {
   settings: "torch",
   anticheat: "sword",
   "penalty-history": "ban",
+  "case-archive": "chest",
   punishments: "ban",
   "chat-filter": "hopper",
   "game-auth": "shield",

@@ -343,3 +343,65 @@ html[data-layout="2"] .case-dialog-content .case-section {
   background: #b82b41;
   border-color: #b82b41;
 }
+
+.case-talk {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.case-talk h4 {
+  margin: 0;
+}
+.case-talk form {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.case-talk textarea {
+  width: 100%;
+  font-family: inherit;
+}
+.case-talk-log {
+  max-height: 180px;
+  overflow: auto;
+}
+.case-talk-line {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.case-archive {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+}
+.case-archive-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.case-archive-tools > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.case-archive a.case-archive-row {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto !important;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start !important;
+  gap: 2px;
+  min-width: 0;
+  white-space: normal;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-main);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.case-archive-row small {
+  color: var(--text-muted);
+}
