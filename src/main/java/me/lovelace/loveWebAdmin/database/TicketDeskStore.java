@@ -68,6 +68,10 @@ public final class TicketDeskStore implements AutoCloseable {
       // Moment of the last channel creation attempt: lets a lost result be reconciled without staff.
       if (!columns.contains("creation_at"))
         q.execute("ALTER TABLE desk_tickets ADD COLUMN creation_at INTEGER NOT NULL DEFAULT 0");
+      // Cases closed before these columns existed keep closed_at=0, so their cards are due at once.
+      for (var column : new String[] {"closed_at", "queue_cleared"})
+        if (!columns.contains(column))
+          q.execute("ALTER TABLE desk_tickets ADD COLUMN " + column + " INTEGER NOT NULL DEFAULT 0");
 
       q.execute(
           "UPDATE desk_messages SET state='UNCERTAIN',error='Отправка прервана. Сверьте сообщение в"
@@ -645,13 +649,51 @@ public final class TicketDeskStore implements AutoCloseable {
   public synchronized void notified(String kind, int id) throws SQLException {
     try (var q =
         db.prepareStatement(
-            "UPDATE desk_tickets SET notified=1 WHERE kind=? AND id=? AND state='CLOSED'")) {
-      q.setString(1, kind);
-      q.setInt(2, id);
+            "UPDATE desk_tickets SET notified=1,closed_at=CASE WHEN closed_at=0 AND notified=0"
+                + " THEN ? ELSE closed_at END WHERE kind=? AND id=? AND state='CLOSED'")) {
+      q.setLong(1, System.currentTimeMillis());
+      q.setString(2, kind);
+      q.setInt(3, id);
       q.executeUpdate();
     }
     try (var q = db.prepareStatement("DELETE FROM desk_messages WHERE slot=?")) {
       q.setString(1, "case:" + kind + ":" + id);
+      q.executeUpdate();
+    }
+  }
+
+  public record QueueCard(String kind, int id) {
+    public String slot() {
+      return "queue:" + kind + ":" + id;
+    }
+  }
+
+  /** Staff queue cards of cases closed at {@code closedBefore} or earlier, oldest first. */
+  public synchronized List<QueueCard> staleQueueCards(long closedBefore, int limit)
+      throws SQLException {
+    var result = new ArrayList<QueueCard>();
+    try (var q =
+        db.prepareStatement(
+            "SELECT kind,id FROM desk_tickets WHERE state='CLOSED' AND notified=1 AND"
+                + " queue_cleared=0 AND closed_at<=? ORDER BY closed_at,id LIMIT ?")) {
+      q.setLong(1, closedBefore);
+      q.setInt(2, limit);
+      try (var r = q.executeQuery()) {
+        while (r.next()) result.add(new QueueCard(r.getString(1), r.getInt(2)));
+      }
+    }
+    return result;
+  }
+
+  public synchronized void queueCleared(QueueCard card) throws SQLException {
+    try (var q =
+        db.prepareStatement("UPDATE desk_tickets SET queue_cleared=1 WHERE kind=? AND id=?")) {
+      q.setString(1, card.kind());
+      q.setInt(2, card.id());
+      q.executeUpdate();
+    }
+    try (var q = db.prepareStatement("DELETE FROM desk_messages WHERE slot=?")) {
+      q.setString(1, card.slot());
       q.executeUpdate();
     }
   }
@@ -664,7 +706,8 @@ public final class TicketDeskStore implements AutoCloseable {
         || !parts[2].matches("[0-9]{1,10}")) return;
     try (var q =
         db.prepareStatement(
-            "UPDATE desk_tickets SET notified=0 WHERE kind=? AND id=? AND state='CLOSED'")) {
+            "UPDATE desk_tickets SET notified=0 WHERE kind=? AND id=? AND state='CLOSED'"
+                + " AND queue_cleared=0")) {
       q.setString(1, parts[1]);
       q.setInt(2, Integer.parseInt(parts[2]));
       q.executeUpdate();

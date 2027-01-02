@@ -152,4 +152,24 @@ class TicketDeskStoreTest {
       assertEquals("CLOSED", store.get("report", 1).orElseThrow().state());
     }
   }
+
+  @Test
+  void queueCardsOfClosedCasesBecomeStaleOnceAndStayCleared() throws Exception {
+    try (var store = new TicketDeskStore(dir.resolve("queue.db"))) {
+      store.register("report", 1, "owner");
+      store.register("report", 2, "owner");
+      store.beginClose("report", 1, "System", "Closed");
+      store.transition("report", 1, "CLOSING", "ARCHIVED");
+      store.transition("report", 1, "ARCHIVED", "CLOSED");
+      store.notified("report", 1);
+      long now = System.currentTimeMillis();
+      assertTrue(store.staleQueueCards(now - 60_000, 5).isEmpty());
+      var stale = store.staleQueueCards(now + 60_000, 5);
+      assertEquals(List.of(new TicketDeskStore.QueueCard("report", 1)), stale);
+      store.queueCleared(stale.getFirst());
+      store.refreshClosedQueue("queue:report:1");
+      store.notified("report", 1);
+      assertTrue(store.staleQueueCards(now + 60_000, 5).isEmpty());
+    }
+  }
 }

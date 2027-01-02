@@ -599,6 +599,7 @@ public final class DiscordTicketDesk {
                       plugin.getLogger().warning(warning);
                   }
                 }
+                clearQueue();
                 reminders.scan();
                 reminders.reviews();
               } catch (Exception error) {
@@ -612,6 +613,54 @@ public final class DiscordTicketDesk {
               busy.set(false);
               return null;
             });
+  }
+
+  /** Removes the staff queue cards of cases that have been closed for a while. */
+  private void clearQueue() throws java.sql.SQLException {
+    long minutes = plugin.getConfig().getLong("discord.tickets.queue-cleanup-minutes", 10);
+    if (minutes < 0) return;
+    for (var card : store.staleQueueCards(System.currentTimeMillis() - minutes * 60_000L, 5)) {
+      if (closed) break;
+      if (System.currentTimeMillis() < retryAfter.getOrDefault(card.slot(), 0L)) continue;
+      var sent = store.message(card.slot()).orElse(Map.of());
+      String channel = sent.getOrDefault("channel", ""), message = sent.getOrDefault("message", "");
+      if (channel.isBlank() || message.isBlank()) {
+        store.queueCleared(card);
+        continue;
+      }
+      boolean deleted;
+      try {
+        deleted =
+            Boolean.TRUE.equals(
+                CoreDiscordExtensions.<Boolean>managed(
+                        service,
+                        "deleteMessage",
+                        new Class<?>[] {String.class, String.class},
+                        channel,
+                        message)
+                    .get(45, TimeUnit.SECONDS));
+      } catch (InterruptedException error) {
+        Thread.currentThread().interrupt();
+        return;
+      } catch (java.util.concurrent.ExecutionException
+          | java.util.concurrent.TimeoutException error) {
+        deleted = false;
+      }
+      if (deleted) {
+        store.queueCleared(card);
+        retryAfter.remove(card.slot());
+        published.remove(card.slot());
+        publishedBodies.remove(card.slot());
+        lastWarning.remove("queue-cleanup");
+      } else {
+        retryAfter.put(card.slot(), System.currentTimeMillis() + 60000);
+        String warning =
+            "Очередь обращений не очищается: Discord не удалил карточку. Нужны свежий LoveCore и"
+                + " доступ бота к каналу очереди.";
+        if (!warning.equals(lastWarning.put("queue-cleanup", warning)))
+          plugin.getLogger().warning(warning);
+      }
+    }
   }
 
   /**
